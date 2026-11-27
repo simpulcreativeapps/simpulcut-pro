@@ -80,6 +80,10 @@ try {
         $env:JAVA_HOME = "C:\Program Files\Java\jdk-22"
         $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
     }
+    # A fresh terminal may not have ANDROID_HOME; fall back to the standard SDK location.
+    if (-not $env:ANDROID_HOME -and (Test-Path "$env:LOCALAPPDATA\Android\Sdk")) {
+        $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+    }
     .\gradlew.bat :app:assembleRelease "-PsimpulcutAbis=$Abis" --no-daemon --no-configuration-cache
     if ($LASTEXITCODE -ne 0) { throw "Gradle build failed" }
 } finally {
