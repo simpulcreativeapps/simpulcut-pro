@@ -14,6 +14,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Release channel for SimpulCut Pro updates.
@@ -33,15 +34,17 @@ enum class UpdateChannel(val id: String, val label: String, val subtitle: String
 /**
  * Periodic background check interval for [UpdateScheduler].
  */
-enum class UpdateCheckInterval(val hours: Int, val label: String) {
-    EVERY_6_HOURS(6, "Every 6 hours"),
-    EVERY_12_HOURS(12, "Every 12 hours"),
-    EVERY_24_HOURS(24, "Every 24 hours"),
-    MANUAL(0, "Manual only");
+enum class UpdateCheckInterval(val minutes: Int, val label: String, val short: String) {
+    /** Android's shortest periodic job: as close to "instant" as a phone allows without a push server. */
+    EVERY_15_MINUTES(15, "Every 15 minutes", "15m"),
+    EVERY_HOUR(60, "Every hour", "1h"),
+    EVERY_6_HOURS(360, "Every 6 hours", "6h"),
+    EVERY_24_HOURS(1440, "Every 24 hours", "24h"),
+    MANUAL(0, "Manual only", "Manual");
 
     companion object {
-        fun fromHours(hours: Int): UpdateCheckInterval =
-            entries.firstOrNull { it.hours == hours } ?: EVERY_12_HOURS
+        fun fromMinutes(minutes: Int): UpdateCheckInterval =
+            entries.firstOrNull { it.minutes == minutes } ?: EVERY_15_MINUTES
     }
 }
 
@@ -69,6 +72,10 @@ sealed interface UpdateCheckState {
     data class UpToDate(val currentVersionName: String, val checkedAtMs: Long) : UpdateCheckState
     data class UpdateAvailable(val release: UpdateReleaseInfo) : UpdateCheckState
     data class Downloading(val release: UpdateReleaseInfo, val progress: Float) : UpdateCheckState
+    /** Downloaded; checking size, SHA-256, package, version and signing certificate. */
+    data class Verifying(val release: UpdateReleaseInfo) : UpdateCheckState
+    /** Android's "Install unknown apps" is off for SimpulCut: the user must allow it first. */
+    data class NeedsInstallPermission(val release: UpdateReleaseInfo) : UpdateCheckState
     data class ReadyToInstall(val release: UpdateReleaseInfo, val apkFilePath: String) : UpdateCheckState
     data class ComingSoon(val message: String) : UpdateCheckState
     data class Failed(val errorMessage: String) : UpdateCheckState
@@ -334,7 +341,7 @@ object UpdateScheduler {
     const val PREFS_NAME = "simpulcut_prefs"
     const val KEY_AUTO_CHECK_ENABLED = "update_auto_check_enabled"
     const val KEY_WIFI_ONLY = "update_wifi_only"
-    const val KEY_CHECK_INTERVAL_HOURS = "update_check_interval_hours"
+    const val KEY_CHECK_INTERVAL_MINUTES = "update_check_interval_minutes"
     const val KEY_UPDATE_CHANNEL = "update_channel"
     const val KEY_LAST_CHECKED_AT_MS = "update_last_checked_at_ms"
     const val KEY_LAST_NOTIFIED_VERSION_CODE = "update_last_notified_version_code"
@@ -354,8 +361,10 @@ object UpdateScheduler {
         SimpulLogManager.event("update", "autoCheckEnabled=$enabled")
     }
 
+    // The check only reads a few KB of signed manifest, so it runs on any network by default;
+    // the APK itself is downloaded only when the user asks for it.
     fun isWifiOnly(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_WIFI_ONLY, true)
+        prefs(context).getBoolean(KEY_WIFI_ONLY, false)
 
     fun setWifiOnly(context: Context, wifiOnly: Boolean) {
         prefs(context).edit().putBoolean(KEY_WIFI_ONLY, wifiOnly).apply()
@@ -363,11 +372,11 @@ object UpdateScheduler {
     }
 
     fun getCheckInterval(context: Context): UpdateCheckInterval =
-        UpdateCheckInterval.fromHours(prefs(context).getInt(KEY_CHECK_INTERVAL_HOURS, 12))
+        UpdateCheckInterval.fromMinutes(prefs(context).getInt(KEY_CHECK_INTERVAL_MINUTES, UpdateCheckInterval.EVERY_15_MINUTES.minutes))
 
     fun setCheckInterval(context: Context, interval: UpdateCheckInterval) {
-        prefs(context).edit().putInt(KEY_CHECK_INTERVAL_HOURS, interval.hours).apply()
-        SimpulLogManager.event("update", "checkIntervalHours=${interval.hours}")
+        prefs(context).edit().putInt(KEY_CHECK_INTERVAL_MINUTES, interval.minutes).apply()
+        SimpulLogManager.event("update", "checkIntervalMinutes=${interval.minutes}")
     }
 
     fun getChannel(context: Context): UpdateChannel =
@@ -399,11 +408,11 @@ object UpdateScheduler {
     }
 
     fun getLastNotifiedVersionCode(context: Context): Int =
-        prefs(context).getInt(KEY_LAST_NOTIFIED_VERSION_CODE, BuildConfig.VERSION_CODE)
-            .coerceAtLeast(BuildConfig.VERSION_CODE)
+        prefs(context).getInt(KEY_LAST_NOTIFIED_VERSION_CODE, UpdateCheckerFramework.installedVersionCode)
+            .coerceAtLeast(UpdateCheckerFramework.installedVersionCode)
 
     fun recordNotifiedVersionCode(context: Context, versionCode: Int) {
-        if (versionCode > BuildConfig.VERSION_CODE) {
+        if (versionCode > UpdateCheckerFramework.installedVersionCode) {
             prefs(context).edit().putInt(KEY_LAST_NOTIFIED_VERSION_CODE, versionCode).apply()
         }
     }
@@ -412,8 +421,8 @@ object UpdateScheduler {
         if (!UpdateSecurityValidator.isOfficialBuild(context)) return false
         if (!isAutoCheckEnabled(context)) return false
         val interval = getCheckInterval(context)
-        if (interval == UpdateCheckInterval.MANUAL || interval.hours <= 0) return false
-        val intervalMs = interval.hours * 3_600_000L
+        if (interval == UpdateCheckInterval.MANUAL || interval.minutes <= 0) return false
+        val intervalMs = interval.minutes * 60_000L
         val elapsedNow = SystemClock.elapsedRealtime()
         if (lastCheckedElapsedRealtimeMs > 0L && elapsedNow >= lastCheckedElapsedRealtimeMs) {
             return (elapsedNow - lastCheckedElapsedRealtimeMs) >= intervalMs
@@ -436,6 +445,68 @@ object UpdateCheckerFramework {
     private val _state = MutableStateFlow<UpdateCheckState>(UpdateCheckState.Idle)
     val state: StateFlow<UpdateCheckState> = _state.asStateFlow()
 
+    /**
+     * The version code update checks compare against. A debug build (installed next to the release app
+     * as `com.simpul.cut.debug`) pretends to be the oldest version, so the whole flow - check, download,
+     * progress, verification, notifications - can be tried on a phone. It never installs anything.
+     */
+    val installedVersionCode: Int
+        get() = if (BuildConfig.DEBUG) 1 else BuildConfig.VERSION_CODE
+
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val downloadLock = kotlinx.coroutines.sync.Mutex()
+    @Volatile
+    private var downloadJob: kotlinx.coroutines.Job? = null
+
+    /** Android 8+: has the user allowed SimpulCut to install apps ("Install unknown apps")? */
+    fun canInstallPackages(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+
+    /** Opens Android's "Install unknown apps" page for SimpulCut. */
+    fun installPermissionIntent(context: Context): android.content.Intent =
+        android.content.Intent(
+            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            android.net.Uri.parse("package:${context.packageName}"),
+        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** True while a download or verification is running. */
+    val isDownloading: Boolean
+        get() = downloadJob?.isActive == true
+
+    /**
+     * Starts downloading [release] in the background and returns at once; follow [state]. A second
+     * call while a download runs does nothing (a second download used to delete the first one's
+     * file mid-check, which Android then reported as "Could not parse downloaded APK archive").
+     */
+    fun startDownload(context: Context, release: UpdateReleaseInfo) {
+        if (isDownloading) return
+        val app = context.applicationContext
+        downloadJob = scope.launch { downloadAndInstall(app, release) }
+    }
+
+    /** Stops a running download; the release stays available to start again. */
+    fun cancelDownload(context: Context) {
+        val running = downloadJob ?: return
+        running.cancel()
+        UpdateNotifications.cancelProgress(context.applicationContext)
+        val release = when (val st = _state.value) {
+            is UpdateCheckState.Downloading -> st.release
+            is UpdateCheckState.Verifying -> st.release
+            else -> null
+        }
+        _state.value = if (release != null) UpdateCheckState.UpdateAvailable(release) else UpdateCheckState.Idle
+        SimpulLogManager.event("update", "download cancelled by user")
+    }
+
+    /** Opens Android's installer again for an update that is already downloaded and verified. */
+    fun installDownloaded(context: Context): Boolean {
+        val ready = _state.value as? UpdateCheckState.ReadyToInstall ?: return false
+        val apk = java.io.File(ready.apkFilePath)
+        if (!apk.isFile) return false
+        UpdateInstaller.launchInstaller(context.applicationContext, apk)
+        return true
+    }
+
     suspend fun triggerCheck(context: Context): UpdateCheckState {
         if (!UpdateSecurityValidator.isOfficialBuild(context)) {
             val disabled = UpdateCheckState.Failed("Auto-update is disabled for unofficial builds.")
@@ -445,7 +516,7 @@ object UpdateCheckerFramework {
         _state.value = UpdateCheckState.Checking
         val channel = UpdateScheduler.getChannel(context)
         val rawResult = runCatching {
-            provider.checkForUpdates(context, channel, BuildConfig.VERSION_CODE)
+            provider.checkForUpdates(context, channel, installedVersionCode)
         }.getOrElse { e ->
             SimpulLogManager.e("update", "update check failed", e)
             UpdateCheckState.Failed(e.message ?: "Update check failed")
@@ -456,7 +527,7 @@ object UpdateCheckerFramework {
                 val rejection = UpdateSecurityValidator.validateReleaseCandidate(
                     context = context,
                     release = rawResult.release,
-                    currentVersionCode = BuildConfig.VERSION_CODE,
+                    currentVersionCode = installedVersionCode,
                 )
                 if (rejection != null) {
                     SimpulLogManager.w("update", "SEC-14 rejected update candidate: $rejection")
@@ -476,39 +547,59 @@ object UpdateCheckerFramework {
 
     /**
      * Downloads, verifies and opens the installer for a release that [triggerCheck] reported as
-     * [UpdateCheckState.UpdateAvailable] (and therefore already passed `SEC-14` checks).
+     * [UpdateCheckState.UpdateAvailable] (and therefore already passed `SEC-14` checks). Only one runs
+     * at a time; progress goes to [state] and to a progress notification.
      */
     suspend fun downloadAndInstall(context: Context, release: UpdateReleaseInfo): UpdateCheckState {
         val app = context.applicationContext
         if (!UpdateSecurityValidator.isOfficialBuild(app)) {
-            return UpdateCheckState.Failed("Auto-update is disabled for unofficial builds.").also { _state.value = it }
+            return UpdateCheckState.Failed("Updates are only available in the official SimpulCut Pro app.").also { _state.value = it }
         }
-        UpdateSecurityValidator.validateReleaseCandidate(app, release)?.let {
-            return UpdateCheckState.Failed(it).also { st -> _state.value = st }
+        UpdateSecurityValidator.validateReleaseCandidate(app, release, installedVersionCode)?.let {
+            SimpulLogManager.w("update", "release rejected before download: $it")
+            return UpdateCheckState.Failed("This update could not be verified, so it was skipped.").also { st -> _state.value = st }
         }
-        // Build debug terpasang berdampingan dengan rilis: memasang APK rilis dari sini akan
-        // menimpa aplikasi rilis. Pembaruan diuji dari aplikasi rilis.
-        if (BuildConfig.DEBUG) {
-            return UpdateCheckState.Failed("Debug build: install updates from the release app.").also { st -> _state.value = st }
+        if (!canInstallPackages(app)) {
+            SimpulLogManager.event("update", "waiting for Install unknown apps permission")
+            return UpdateCheckState.NeedsInstallPermission(release).also { _state.value = it }
         }
-        _state.value = UpdateCheckState.Downloading(release, 0f)
-        val result = runCatching {
-            UpdateInstaller.download(app, release) { p -> _state.value = UpdateCheckState.Downloading(release, p) }
-        }.fold(
-            onSuccess = { apk ->
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { UpdateInstaller.launchInstaller(app, apk) }
-                UpdateCheckState.ReadyToInstall(release, apk.absolutePath)
-            },
-            onFailure = { e ->
-                SimpulLogManager.w("update", "download failed: ${e.javaClass.simpleName}")
-                UpdateCheckState.Failed(
-                    if (e is java.io.IOException) "Could not download the update. Check your connection and try again."
-                    else e.message ?: "The update could not be verified.",
-                )
-            },
-        )
-        _state.value = result
-        return result
+        if (!downloadLock.tryLock()) return _state.value
+        try {
+            _state.value = UpdateCheckState.Downloading(release, 0f)
+            UpdateNotifications.showProgress(app, release, 0f)
+            var lastShown = -1
+            val result = runCatching {
+                UpdateInstaller.download(app, release, verifyArchive = !BuildConfig.DEBUG) { p ->
+                    _state.value = if (p >= 1f) UpdateCheckState.Verifying(release) else UpdateCheckState.Downloading(release, p)
+                    val pct = (p * 100).toInt()
+                    if (pct != lastShown) {
+                        lastShown = pct
+                        UpdateNotifications.showProgress(app, release, p)
+                    }
+                }
+            }.fold(
+                onSuccess = { apk ->
+                    UpdateNotifications.cancelProgress(app)
+                    UpdateNotifications.showReady(app, release)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { UpdateInstaller.launchInstaller(app, apk) }
+                    SimpulLogManager.event("update", "update ${release.versionCode} downloaded and verified")
+                    UpdateCheckState.ReadyToInstall(release, apk.absolutePath)
+                },
+                onFailure = { e ->
+                    UpdateNotifications.cancelProgress(app)
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    SimpulLogManager.w("update", "download failed: ${e.javaClass.simpleName}: ${e.message?.take(160)}")
+                    UpdateCheckState.Failed(
+                        if (e is java.io.IOException) "The download stopped. Check your internet connection, then tap Try again."
+                        else "The downloaded update did not pass the safety check, so it was not installed. Tap Try again.",
+                    )
+                },
+            )
+            _state.value = result
+            return result
+        } finally {
+            downloadLock.unlock()
+        }
     }
 
     fun resetState() {

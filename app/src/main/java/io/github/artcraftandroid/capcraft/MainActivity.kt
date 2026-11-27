@@ -66,7 +66,14 @@ class MainActivity : ComponentActivity() {
                 when (val r = ready) {
                     null -> Loading()
                     else -> r.fold(
-                        onSuccess = { App(shared.value) { shared.value = emptyList() } },
+                        onSuccess = {
+                            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                                App(shared.value) { shared.value = emptyList() }
+                                io.github.artcraftandroid.capcraft.ui.common.UpdateStatusBanner(
+                                    androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+                                )
+                            }
+                        },
                         onFailure = { Failed(it.userMessage) },
                     )
                 }
@@ -89,21 +96,25 @@ class MainActivity : ComponentActivity() {
             SimpulLogManager.w("MainActivity", "Ignored install-update intent without our launch token")
             return
         }
-        val toast = { text: String -> android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
+        val fw = io.github.artcraftandroid.capcraft.engine.update.UpdateCheckerFramework
+        // Already downloaded and verified ("ready to install" notification): open the installer again.
+        if (fw.installDownloaded(this)) return
+        if (fw.isDownloading) return
         lifecycleScope.launch {
-            val fw = io.github.artcraftandroid.capcraft.engine.update.UpdateCheckerFramework
             when (val res = fw.triggerCheck(this@MainActivity)) {
-                is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.UpdateAvailable -> {
-                    toast("Downloading SimpulCut Pro ${res.release.versionName}…")
-                    when (val dl = fw.downloadAndInstall(this@MainActivity, res.release)) {
-                        is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.Failed -> toast(dl.errorMessage)
-                        else -> {}
-                    }
-                }
-                is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.Failed -> toast(res.errorMessage)
-                else -> toast("You're up to date.")
+                is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.UpdateAvailable ->
+                    fw.startDownload(this@MainActivity, res.release)
+                is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.Failed ->
+                    android.widget.Toast.makeText(this@MainActivity, res.errorMessage, android.widget.Toast.LENGTH_LONG).show()
+                else -> android.widget.Toast.makeText(this@MainActivity, "You're up to date.", android.widget.Toast.LENGTH_LONG).show()
             }
         }
+        // Progress and the next steps show in the update banner (UpdateStatusBanner) and the notification.
+    }
+
+    override fun onStart() {
+        super.onStart()
+        io.github.artcraftandroid.capcraft.engine.update.UpdateCheckJob.checkOnAppStart(this)
     }
 
     private fun sharedUris(intent: Intent?): List<Uri> {

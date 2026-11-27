@@ -30,7 +30,14 @@ object SimpulNotificationFramework {
     const val KEY_NOTIFY_APP_UPDATES = "notifications_app_updates"
     const val KEY_NOTIFY_EARLY_ACCESS = "notifications_early_access"
 
-    const val CHANNEL_UPDATES = "simpul_updates"
+    /**
+     * Update alerts. A new id on purpose: Android never raises the importance of an existing channel,
+     * and "simpul_updates" (removed in [registerChannels]) was created at default importance.
+     */
+    const val CHANNEL_UPDATES = "simpul_update_alerts"
+    /** Silent download progress for updates. */
+    const val CHANNEL_UPDATE_PROGRESS = "simpul_update_progress"
+    private const val LEGACY_CHANNEL_UPDATES = "simpul_updates"
     const val CHANNEL_BETA_EARLY_ACCESS = "simpul_beta_early_access"
     /** Unified export notification channel shared with `ExportService` (`SEC-17a`/`SEC-17b`). */
     const val CHANNEL_EXPORTS = "simpul_exports"
@@ -99,11 +106,28 @@ object SimpulNotificationFramework {
             val channels = listOf(
                 NotificationChannel(
                     CHANNEL_UPDATES,
-                    "App Updates",
-                    NotificationManager.IMPORTANCE_DEFAULT,
+                    "App updates",
+                    NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = "Notifications when a new SimpulCut Pro release is available to download."
+                    description = "Alerts with sound when a new SimpulCut Pro release is available or ready to install."
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    enableVibration(true)
+                    setSound(
+                        android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION),
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build(),
+                    )
+                },
+                NotificationChannel(
+                    CHANNEL_UPDATE_PROGRESS,
+                    "Update download",
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = "Silent progress while an update downloads."
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    setSound(null, null)
                 },
                 NotificationChannel(
                     CHANNEL_BETA_EARLY_ACCESS,
@@ -122,6 +146,7 @@ object SimpulNotificationFramework {
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 },
             )
+            runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_UPDATES) }
             nm.createNotificationChannels(channels)
             SimpulLogManager.event("notifications", "registered ${channels.size} notification channels (VISIBILITY_PRIVATE)")
         }.onFailure { e ->

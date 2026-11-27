@@ -696,18 +696,13 @@ fun AppUpdatesDropdownContent(
     ) {
         Column(Modifier.weight(1f)) {
             Text("Auto-check updates", style = simpulText(13f, FontWeight.SemiBold))
-            Text("Periodically check for new builds on Wi-Fi", style = simpulText(11f, color = surface.muted))
+            Text("Get a notification with sound as soon as a new version is out", style = simpulText(11f, color = surface.muted))
         }
         SimpulTogglePill(on = autoCheckUpdates)
     }
     Spacer(Modifier.height(8.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(
-            UpdateCheckInterval.EVERY_6_HOURS to "6h",
-            UpdateCheckInterval.EVERY_12_HOURS to "12h",
-            UpdateCheckInterval.EVERY_24_HOURS to "24h",
-            UpdateCheckInterval.MANUAL to "Manual",
-        ).forEach { (interval, shortLabel) ->
+        UpdateCheckInterval.entries.map { it to it.short }.forEach { (interval, shortLabel) ->
             val selected = updateInterval == interval
             Box(
                 Modifier
@@ -1429,7 +1424,10 @@ fun ReportBugSheet(
                                 .submitBugReport(context, text, if (includeLog) logPreview else null)
                             sending = false
                             result.onSuccess { id ->
-                                onMessage("Thanks! Bug report #$id was sent to the SimpulCut team.")
+                                onMessage(
+                                    io.github.artcraftandroid.capcraft.engine.feedback.SimpulLaporV2FeatureRequestBridge
+                                        .sentMessage(context, id),
+                                )
                                 onDismiss()
                             }.onFailure {
                                 onMessage(

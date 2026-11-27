@@ -647,7 +647,10 @@ fun SimpulCrashReportDialog(
                                 )
                             sending = false
                             result.onSuccess { id ->
-                                notifyUser("Report #$id sent. Thank you!")
+                                notifyUser(
+                                    io.github.artcraftandroid.capcraft.engine.feedback.SimpulLaporV2FeatureRequestBridge
+                                        .sentMessage(context, id),
+                                )
                                 dismissDialog()
                             }.onFailure {
                                 notifyUser("Could not send the report. Check your connection, or use Share.")

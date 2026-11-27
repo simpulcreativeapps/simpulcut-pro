@@ -315,8 +315,25 @@ object SimpulLaporV2FeatureRequestBridge : FeatureRequestBackendBridge {
             if (!reportVerifyReply(ch.challenge, r2.code.toUShort(), r2.body, r2.serverSig)) {
                 error("Server submission reply failed Ed25519 signature verification.")
             }
-            reportReadResult(r2.code.toUShort(), r2.body).toLong()
+            val id = reportReadResult(r2.code.toUShort(), r2.body).toLong()
+            // The reply is verified above: when it names a newer release, the reporter is on an old
+            // version and simpul-lapor has closed the report as probably fixed already.
+            lastReportLatestVersion = runCatching { JSONObject(r2.body).optString("latest_version") }.getOrDefault("")
+                .takeIf { Regex("^[0-9]{1,6}[.][0-9]{1,6}[.][0-9]{1,6}(-[0-9A-Za-z.-]{1,40})?$").matches(it) }
+            id
         }
+    }
+
+    /** Newer release named by the last bug report reply (reporter is on an old version), or null. */
+    @Volatile
+    var lastReportLatestVersion: String? = null
+        private set
+
+    /** Message for a sent bug report; for an old version, also starts an update check (banner). */
+    fun sentMessage(context: Context, id: Long): String {
+        val latest = lastReportLatestVersion ?: return "Thanks! Bug report #$id was sent to the SimpulCut team."
+        io.github.artcraftandroid.capcraft.engine.update.UpdateCheckJob.checkNow(context)
+        return "Thanks! Report #$id was sent. Version $latest is out and may already fix this, please update."
     }
 
     /**

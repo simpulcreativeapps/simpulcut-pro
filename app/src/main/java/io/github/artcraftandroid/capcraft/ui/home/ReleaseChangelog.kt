@@ -16,11 +16,23 @@ data class ReleaseEntry(
 
 /**
  * Structured in-app changelog registry covering every SimpulCut Pro Beta release from
- * `0.0.5-beta` through `0.2.0-beta`.
+ * `0.0.5-beta` through `0.2.1-beta`.
  */
 object ReleaseChangelog {
 
     val entries: List<ReleaseEntry> = listOf(
+        ReleaseEntry(
+            versionName = "0.2.1-beta",
+            versionCode = 21000,
+            date = "2026-11-28",
+            title = "Updates You Can Follow, With Sound",
+            highlights = listOf(
+                "You'll hear about new versions right away: a notification with sound, and the app checks again every time you open it.",
+                "Download progress shows over every screen, in % and MB, with a Cancel button. You can keep editing while it downloads.",
+                "If Android needs your OK to install updates, SimpulCut takes you to the right switch and continues on its own afterwards.",
+                "Reporting a bug from an older version? SimpulCut tells you the fix may already be out and offers the update.",
+            ),
+        ),
         ReleaseEntry(
             versionName = "0.2.0-beta",
             versionCode = 20000,

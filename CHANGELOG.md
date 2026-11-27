@@ -7,6 +7,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.1-beta] — 2026-11-28 (`versionCode = 21000`)
+
+### Fixed
+- **In-app updates now finish** (simpul-bugs #9): the app asks for Android's "Install unknown apps" permission first and opens its settings page, then carries on by itself when the user comes back. Before, the permission was never checked, so on phones where it is off (Xiaomi/HyperOS) the update stopped without saying why.
+- **One download at a time**: tapping Check again during a download no longer starts a second download that deleted the first one's file mid-check (which Android reported as "Could not parse downloaded APK archive").
+
+### Added
+- **Update banner** over every screen: available → downloading with % and MB and a Cancel button → verifying → ready to install (Install now), plus clear messages and Try again when the permission is missing or the download fails.
+- **Update notifications with sound**: a new high-priority "App updates" channel (heads-up, sound, vibration) for "update available" and "ready to install", and a silent progress notification while downloading.
+- **Faster update checks**: every 15 minutes by default (Android's shortest period; 1 h / 6 h / 24 h / manual in Settings), on any network (only the small signed manifest is read; the APK downloads only when asked), and each time the app is opened.
+- **Bug reports from an old version**: when `simpul-lapor` replies that a newer release exists, the app says the bug may already be fixed and checks for the update right away.
+
+### Changed
+- Debug builds go through the whole update flow (check, download, progress, SHA-256 check, notifications) by treating themselves as the oldest version, but still never install anything.
+
+---
+
 ## [0.2.0-beta] — 2026-11-28 (`versionCode = 20000`)
 
 ### Fixed

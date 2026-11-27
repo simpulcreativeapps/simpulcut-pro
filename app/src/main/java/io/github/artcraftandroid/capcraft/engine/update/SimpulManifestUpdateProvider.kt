@@ -163,12 +163,18 @@ object UpdateInstaller {
      * Downloads and verifies [release]; [onProgress] gets 0..1. Returns the verified APK file.
      * Any failed check deletes the file and throws.
      */
-    suspend fun download(context: Context, release: UpdateReleaseInfo, onProgress: (Float) -> Unit): File =
+    suspend fun download(
+        context: Context,
+        release: UpdateReleaseInfo,
+        verifyArchive: Boolean = true,
+        onProgress: (Float) -> Unit,
+    ): File =
         withContext(Dispatchers.IO) {
             require(UpdateSecurityValidator.isAllowedSimpulUpdateUrl(release.downloadUrl)) { "Untrusted update address" }
             val dir = updatesDir(context).apply { mkdirs() }
-            dir.listFiles()?.forEach { it.delete() }
             val apk = File(dir, "SimpulCut-${release.versionCode}.apk")
+            // Old downloads go; only one download runs at a time (UpdateCheckerFramework.downloadLock).
+            dir.listFiles()?.forEach { it.delete() }
             val digest = MessageDigest.getInstance("SHA-256")
             try {
                 val conn = open(release.downloadUrl)
@@ -198,8 +204,13 @@ object UpdateInstaller {
                 if (!MessageDigest.isEqual(got.toByteArray(), want.toByteArray())) {
                     throw SecurityException("Update file does not match the signed update information")
                 }
-                UpdateSecurityValidator.validateDownloadedApkArchive(context, apk.absolutePath, release.versionCode)
-                    ?.let { throw SecurityException(it) }
+                // A debug build (com.simpul.cut.debug) cannot match the release package or signature;
+                // it stops after the SHA-256 check and never installs (see launchInstaller).
+                if (verifyArchive) {
+                    UpdateSecurityValidator.validateDownloadedApkArchive(
+                        context, apk.absolutePath, release.versionCode, UpdateCheckerFramework.installedVersionCode,
+                    )?.let { throw SecurityException(it) }
+                }
                 apk
             } catch (e: Throwable) {
                 apk.delete()

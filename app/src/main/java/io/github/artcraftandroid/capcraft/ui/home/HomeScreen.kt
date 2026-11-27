@@ -2326,12 +2326,7 @@ private fun SettingsScreen(
                     .border(1.dp, Home.Hairline, RoundedCornerShape(14.dp)),
             ) {
                 // Row 1: Collapsible App Updates ("Coming Soon")
-                val intervalShort = when (updateInterval) {
-                    UpdateCheckInterval.EVERY_6_HOURS -> "6h"
-                    UpdateCheckInterval.EVERY_12_HOURS -> "12h"
-                    UpdateCheckInterval.EVERY_24_HOURS -> "24h"
-                    UpdateCheckInterval.MANUAL -> "Manual"
-                }
+                val intervalShort = updateInterval.short
                 CollapsiblePreferenceRow(
                     icon = LucideIcons.Sparkles,
                     title = "App updates",
@@ -2362,20 +2357,20 @@ private fun SettingsScreen(
                             UpdateScheduler.setChannel(context, ch)
                         },
                         onCheckNow = {
-                            scope.launch {
-                                when (val res = UpdateCheckerFramework.triggerCheck(context)) {
-                                    is UpdateCheckState.ComingSoon -> onCleared(res.message)
-                                    is UpdateCheckState.UpToDate -> onCleared("You're up to date (${res.currentVersionName})")
-                                    is UpdateCheckState.Failed -> onCleared(res.errorMessage)
-                                    is UpdateCheckState.UpdateAvailable -> {
-                                        onCleared("Downloading SimpulCut Pro ${res.release.versionName}…")
-                                        when (val dl = UpdateCheckerFramework.downloadAndInstall(context, res.release)) {
-                                            is UpdateCheckState.ReadyToInstall -> onCleared("Update verified. Confirm the install to finish.")
-                                            is UpdateCheckState.Failed -> onCleared(dl.errorMessage)
-                                            else -> {}
-                                        }
+                            // Only checks. An available update shows in the update banner with its own
+                            // Download button, progress and Cancel (UpdateStatusBanner).
+                            if (UpdateCheckerFramework.isDownloading) {
+                                onCleared("An update is already downloading.")
+                            } else {
+                                onCleared("Checking for updates…")
+                                scope.launch {
+                                    when (val res = UpdateCheckerFramework.triggerCheck(context)) {
+                                        is UpdateCheckState.ComingSoon -> onCleared(res.message)
+                                        is UpdateCheckState.UpToDate -> onCleared("You're up to date (${res.currentVersionName})")
+                                        is UpdateCheckState.Failed -> onCleared(res.errorMessage)
+                                        is UpdateCheckState.UpdateAvailable -> onCleared("SimpulCut Pro ${res.release.versionName} is available")
+                                        else -> {}
                                     }
-                                    else -> onCleared("Checked for updates (${updateChannel.label})")
                                 }
                             }
                         },
