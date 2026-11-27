@@ -25,8 +25,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * Live update source: the signed `simpul-manifest` (same file and keys the desktop launcher and
- * `simpul-guard` use).
+ * Live update source: `android/manifest.json` in the signed `simpul-manifest` repo, a file of its
+ * own (the desktop launcher reads the root `manifest.json`), signed with the same keys.
  *
  * 1. Download `manifest.json` and `manifest.json.sig` (HTTPS only, no redirects, size-capped).
  * 2. Verify the Ed25519 signature over the exact bytes **before** parsing (Rust `updateVerifyManifest`,
@@ -36,7 +36,9 @@ import org.json.JSONObject
  * 4. [UpdateCheckerFramework] then runs [UpdateSecurityValidator.validateReleaseCandidate].
  */
 object SimpulManifestUpdateProvider : UpdateManifestProvider {
-    private const val MANIFEST_URL = "https://raw.githubusercontent.com/simpulcreativeapps/simpul-manifest/main/manifest.json"
+    // Manifest khusus aplikasi Android, terpisah dari manifest launcher Windows (manifest.json di akar),
+    // supaya launcher tidak pernah menampilkan APK Android sebagai aplikasi Windows. Kunci tanda tangannya sama.
+    private const val MANIFEST_URL = "https://raw.githubusercontent.com/simpulcreativeapps/simpul-manifest/main/android/manifest.json"
     private const val MANIFEST_SIG_URL = "$MANIFEST_URL.sig"
     private const val APP_ID = "cut"
     private const val MAX_MANIFEST_BYTES = 256 * 1024

@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Release channel for SimpulCut Pro updates.
- * - [STABLE]: Production releases (`cut` in `simpul-manifest/manifest.json`).
+ * - [STABLE]: Production releases (`cut` in `simpul-manifest/android/manifest.json`).
  * - [BETA_EARLY_ACCESS]: Beta & Early Access builds (`simpul-beta`).
  */
 enum class UpdateChannel(val id: String, val label: String, val subtitle: String) {
@@ -46,7 +46,7 @@ enum class UpdateCheckInterval(val hours: Int, val label: String) {
 }
 
 /**
- * Parsed release metadata from `simpul-manifest/manifest.json` + `manifest.json.sig`.
+ * Parsed release metadata from `simpul-manifest/android/manifest.json` + `manifest.json.sig`.
  */
 data class UpdateReleaseInfo(
     val versionName: String,
@@ -289,8 +289,8 @@ object UpdateSecurityValidator {
  *
  * The production implementation MUST:
  * 1. Fetch:
- *    - `https://raw.githubusercontent.com/simpulcreativeapps/simpul-manifest/main/manifest.json`
- *    - `https://raw.githubusercontent.com/simpulcreativeapps/simpul-manifest/main/manifest.json.sig`
+ *    - `https://raw.githubusercontent.com/simpulcreativeapps/simpul-manifest/main/android/manifest.json`
+ *    - `https://raw.githubusercontent.com/simpulcreativeapps/simpul-manifest/main/android/manifest.json.sig`
  * 2. Verify the Ed25519 signature over the exact raw UTF-8 bytes of `manifest.json` using `simpul-guard`
  *    trusted keys (`f2559a7d4050782e`, `dbe26ff02233cfbc`) before parsing JSON.
  * 3. Enforce [UpdateSecurityValidator.validateReleaseCandidate] and [UpdateSecurityValidator.validateDownloadedApkArchive]

@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Crash report could not be sent** (simpul-bugs #7): the post-crash dialog only offered Copy and Share. It now has **Send Report**, which uses the same verified `simpul-lapor` v2 flow as Report a bug (signed challenge, proof of work, installation signature, signed reply). The crash summary and saved logs are redacted, long unbroken runs are folded, and the log is converted to the receiver's line format. Copy Log and Share stay available.
 
 ### Changed
+- **Updates come from a manifest of their own**: `simpul-manifest/android/manifest.json` (signed with the same keys), so the Windows launcher, which reads the root `manifest.json`, never lists the Android APK as a Windows app.
 - **Debug builds install next to the release app**: package `com.simpul.cut.debug`, name "SimpulCut Debug", version suffix `-debug`. Debug builds never download or install release updates, so they cannot replace the installed release app.
 
 ---
