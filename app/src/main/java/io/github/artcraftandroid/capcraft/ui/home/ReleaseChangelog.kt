@@ -16,11 +16,22 @@ data class ReleaseEntry(
 
 /**
  * Structured in-app changelog registry covering every SimpulCut Pro Beta release from
- * `0.0.5-beta` through `0.1.9-beta`.
+ * `0.0.5-beta` through `0.2.0-beta`.
  */
 object ReleaseChangelog {
 
     val entries: List<ReleaseEntry> = listOf(
+        ReleaseEntry(
+            versionName = "0.2.0-beta",
+            versionCode = 20000,
+            date = "2026-11-28",
+            title = "Sound Stays On After Reopening a Project & Send Crash Reports",
+            highlights = listOf(
+                "Sound no longer goes missing when you close a project and open it again. You don't need to restart the app anymore.",
+                "If SimpulCut Pro closes unexpectedly, you can now send the crash report straight to the team with Send Report. Copy Log and Share are still there.",
+                "Thank you for the reports that helped us find these bugs.",
+            ),
+        ),
         ReleaseEntry(
             versionName = "0.1.9-beta",
             versionCode = 19000,

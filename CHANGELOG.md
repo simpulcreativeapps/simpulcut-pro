@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.0-beta] — 2026-11-28 (`versionCode = 20000`)
+
+### Fixed
+- **Sound gone after reopening a project** (simpul-bugs #7): closing a project empties the player, and reopening the same project reused the editor without handing its sound back, so playback stayed silent until the app was restarted. Reopening now re-syncs the project's sound (an empty command batch: no undo step). A closed editor's late cleanup can also no longer silence the next project, because only the editor that owns the player may clear it.
+- **Crash report could not be sent** (simpul-bugs #7): the post-crash dialog only offered Copy and Share. It now has **Send Report**, which uses the same verified `simpul-lapor` v2 flow as Report a bug (signed challenge, proof of work, installation signature, signed reply). The crash summary and saved logs are redacted, long unbroken runs are folded, and the log is converted to the receiver's line format. Copy Log and Share stay available.
+
+### Changed
+- **Debug builds install next to the release app**: package `com.simpul.cut.debug`, name "SimpulCut Debug", version suffix `-debug`. Debug builds never download or install release updates, so they cannot replace the installed release app.
+
+---
+
 ## [0.1.9-beta] — 2026-11-27 (`versionCode = 19000`)
 
 ### Fixed

@@ -486,6 +486,11 @@ object UpdateCheckerFramework {
         UpdateSecurityValidator.validateReleaseCandidate(app, release)?.let {
             return UpdateCheckState.Failed(it).also { st -> _state.value = st }
         }
+        // Build debug terpasang berdampingan dengan rilis: memasang APK rilis dari sini akan
+        // menimpa aplikasi rilis. Pembaruan diuji dari aplikasi rilis.
+        if (BuildConfig.DEBUG) {
+            return UpdateCheckState.Failed("Debug build: install updates from the release app.").also { st -> _state.value = st }
+        }
         _state.value = UpdateCheckState.Downloading(release, 0f)
         val result = runCatching {
             UpdateInstaller.download(app, release) { p -> _state.value = UpdateCheckState.Downloading(release, p) }

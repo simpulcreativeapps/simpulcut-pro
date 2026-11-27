@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.max
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
@@ -377,6 +379,45 @@ object SimpulCrashCollector {
         return SimpulLogManager.redactSensitivePaths(sb.toString())
     }
 
+    /** Long unbroken runs look like encoded data to `simpul-lapor` (and are rejected), so fold them. */
+    private fun foldLongRuns(text: String): String = text
+        .replace(Regex("[\\u0000-\\u0008\\u000B-\\u001F\\u007F]"), " ")
+        .replace(Regex("[A-Za-z0-9+/=_-]{60,}"), "[…]")
+        .replace(Regex("\\S{120,}"), "[…]")
+
+    /** Short plain-text description of the crash for `simpul-lapor` (at most 1900 characters, redacted). */
+    fun crashDescription(record: CrashReportRecord): String {
+        val sb = StringBuilder()
+        sb.appendLine("Automatic report after SimpulCut Pro closed unexpectedly.")
+        sb.appendLine("Crash type: ${record.crashType} (${record.crashTitle})")
+        sb.appendLine("Crash time: ${record.formattedTimestamp}")
+        sb.appendLine("Device: ${record.deviceModel}, Android ${record.androidRelease} / API ${record.sdkInt}, ${record.abi}")
+        sb.appendLine("Summary: ${record.summary}")
+        if (record.stackTrace.isNotBlank()) {
+            sb.appendLine()
+            sb.appendLine(record.stackTrace.take(1200))
+        }
+        return foldLongRuns(SimpulLogManager.redactSensitivePaths(sb.toString())).trim().take(1900)
+    }
+
+    /**
+     * The crash's saved logs in the line format `simpul-lapor` accepts:
+     * `<unix seconds> v<version> <text>`, at most 80 lines of at most 300 characters, redacted.
+     */
+    fun crashLogForReport(record: CrashReportRecord): String {
+        val version = record.versionName.filter { it.isLetterOrDigit() || it in ".+-" }.take(32).ifBlank { "0" }
+        val epoch = (record.timestampMs / 1000).coerceAtLeast(1_000_000_000L)
+        val source = record.recentLogs.ifBlank { SimpulLogManager.tail(25) }
+        return foldLongRuns(SimpulLogManager.redactSensitivePaths(source))
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { "$epoch v$version $it".take(300) }
+            .toList()
+            .takeLast(80)
+            .joinToString("\n")
+    }
+
     /** Copies the sanitized crash report to the system clipboard with Android 13+ sensitive flag. */
     fun copyCrashReport(context: Context, record: CrashReportRecord, onDone: (Boolean) -> Unit = {}) {
         val app = context.applicationContext
@@ -433,6 +474,8 @@ fun SimpulCrashReportDialog(
     val observed by SimpulCrashCollector.pendingCrashReport.collectAsState()
     val current = record ?: observed ?: return
     var showDetails by remember(current.id) { mutableStateOf(false) }
+    var sending by remember(current.id) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     fun notifyUser(msg: String) {
         if (onMessage != null) {
@@ -586,7 +629,46 @@ fun SimpulCrashReportDialog(
 
             Spacer(Modifier.height(16.dp))
 
-            // Primary + Secondary Buttons Row ("Report Bug" & "Copy Log")
+            // Primary: send straight to Simpul (same signed flow as "Report a bug" in Settings).
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(if (sending) Palette.Accent.copy(alpha = 0.55f) else Palette.Accent)
+                    .clickable(enabled = !sending) {
+                        sending = true
+                        scope.launch {
+                            val result = io.github.artcraftandroid.capcraft.engine.feedback.SimpulLaporV2FeatureRequestBridge
+                                .submitBugReport(
+                                    context,
+                                    SimpulCrashCollector.crashDescription(current),
+                                    SimpulCrashCollector.crashLogForReport(current),
+                                )
+                            sending = false
+                            result.onSuccess { id ->
+                                notifyUser("Report #$id sent. Thank you!")
+                                dismissDialog()
+                            }.onFailure {
+                                notifyUser("Could not send the report. Check your connection, or use Share.")
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Glyph(LucideIcons.Share2, Palette.OnAccent, size = 15.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (sending) "Sending…" else "Send Report",
+                        style = Type.BodyStrong.copy(fontSize = 14.sp, color = Palette.OnAccent),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Secondary: copy, or share by email/chat.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -594,7 +676,7 @@ fun SimpulCrashReportDialog(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp)
+                        .height(42.dp)
                         .clip(RoundedCornerShape(11.dp))
                         .background(Color(0xFF23283B))
                         .border(1.dp, Color(0xFF353C57), RoundedCornerShape(11.dp))
@@ -608,32 +690,23 @@ fun SimpulCrashReportDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Glyph(LucideIcons.Copy, Color.White, size = 15.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text(
-                            "Copy Log",
-                            style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Color.White),
-                        )
+                        Text("Copy Log", style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Color.White))
                     }
                 }
-
                 Box(
                     modifier = Modifier
-                        .weight(1.25f)
-                        .height(44.dp)
+                        .weight(1f)
+                        .height(42.dp)
                         .clip(RoundedCornerShape(11.dp))
-                        .background(Palette.Accent)
-                        .clickable {
-                            SimpulCrashCollector.shareBugReport(context, current)
-                            dismissDialog()
-                        },
+                        .background(Color(0xFF23283B))
+                        .border(1.dp, Color(0xFF353C57), RoundedCornerShape(11.dp))
+                        .clickable { SimpulCrashCollector.shareBugReport(context, current) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Glyph(LucideIcons.Share2, Palette.OnAccent, size = 15.dp)
+                        Glyph(LucideIcons.Share2, Color.White, size = 15.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text(
-                            "Report Bug",
-                            style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Palette.OnAccent),
-                        )
+                        Text("Share", style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Color.White))
                     }
                 }
             }

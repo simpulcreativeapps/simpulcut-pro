@@ -216,7 +216,18 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     private var saveJob: Job? = null
 
     fun open(incoming: List<Uri>, then: String? = null) {
-        if (session != null) return
+        // This editor now owns the shared player; see [releasePlayer].
+        playerOwner.set(this)
+        session?.let { s ->
+            // The same editor opened again (the project was closed, then reopened): close() emptied the
+            // player, so hand it this project's sound again. An empty batch is no undo step, but it does
+            // re-sync playback (simpul-bugs #7: audio stayed silent until the app restarted).
+            viewModelScope.launch {
+                withContext(Threads.commands) { runCatching { s.applyBatch("[]") } }
+                    .onSuccess { timeline = it }
+            }
+            return
+        }
         viewModelScope.launch {
             val opened = withContext(Threads.commands) { runCatching { MobileSession.open(path) } }
             opened.onFailure { fail(it); return@launch }
@@ -1192,8 +1203,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         }
         val empty = timeline?.rows?.all { it.clips.isEmpty() } ?: false
         withContext(Threads.commands) {
-            runCatching { pause() }
-            runCatching { clearPlayback() }
+            releasePlayer()
             if (empty) {
                 runCatching { io.github.artcraftandroid.capcraft.core.deleteProject(path) }
             } else {
@@ -1209,8 +1219,25 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             io.github.artcraftandroid.capcraft.engine.preview.PreviewCacheManager.getInstance().clearFrameCache()
         }
         runCatching { session?.save() }
-        runCatching { clearPlayback() }
+        releasePlayer()
         session?.destroy()
+    }
+
+    /**
+     * Pauses and empties the shared player, but only while this editor still owns it.
+     * `onCleared` of a closed editor can run after the next editor has opened and loaded its
+     * sound; clearing then silenced the new project until the app restarted (simpul-bugs #7).
+     */
+    private fun releasePlayer() {
+        if (playerOwner.compareAndSet(this, null)) {
+            runCatching { pause() }
+            runCatching { clearPlayback() }
+        }
+    }
+
+    companion object {
+        /** The editor whose project the shared player is playing. */
+        private val playerOwner = java.util.concurrent.atomic.AtomicReference<EditorViewModel?>(null)
     }
 
     class Factory(private val app: Application, private val path: String) : ViewModelProvider.Factory {

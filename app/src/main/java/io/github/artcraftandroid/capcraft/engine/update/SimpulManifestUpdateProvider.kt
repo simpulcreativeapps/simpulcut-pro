@@ -207,6 +207,9 @@ object UpdateInstaller {
 
     /** Opens Android's installer for a verified APK from [download]. */
     fun launchInstaller(context: Context, apk: File) {
+        // Build debug (com.simpul.cut.debug) tidak boleh memasang APK rilis: itu akan menimpa
+        // aplikasi rilis yang terpasang berdampingan. Uji pembaruan dari aplikasi rilis.
+        if (BuildConfig.DEBUG) return
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", apk)
         @Suppress("DEPRECATION")
         val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {

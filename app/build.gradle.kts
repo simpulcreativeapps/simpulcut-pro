@@ -256,6 +256,10 @@ android {
             )
         }
         debug {
+            // Terpasang BERDAMPINGAN dengan rilis (com.simpul.cut), supaya pemilik bisa menguji
+            // pembaruan di aplikasi rilis tanpa menyentuhnya.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
             isDebuggable = true
             isMinifyEnabled = false
             isShrinkResources = false
