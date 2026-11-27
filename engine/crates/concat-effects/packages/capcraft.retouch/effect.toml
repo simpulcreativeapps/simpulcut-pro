@@ -1,0 +1,339 @@
+format = 2
+
+# Studio Retouch 2.0 — Real-time 60 FPS GPUPixel-inspired 9-tap Bilinear YCbCr Surface Blur,
+# Gustafsson C2 Liquify Mesh Warp, and Soft-Feathered Facial / Makeup / Hair / Body Zones.
+# Written for SimpulCut Pro for Android (AGPL-3.0-or-later).
+
+[effect]
+id = "capcraft.retouch"
+name = "Retouch"
+version = 3
+kind = "effect"
+category = "Cutout"
+order = 65
+intensity = "soften"
+description = "Studio portrait retouching: real-time skin smoothing, facial reshape, makeup, hair tint, and body proportions."
+
+[[param]]
+key = "soften"
+label = "Smooth"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "brighten"
+label = "Brighten"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "glow"
+label = "Glow"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "skin_tone"
+label = "Skin Tone"
+type = "int"
+min = -50
+max = 50
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "dark_circle"
+label = "Dark Circles"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "wrinkle"
+label = "Smile Lines"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "eye_bright"
+label = "Bright Eyes"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "teeth_white"
+label = "Whiten Teeth"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "face_slim"
+label = "Slim Face"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "v_shape"
+label = "V-Shape"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "jaw"
+label = "Jawline"
+type = "int"
+min = -50
+max = 50
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "cheekbone"
+label = "Cheekbones"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "chin"
+label = "Chin"
+type = "int"
+min = -50
+max = 50
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "eye_size"
+label = "Big Eyes"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "nose_slim"
+label = "Slim Nose"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "mouth_shape"
+label = "Lips"
+type = "int"
+min = -50
+max = 50
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "lipstick"
+label = "Lipstick"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "lip_hue"
+label = "Lip Hue"
+type = "int"
+min = 0
+max = 360
+default = 355
+step = 1
+unit = "deg"
+
+[[param]]
+key = "blush"
+label = "Blush"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "contour"
+label = "Contour"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "hair_color"
+label = "Hair Color"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "hair_hue"
+label = "Hair Hue"
+type = "int"
+min = 0
+max = 360
+default = 18
+step = 1
+unit = "deg"
+
+[[param]]
+key = "waist_slim"
+label = "Slim Waist"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "leg_length"
+label = "Long Legs"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "head_small"
+label = "Small Head"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "face_x"
+label = "Face Center X"
+type = "float"
+min = 0
+max = 100
+default = 50
+step = 0.1
+unit = "%"
+
+[[param]]
+key = "face_y"
+label = "Face Center Y"
+type = "float"
+min = 0
+max = 100
+default = 42
+step = 0.1
+unit = "%"
+
+[[param]]
+key = "face_rx"
+label = "Face Width"
+type = "float"
+min = 5
+max = 50
+default = 20
+step = 0.1
+unit = "%"
+
+[[param]]
+key = "face_ry"
+label = "Face Height"
+type = "float"
+min = 5
+max = 55
+default = 26
+step = 0.1
+unit = "%"
+
+[[param]]
+key = "eye_dist"
+label = "Eye Span"
+type = "float"
+min = 2
+max = 30
+default = 9
+step = 0.1
+unit = "%"
+
+[[param]]
+key = "mouth_y"
+label = "Mouth Offset"
+type = "float"
+min = 2
+max = 30
+default = 10
+step = 0.1
+unit = "%"
+
+[[param]]
+key = "face_mask_strict"
+label = "Face Focus"
+type = "int"
+min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

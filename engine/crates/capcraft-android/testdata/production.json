@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "issued_at": "2026-11-24T09:55:10Z",
+  "apps": {
+    "launcher": {
+      "name": "Simpul Launcher",
+      "status": "green",
+      "notice": null,
+      "release": {
+        "version": "1.6.3",
+        "url": "https://github.com/simpulcreativeapps/simpul-launcher/releases/download/v1.6.3/Simpul-Creative-Launcher-Setup-1.6.3.exe",
+        "sha256": "178582533ce2116440fa90af5ce5ed6d7a42f68c06851041677520da20031bf7",
+        "notes_url": "https://github.com/simpulcreativeapps/simpul-launcher/releases/tag/v1.6.3"
+      },
+      "min_version": "1.6.0"
+    },
+    "video": {
+      "name": "Simpul Video",
+      "status": "green",
+      "notice": null,
+      "release": null
+    },
+    "design": {
+      "name": "Simpul Design",
+      "status": "green",
+      "notice": null,
+      "release": null
+    },
+    "3d": {
+      "name": "Simpul 3D",
+      "status": "green",
+      "notice": null,
+      "release": null
+    },
+    "audio": {
+      "name": "Simpul Audio",
+      "status": "green",
+      "notice": null,
+      "release": null
+    },
+    "sync": {
+      "name": "Simpul Sync",
+      "status": "green",
+      "notice": null,
+      "release": {
+        "version": "4.2.2",
+        "url": "https://github.com/simpulcreativeapps/simpulsync/releases/download/v4.2.2/SimpulSync-4.2.2-setup.exe",
+        "sha256": "325d68d2d985160c0ea3ef0082fe1577dbec2d8146a945b0a2b4cd079141afc0",
+        "notes_url": "https://github.com/simpulcreativeapps/simpulsync/releases/tag/v4.2.2"
+      }
+    }
+  }
+}

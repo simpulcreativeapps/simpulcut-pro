@@ -1,0 +1,26 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+app/build/
+engine/target/
+engine/vendor/
+.idea/
+*.iml
+
+# Native libraries are built from engine/ (see BUILDING.md)
+app/src/main/jniLibs/
+capcraft-overlay/jniLibs/
+
+# Never commit signing keys or machine settings
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+.env
+.env.*
+
+# Release artifacts are published on GitHub Releases
+*.apk
+*.aab

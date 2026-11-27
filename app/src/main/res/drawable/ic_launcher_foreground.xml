@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SimpulCut Pro official Play triangle + Pause bars vector mark (for monochrome & adaptive icon fallback). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left Play Triangle (rounded corners) -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M24.8,41.4 C24.8,39.4 27.0,38.2 28.7,39.2 L52.4,52.8 C54.1,53.8 54.1,56.2 52.4,57.2 L28.7,70.8 C27.0,71.8 24.8,70.6 24.8,68.6 Z" />
+    <!-- Middle Pause Bar -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M59.2,40.2 H66.2 A2.0,2.0 0 0,1 68.2,42.2 V67.8 A2.0,2.0 0 0,1 66.2,69.8 H59.2 A2.0,2.0 0 0,1 57.2,67.8 V42.2 A2.0,2.0 0 0,1 59.2,40.2 Z" />
+    <!-- Right Pause Bar -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M74.2,40.2 H81.2 A2.0,2.0 0 0,1 83.2,42.2 V67.8 A2.0,2.0 0 0,1 81.2,69.8 H74.2 A2.0,2.0 0 0,1 72.2,67.8 V42.2 A2.0,2.0 0 0,1 74.2,40.2 Z" />
+</vector>

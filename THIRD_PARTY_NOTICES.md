@@ -1,0 +1,323 @@
+# Third-Party Notices & Open-Source Disclosures
+
+This document contains legal notices, copyright statements, license terms, and repository citations for third-party software, fonts, neural models, and architectural research referenced or incorporated into **SimpulCut Pro for Android** (`com.simpul.cut`).
+
+---
+
+## 1. Project & Ecosystem Attribution
+
+- **Application**: SimpulCut Pro for Android (`com.simpul.cut`)
+- **Primary License**: GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)
+- **Official Brand Ecosystem**: Simpul Creative Apps (`https://github.com/simpulcreativeapps`)
+- **Donation & Crowdfunding**: [Saweria](https://saweria.co/simpuldevs) (`https://saweria.co/simpuldevs`)
+- **Community & Social**: [@simpulproject.id](https://www.instagram.com/simpulproject.id/) (`https://www.instagram.com/simpulproject.id/`)
+- **Support Contact**: `simpulcreative.apps@gmail.com`
+- **Official Themes**: Light, Dark, Expressive, Liquid Glass
+
+---
+
+## 2. Core Adopted Open-Source Software
+
+### CapCraft for Android
+- **Copyright**: Copyright (C) 2026 ArtCraft Team and CapCraft contributors
+- **Repository**: [https://github.com/artcraft-android/capcraft-android](https://github.com/artcraft-android/capcraft-android)
+- **License**: GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)
+- **Usage**: Forms the base Android application shell, Jetpack Compose UI editor hierarchy, timeline canvas gesture handlers, and UniFFI mobile FFI integration.
+
+### Concat Video Editing Engine
+- **Copyright**: Copyright (C) 2026 Jareer Abdullah (`jub0t`) and Concat contributors
+- **Repository**: [https://github.com/jub0t/concat](https://github.com/jub0t/concat)
+- **License**: GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)
+- **Usage**: Provides the core Rust timeline graph (`concat-core`), media container demuxing and hardware decoding (`concat-media`), wgpu Vulkan/GLES GPU filters and shaders (`concat-gpu`), vector text shaping (`concat-text`), audio DSP pipelines (`concat-dsp`), and neural vision processing (`concat-vision`).
+
+### SimpulSync Engine v4.1
+- **Copyright**: Copyright (C) 2026 Simpul Creative Apps Contributors
+- **License**: GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)
+- **Usage**: Multi-camera acoustic envelope cross-correlation alignment (`±0.3ms` sub-frame precision), spectral flux onset beat detection, and Adobe Premiere Pro / Apple Final Cut Pro 7 `<xmeml version="4">` XML timeline interchange.
+
+### FFmpeg 8.1
+- **Copyright**: Copyright (c) 2000-2026 FFmpeg Developers / Fabrice Bellard et al.
+- **Repository**: [https://ffmpeg.org](https://ffmpeg.org) · [https://github.com/FFmpeg/FFmpeg](https://github.com/FFmpeg/FFmpeg)
+- **License**: GNU GPL-3.0-or-later (compiled with `--enable-gpl --enable-libvidstab`)
+- **Usage**: Concat and CapCraft link FFmpeg libraries (`libavformat`, `libavcodec`, `libavfilter`, `libavdevice`, `libavutil`, `libswscale`, `libswresample`) through the `ffmpeg-the-third` crate. With the integration of `libvidstab` camera stabilization and video encoding features, FFmpeg is built with `--enable-gpl --enable-libvidstab`. Concat and SimpulCut Pro's own sources are AGPL-3.0-or-later; Section 13 of GPL-3.0 and AGPL-3.0 expressly permits combining GPL-3.0 covered works with AGPL-3.0 covered works into a single combined work and conveying the resulting binary, retaining full source availability and open-source licensing.
+
+### vid.stab (libvidstab)
+- **Copyright**: Copyright (c) 2013-2026 Georg Martius & contributors
+- **Repository**: [https://github.com/georgmartius/vid.stab](https://github.com/georgmartius/vid.stab)
+- **License**: GNU LGPL-2.1-or-later
+- **Usage**: High-performance 2-pass video motion stabilization and camera jitter correction. Integrated into FFmpeg's `libavfilter` pipeline as `vidstabdetect` (Pass 1: motion vector analysis and feature tracking) and `vidstabtransform` (Pass 2: transform matrix smoothing, border interpolation, and perspective warping).
+
+### whisper.cpp & whisper-rs
+- **Copyright**: Copyright (c) 2023-2026 Georgi Gerganov and whisper.cpp contributors
+- **Rust Bindings**: Copyright (c) 2023-2026 tazz4843
+- **Repositories**: [https://github.com/ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [https://codeberg.org/tazz4843/whisper-rs](https://codeberg.org/tazz4843/whisper-rs)
+- **Licenses**: MIT (`whisper.cpp`) / Unlicense (`whisper-rs`)
+- **Usage**: On-device offline automatic speech recognition (Auto Captions) compiled into `libcapcraft_android.so` through `whisper-rs`. On Android, execution is optimized with ARMv8.2 `FP16 + DotProd` SIMD acceleration, `Q8_0` quantized models, and decoupled `Arc<WhisperContext>`.
+
+### Silero VAD
+- **Copyright**: Copyright (c) 2020-present Silero Team
+- **Repository**: [https://github.com/snakers4/silero-vad](https://github.com/snakers4/silero-vad)
+- **License**: MIT
+- **Usage**: Embedded Silero VAD v6.2.0 in whisper.cpp binary format (`ggml-silero-v6.2.0.bin`, from `https://huggingface.co/ggml-org/whisper-vad`, MIT) for speech boundary detection, word-level caption timing, and pre-inference silence trimming.
+
+### sherpa-onnx
+- **Copyright**: Copyright (c) 2023-2026 Xiaomi Corporation / k2-fsa contributors
+- **Repository**: [https://github.com/k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+- **License**: Apache-2.0
+- **Usage**: On-device speech recognition, neural Text-to-Speech (`Kokoro 82M`, `Pocket TTS`), speech enhancement (`GTCRN`), and offline audio source separation (`SherpaOnnxOfflineSourceSeparation`). Shipped as prebuilt C-API shared library (`libsherpa-onnx-c-api.so`).
+
+### ONNX Runtime
+- **Copyright**: Copyright (c) Microsoft Corporation
+- **Repository**: [https://github.com/microsoft/onnxruntime](https://github.com/microsoft/onnxruntime)
+- **License**: MIT (linked via `ort` crate: MIT OR Apache-2.0, [https://github.com/pykeio/ort](https://github.com/pykeio/ort))
+- **Usage**: On-device neural network execution engine for background removal, matting, and segmentation. Shipped as `libonnxruntime.so` on Android.
+
+### UVR MDX-Net & GTCRN Source Separation Models
+- **Copyright**: Copyright (c) 2022-2026 Anjok07 and Ultimate Vocal Remover GUI contributors; GTCRN by Xiaobin Rong
+- **Repositories**: [https://github.com/TRvlS/ultimatevocalremovergui](https://github.com/TRvlS/ultimatevocalremovergui) · [https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models)
+- **Licenses**: MIT / Open Model Weights
+- **Usage**: High-quality 2-stem audio source separation (`UVR_MDXNET_9482.onnx`, `UVR_MDXNET_3_9662.onnx`, `UVR-MDX-NET-Voc_FT.onnx`) running at stereo 44.1 kHz via sherpa-onnx offline source separation API, plus lightweight speech enhancement (`gtcrn_simple.onnx`, MIT).
+
+### wgpu & naga
+- **Copyright**: Copyright (c) 2018-2026 gfx-rs contributors
+- **Repository**: [https://github.com/gfx-rs/wgpu](https://github.com/gfx-rs/wgpu)
+- **License**: MIT OR Apache-2.0
+- **Usage**: GPU Vulkan and OpenGL ES abstraction layer executing 80+ compute and fragment shaders for real-time video filters, color adjustment, and transitions.
+
+### ncnn Neural Inference Framework
+- **Copyright**: Copyright (C) 2017 THL A29 Limited, a Tencent company
+- **Repository**: [https://github.com/Tencent/ncnn](https://github.com/Tencent/ncnn)
+- **License**: BSD-3-Clause
+- **Usage**: High-performance neural network inference framework deeply optimized for mobile platforms and Vulkan GPU compute. Powering on-device optical flow frame interpolation and super-resolution video upscaling in `libsimpul_vfi_sr.so`.
+
+### RIFE (Real-Time Intermediate Flow Estimation) & rife-ncnn-vulkan
+- **Copyright**: Copyright (c) 2020-2024 Zhewei Huang, Wentao Shang, Huaijin Chen, Chaoyu Feng, Wei-Sheng Lai; rife-ncnn-vulkan by nihui & TNTwise
+- **Repository**: [https://github.com/nihui/rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan)
+- **License**: MIT
+- **Usage**: Deep learning optical flow interpolation algorithm generating intermediate video frames for smooth motion and high frame rate export (e.g. 30fps to 60fps). Driven via Vulkan compute shaders in `libsimpul_vfi_sr.so`.
+
+### Real-ESRGAN & Real-ESRGAN-ncnn-vulkan
+- **Copyright**: Copyright (c) 2021-2024 Xintao Wang, Liangbin Xie, Chao Dong, Ying Shan; Real-ESRGAN-ncnn-vulkan by nihui
+- **Repository**: [https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan)
+- **License**: BSD-3-Clause
+- **Usage**: Video super-resolution neural upscaling restoring realistic details (`realesr-general-x4v3` for live-action and `realesr-animevideov3` for animation). Implements tiled GPU processing to safely execute within mobile Adreno and Mali VRAM budgets.
+
+### UniFFI
+- **Copyright**: Copyright (c) 2020-2026 Mozilla Foundation
+- **Repository**: [https://github.com/mozilla/uniffi-rs](https://github.com/mozilla/uniffi-rs)
+- **License**: MPL-2.0
+- **Usage**: Generates thread-safe Kotlin-to-Rust native bindings between the Android application layer and `libcapcraft_android.so`.
+
+### Symphonia, rubato, and rustfft
+- **Repositories**: [https://github.com/pdeljanov/Symphonia](https://github.com/pdeljanov/Symphonia) · [https://github.com/HEnquist/rubato](https://github.com/HEnquist/rubato) · [https://github.com/ejmahler/RustFFT](https://github.com/ejmahler/RustFFT)
+- **Licenses**: MPL-2.0 (`Symphonia`), MIT (`rubato`, `rustfft`)
+- **Usage**: Audio decoding, asynchronous high-precision audio sample-rate conversion, FFT-based spectral flux beat detection, and acoustic cross-correlation.
+
+### cosmic-text, swash, and hayro-svg
+- **Licenses**: MIT OR Apache-2.0
+- **Usage**: Multi-language typography shaping, bidirectional text support, font fallback caching, and vector SVG graphics rasterization.
+
+### AndroidX, Jetpack Compose, and Kotlin Coroutines
+- **Copyright**: Copyright (c) Google LLC / JetBrains s.r.o.
+- **License**: Apache-2.0
+- **Usage**: Android application framework, declarative UI composition, lifecycle management, and structured asynchronous concurrency.
+
+---
+
+## 3. Researched & Referenced Open-Source Architectures
+
+The following open-source projects were researched as architectural, algorithmic, or performance references:
+
+1. **Murem (`youtube-music-remover`)**
+   - **Repository**: [https://github.com/Ignema/youtube-music-remover](https://github.com/Ignema/youtube-music-remover)
+   - **License**: MIT
+   - **Attribution**: Reference for Android RAM management (`~1.5 GB` native ceiling), batch/thread tuning, and benchmark methodology for UVR MDX-Net on mobile chipsets.
+
+2. **DeepFilterNet3 & Poise Android**
+   - **Repositories**: [https://github.com/Rikorose/DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) · [https://github.com/chabandou/poise-android](https://github.com/chabandou/poise-android)
+   - **Licenses**: MIT / Apache-2.0 (DeepFilterNet), MIT (Poise)
+   - **Attribution**: Reference for lightweight full-band 48 kHz C++ deep-filtering speech enhancement on mobile processors.
+
+3. **UVR-MDX-LiteRT**
+   - **Repository**: [https://huggingface.co/gyoom-sa/UVR-MDX-LiteRT](https://huggingface.co/gyoom-sa/UVR-MDX-LiteRT)
+   - **License**: MIT
+   - **Attribution**: Reference for STFT/iSTFT chunking (5.9-second frames) and mobile GPU acceleration via LiteRT compiled models.
+
+4. **AndroidX Media3 & CodecDB**
+   - **Repository**: [https://github.com/androidx/media](https://github.com/androidx/media)
+   - **License**: Apache-2.0
+   - **Attribution**: Reference for smooth scrubbing patterns (`Scrubbing.kt`), `coalesce seeks`, empirical device capability classifications (`CodecDB` / `CodecDbLite`), and adaptive export encoding policies.
+
+5. **Graden**
+   - **Repository**: [https://github.com/Pixelgamer4k/graden](https://github.com/Pixelgamer4k/graden)
+   - **License**: GPL-3.0
+   - **Attribution**: Clean-room study of background proxy generation, pause-time full-resolution swap, and persistent precompiled GPU shader caching.
+
+6. **DigitorAndroid & OpenCut Android**
+   - **Repositories**: [https://github.com/Tajuli/DigitorAndroid](https://github.com/Tajuli/DigitorAndroid) · [https://github.com/opencut/opencut](https://github.com/opencut/opencut)
+   - **Licenses**: MIT (OpenCut), Architectural Reference (DigitorAndroid)
+   - **Attribution**: Reference for decoder worker vs. GPU render thread decoupling and direct `SurfaceView` zero-copy preview rendering.
+
+7. **Kdenlive & MLT Multimedia Framework**
+   - **Repositories**: [https://kdenlive.org](https://kdenlive.org) · [https://github.com/KDE/kdenlive](https://github.com/KDE/kdenlive) · [https://github.com/mltframework/mlt](https://github.com/mltframework/mlt)
+   - **Licenses**: GPL-2.0-or-later / GPL-3.0-or-later
+   - **Attribution**: Clean-room study of multi-track timeline data models and proxy resolution divisors (`1/1`, `1/2`, `1/4`, `1/8`).
+
+8. **Shotcut**
+   - **Repository**: [https://github.com/mltframework/shotcut](https://github.com/mltframework/shotcut)
+   - **License**: GPL-3.0-or-later
+   - **Attribution**: Clean-room study of real-time GPU filter pipeline scheduling and audio scrub responsiveness.
+
+9. **Olive Video Editor**
+   - **Repository**: [https://github.com/olive-editor/olive](https://github.com/olive-editor/olive)
+   - **License**: GPL-3.0-or-later
+   - **Attribution**: Reference for node-based graph composition and non-destructive color processing.
+
+10. **Kvazaar**
+    - **Repository**: [https://github.com/ultravideo/kvazaar](https://github.com/ultravideo/kvazaar)
+    - **License**: BSD-3-Clause
+    - **Attribution**: Reference for HEVC rate-control algorithms, Coding Tree Unit (CTU) partitioning, and sub-linear bitrate budgeting.
+
+11. **OpenH264**
+    - **Repository**: [https://github.com/cisco/openh264](https://github.com/cisco/openh264)
+    - **License**: BSD-2-Clause
+    - **Attribution**: Reference for AVC rate control, quantization parameter (QP) smoothing, and VBV buffer models.
+
+12. **Meta device-year-class**
+    - **Repository**: [https://github.com/facebookarchive/device-year-class](https://github.com/facebookarchive/device-year-class)
+    - **License**: Apache-2.0
+    - **Attribution**: Android hardware capability classification algorithm (CPU cores, clock frequency, and RAM tiering) referenced for smart export hardware safety advisories.
+
+13. **Telegram for Android (DevicePerformanceClass)**
+    - **Repository**: [https://github.com/DrKLO/Telegram](https://github.com/DrKLO/Telegram)
+    - **License**: GPL-2.0-or-later
+    - **Attribution**: Battle-tested mobile hardware performance tiering (`LOW / AVERAGE / HIGH`) referenced for real-time export RAM and AI model safety checks.
+
+14. **ACRA (Application Crash Reports for Android)**
+    - **Repository**: [https://github.com/ACRA/acra](https://github.com/ACRA/acra)
+    - **License**: Apache-2.0
+    - **Attribution**: Open-source Android crash collection and user-consented post-crash bug reporting architecture inspiring SimpulCut Pro's 100% on-device, privacy-preserving post-crash bug reporter.
+
+15. **PySceneDetect**
+    - **Repository**: [https://github.com/Breakthrough/PySceneDetect](https://github.com/Breakthrough/PySceneDetect)
+    - **License**: BSD-3-Clause
+    - **Attribution**: Content-aware and threshold-based video scene detection and shot cut-point boundary algorithms referenced for AutoCut Smart Highlight segmentation.
+
+16. **Auto-Editor**
+    - **Repository**: [https://github.com/WyattBlue/auto-editor](https://github.com/WyattBlue/auto-editor)
+    - **License**: Unlicense
+    - **Attribution**: Fast automated video and audio pacing, silence skipping, and speech boundary editing heuristics referenced for AutoCut Clean Talk mode.
+
+17. **Katna**
+    - **Repository**: [https://github.com/keystone-strategy/katna](https://github.com/keystone-strategy/katna)
+    - **License**: MIT
+    - **Attribution**: Smart keyframe extraction, visual variety scoring, and Maximal Marginal Relevance (MMR) story-arc selection heuristics for highlight montages.
+
+18. **MediaPipe Face Landmarker & BlazeFace**
+    - **Repository**: [https://github.com/google-ai-edge/mediapipe](https://github.com/google-ai-edge/mediapipe)
+    - **License**: Apache-2.0
+    - **Attribution**: Lightweight on-device face detection, 3D facial mesh, and 468/478 facial landmark tracking driving Retouch 2.0 face beautification.
+
+19. **GPUPixel**
+    - **Repository**: [https://github.com/pixelesque/GPUPixel](https://github.com/pixelesque/GPUPixel)
+    - **License**: Apache-2.0
+    - **Attribution**: High-performance cross-platform GPU face beauty, skin smoothing, reshaping, and color filter shader architecture reference.
+
+20. **One Euro Filter (1€ Filter)**
+    - **Repository**: [https://cristal.univ-lille.fr/~casiez/1euro/](https://cristal.univ-lille.fr/~casiez/1euro/)
+    - **License**: MIT / Scientific Algorithm (ACM CHI 2012)
+    - **Attribution**: Adaptive first-order low-pass filter algorithm eliminating jitter while preserving responsive motion in real-time facial landmark tracking.
+
+---
+
+## 4. Slint (Used Under GPL-3.0-Only Option)
+
+The `concat` desktop crate builds against [Slint](https://github.com/slint-ui/slint), which its authors offer under any one of three licenses: a Royalty-free license, a paid commercial license, or **GNU GPL-3.0-only**. Concat uses Slint under the **GPL-3.0-only** option.
+
+Section 13 of GPL-3.0 expressly permits combining GPL-3.0 covered code with AGPL-3.0 covered code:
+
+> Notwithstanding any other provision of this License, you have permission to link or combine any covered work with a work licensed under version 3 of the GNU Affero General Public License into a single combined work, and to convey the resulting work.
+
+Slint pulls in Skia (`i-slint-renderer-skia`) along with winit, which are predominantly MIT/Apache-2.0/BSD licensed.
+
+---
+
+## 5. Fonts
+
+The interface and title renderer embed open-source typography. Each font's full license text is preserved:
+
+- **Hanken Grotesk**: Copyright 2021 The Hanken Grotesk Project Authors ([https://github.com/marcologous/hanken-grotesk](https://github.com/marcologous/hanken-grotesk)), SIL Open Font License 1.1 (`OFL`).
+- **Inter**: Copyright 2016 The Inter Project Authors ([https://github.com/rsms/inter](https://github.com/rsms/inter)), OFL.
+- **Montserrat**: Copyright 2024 The Montserrat Project Authors ([https://github.com/JulietaUla/Montserrat](https://github.com/JulietaUla/Montserrat)), OFL.
+- **Space Grotesk**: Copyright Florian Karsten, OFL.
+- **Archivo Black**: Copyright 2017 The Archivo Black Project Authors ([https://github.com/Omnibus-Type/ArchivoBlack](https://github.com/Omnibus-Type/ArchivoBlack)), OFL.
+- **Bebas Neue**: Copyright 2010 Dharma Type, OFL.
+- **Anton**: Copyright 2020 The Anton Project Authors ([https://github.com/googlefonts/AntonFont](https://github.com/googlefonts/AntonFont)), OFL.
+- **DM Serif Display**: Copyright 2014-2018 Adobe, Reserved Font Name 'Source'; Copyright 2019 Colophon Foundry, OFL.
+- **Abril Fatface**: Copyright 2011 TypeTogether, OFL.
+- **Bangers**: Copyright 2010 The Bangers Project Authors, OFL.
+- **Permanent Marker**: Copyright Font Diner, Apache License 2.0.
+- **Pacifico**: Copyright 2018 The Pacifico Project Authors, OFL.
+- **Lobster**: Copyright 2010 The Lobster Project Authors, Reserved Font Name "Lobster", OFL.
+- **Caveat Brush**: Copyright 2015 Google Inc., OFL.
+- **Staatliches**: The Staatliches Project Authors, OFL.
+- **Black Ops One**: The Black Ops One Project Authors, OFL.
+- **Germania One**: The Germania One Project Authors, OFL.
+- **Atomic Age**: The Atomic Age Project Authors, OFL.
+- **Hammersmith One**: The Hammersmith One Project Authors, OFL.
+- **Secular One**: The Secular One Project Authors, OFL.
+- **Londrina Solid**: The Londrina Solid Project Authors, OFL.
+- **Bungee Hairline**: The Bungee Project Authors, OFL.
+- **Rubik Scribble**: The Rubik Scribble Project Authors, OFL.
+- **Shadows Into Light Two**: The Shadows Into Light Two Project Authors, OFL.
+- **Pixelify Sans**: The Pixelify Sans Project Authors, OFL.
+- **Google Sans Code**: The Google Sans Code Project Authors, OFL.
+- **Kosugi Maru**: Copyright MOTOYA Co., Ltd., Apache License 2.0.
+- **Frijole**: The Frijole Project Authors, OFL.
+- **Emilys Candy**: The Emilys Candy Project Authors, OFL.
+- **Mystery Quest**: The Mystery Quest Project Authors, OFL.
+- **Zen Tokyo Zoo**: The Zen Tokyo Zoo Project Authors, OFL.
+
+### Noto International Script Fallback Faces
+Cut down with `pyftsubset` under OFL (Modified Version):
+- **Noto Sans CJK SC**: Copyright 2014-2021 Adobe, Reserved Font Name 'Source', OFL.
+- **Noto Sans Arabic UI**: Copyright 2022 The Noto Project Authors ([https://github.com/notofonts/arabic](https://github.com/notofonts/arabic)), OFL.
+- **Noto Sans Hebrew**: Copyright 2022 The Noto Project Authors ([https://github.com/notofonts/hebrew](https://github.com/notofonts/hebrew)), OFL.
+- **Noto Sans Devanagari**: Copyright 2022 The Noto Project Authors ([https://github.com/notofonts/devanagari](https://github.com/notofonts/devanagari)), OFL.
+- **Noto Sans Bengali**: Copyright 2022 The Noto Project Authors ([https://github.com/notofonts/bengali](https://github.com/notofonts/bengali)), OFL.
+- **Noto Sans Thai**: Copyright 2022 The Noto Project Authors ([https://github.com/notofonts/thai](https://github.com/notofonts/thai)), OFL.
+
+---
+
+## 6. TTS Voice Models & Neural Runtimes
+
+- **Kokoro 82M Voices**: Apache-2.0, hexgrad ([https://huggingface.co/hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)). Packaged by sherpa-onnx.
+- **Pocket TTS**: CC-BY-4.0, Kyutai ([https://kyutai.org](https://kyutai.org) · [https://huggingface.co/kyutai/pocket-tts](https://huggingface.co/kyutai/pocket-tts)), ONNX export by KevinAHM ([https://huggingface.co/KevinAHM/pocket-tts-onnx](https://huggingface.co/KevinAHM/pocket-tts-onnx)).
+- **Chatterbox Turbo**: MIT, Resemble AI ([https://huggingface.co/ResembleAI/chatterbox-turbo-ONNX](https://huggingface.co/ResembleAI/chatterbox-turbo-ONNX)).
+- **espeak-ng**: GPL-3.0-or-later ([https://github.com/espeak-ng/espeak-ng](https://github.com/espeak-ng/espeak-ng)), bundled in sherpa-onnx for grapheme-to-phoneme conversion.
+
+---
+
+## 7. Neural Cutout Models
+
+- **MediaPipe Selfie Segmentation**: Google LLC, Apache-2.0 ([https://huggingface.co/onnx-community/mediapipe_selfie_segmentation](https://huggingface.co/onnx-community/mediapipe_selfie_segmentation)), bundled into `concat-vision`.
+- **Robust Video Matting (MobileNetV3)**: Peter Lin et al., GPL-3.0 ([https://github.com/PeterL1n/RobustVideoMatting](https://github.com/PeterL1n/RobustVideoMatting)), downloaded on first use.
+- **IS-Net (DIS)**: Xuebin Qin et al., Apache-2.0 ([https://github.com/xuebinqin/DIS](https://github.com/xuebinqin/DIS)), ONNX export by rembg (Daniel Gatis, MIT), downloaded on first use.
+- **SlimSAM**: czg1225, Apache-2.0 ([https://github.com/czg1225/SlimSAM](https://github.com/czg1225/SlimSAM)), ONNX export at [https://huggingface.co/Xenova/slimsam-77-uniform](https://huggingface.co/Xenova/slimsam-77-uniform), downloaded on first use.
+
+---
+
+## 8. Effect Preview Photography
+
+The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.
+
+---
+
+## 9. Explicit Non-Affiliation Disclaimers
+
+> [!IMPORTANT]
+> **SimpulCut Pro is an independent, community-driven free and open-source project.**
+>
+> 1. **CapCut / ByteDance Ltd. Non-Affiliation**: SimpulCut Pro acknowledges CapCut as a conceptual workflow reference for mobile video editing ergonomics. SimpulCut Pro, CapCraft for Android, and Concat are independent open-source projects and are **NOT affiliated with, sponsored by, authorized by, endorsed by, or in any way officially connected to ByteDance Ltd., CapCut, or any of their affiliates or subsidiaries**. "CapCut" is a registered trademark of ByteDance Ltd.
+>
+> 2. **Adobe Premiere Pro & Apple Final Cut Pro Non-Affiliation**: SimpulCut Pro's `<xmeml version="4">` interchange is an interoperability feature adhering to the publicly documented Apple Final Cut Pro 7 / Adobe Premiere Pro XML interchange specification. SimpulCut Pro is **NOT affiliated with, sponsored by, authorized by, endorsed by, or in any way officially connected to Adobe Inc. or Apple Inc.** "Adobe Premiere Pro" and "Adobe" are registered trademarks of Adobe Inc. "Final Cut Pro" and "Apple" are registered trademarks of Apple Inc.
