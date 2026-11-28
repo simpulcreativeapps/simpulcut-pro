@@ -289,6 +289,8 @@ private fun TopBar(
         ) {
             Glyph(LucideIcons.X, Palette.DockText, size = 25.dp, description = "Close")
         }
+        // a small leaf while Light mode is on; a tap shows what it saves
+        io.github.artcraftandroid.capcraft.ui.common.LightModeLeaf(tint = Palette.AccentInk, size = 18)
 
         Spacer(Modifier.weight(1f))
 

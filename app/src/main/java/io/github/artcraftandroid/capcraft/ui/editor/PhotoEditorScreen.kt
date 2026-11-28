@@ -486,6 +486,8 @@ private fun PhotoTopBar(hasMedia: Boolean, onClose: () -> Unit, onSearch: () -> 
             Modifier.size(38.dp).clip(RoundedCornerShape(19.dp)).background(Palette.Card).clickable(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) { Glyph(LucideIcons.X, Palette.Text, size = 20.dp, description = "Close") }
+        // a small leaf while Light mode is on; a tap shows what it saves (the photo stage is dark)
+        io.github.artcraftandroid.capcraft.ui.common.LightModeLeaf(tint = Palette.Accent, size = 18)
         Spacer(Modifier.weight(1f))
         // find any tool by name, in English or Indonesian
         Box(

@@ -37,6 +37,21 @@ import java.util.concurrent.Executors
  */
 object SimpulLogManager {
     private val RING_MAX = if (BuildConfig.DEBUG) 3000 else 256
+
+    /** Lines the in-memory ring keeps with Light mode off (for the RAM-saved estimate). */
+    val ringMaxNormal: Int get() = RING_MAX
+
+    /**
+     * Light mode: the log keeps only warnings, errors, crashes and native loads (no debug, info or
+     * event lines, even in a debug build) and its in-memory ring holds 64 lines instead of
+     * [ringMaxNormal]. Crash reports and the file log of warnings/errors are unchanged.
+     */
+    @Volatile var lean: Boolean = false
+        set(value) {
+            field = value
+            if (value) while (ring.size > LEAN_RING_MAX) ring.pollFirst()
+        }
+    private const val LEAN_RING_MAX = 64
     private val FILE_MAX_BYTES = if (BuildConfig.DEBUG) 768 * 1024 else 64 * 1024
     private val LOGCAT_LINES = if (BuildConfig.DEBUG) 2500 else 500
     const val TAG = "SimpulLog"
@@ -95,17 +110,17 @@ object SimpulLogManager {
      * (0 string allocations, 0 RAM, 0 CPU overhead).
      */
     inline fun trace(tag: String, fn: String, msg: () -> String) {
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG && !lean) {
             d(tag, "[$fn] ${msg()}")
         }
     }
 
     fun d(tag: String, msg: String) {
-        if (BuildConfig.DEBUG) logAlways('D', tag, msg, null)
+        if (BuildConfig.DEBUG && !lean) logAlways('D', tag, msg, null)
     }
 
     fun i(tag: String, msg: String) {
-        if (BuildConfig.DEBUG) logAlways('I', tag, msg, null)
+        if (BuildConfig.DEBUG && !lean) logAlways('I', tag, msg, null)
     }
 
     fun w(tag: String, msg: String, tr: Throwable? = null) = logAlways('W', tag, msg, tr)
@@ -113,7 +128,7 @@ object SimpulLogManager {
 
     /** One structured event ("export start res=1080 fps=30"), recorded in DEBUG builds (no-op in RELEASE to save RAM). */
     fun event(category: String, msg: String) {
-        if (BuildConfig.DEBUG) logAlways('I', "evt/$category", msg, null)
+        if (BuildConfig.DEBUG && !lean) logAlways('I', "evt/$category", msg, null)
     }
 
     /** The native library load sequence, in the order it happened (always recorded in both Debug & Release). */
@@ -142,7 +157,8 @@ object SimpulLogManager {
 
     private fun append(line: String) {
         ring.add(line)
-        while (ring.size > RING_MAX) ring.pollFirst()
+        val max = if (lean) LEAN_RING_MAX else RING_MAX
+        while (ring.size > max) ring.pollFirst()
     }
 
     private fun now(): String = stamp.get()!!.format(Date())

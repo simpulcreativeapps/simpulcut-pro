@@ -30,6 +30,7 @@ object LightMode {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val on = if (prefs.contains(KEY)) prefs.getBoolean(KEY, false) else defaultFor(context)
         state.value = on
+        applyToApp(on)
         return on
     }
 
@@ -37,8 +38,56 @@ object LightMode {
     fun set(context: Context, on: Boolean) {
         state.value = on
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()
+        applyToApp(on)
         applyToEngine(on)
+        // the periodic update check wakes the app less often in light mode
+        runCatching { io.github.artcraftandroid.capcraft.engine.update.UpdateCheckJob.schedule(context) }
     }
+
+    /**
+     * The app's own share of light mode (each switch is restored when it is turned off):
+     * - the diagnostic log keeps only warnings, errors and crashes, in a 64-line ring;
+     * - timeline filmstrips are capped at 24 MB (64 off), waveforms at 96 (256 off);
+     * - picker thumbnails are capped at 12 MB (32 off);
+     * - RAM sampling in Nerd stats and Running processes runs every 3 s (1–2 s off), see [sampleMs];
+     * - the periodic update check runs at most every 6 hours (UpdateCheckJob).
+     * The engine's own (two AI threads, models dropped after each job, a 128 MB frame cache) is
+     * set by [applyToEngine].
+     */
+    fun applyToApp(on: Boolean = state.value) {
+        io.github.artcraftandroid.capcraft.diag.SimpulLogManager.lean = on
+        runCatching { io.github.artcraftandroid.capcraft.ui.editor.Thumbs.light(on) }
+        runCatching { io.github.artcraftandroid.capcraft.ui.editor.panels.TileCache.light(on) }
+    }
+
+    /** What light mode is saving now, estimated (see [LightModeSavings]). */
+    fun savedEstimate(context: Context): LightModeSavings.Estimate {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val deviceMb = am?.let { ActivityManager.MemoryInfo().also { info -> it.getMemoryInfo(info) }.totalMem / 1_048_576f } ?: 4096f
+        val aiRunning = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.activeTasks.value.any {
+            it.category in setOf(
+                io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AI_ASSISTANT,
+                io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AI_CUTOUT,
+                io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AI_EFFECT,
+                io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AUTO_CAPTIONS,
+                io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AUTO_CUT,
+                io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.VOICE_SEPARATION,
+            )
+        }
+        return LightModeSavings.estimate(
+            LightModeSavings.Inputs(
+                deviceRamMb = deviceMb,
+                keptModelsMb = LightModeSavings.keptModelsMb(),
+                aiJobRunning = aiRunning,
+                stripsCachedMb = runCatching { io.github.artcraftandroid.capcraft.ui.editor.Thumbs.stripsMb() }.getOrDefault(0f),
+                tilesCachedMb = runCatching { io.github.artcraftandroid.capcraft.ui.editor.panels.TileCache.mb() }.getOrDefault(0f),
+                logLinesNormal = io.github.artcraftandroid.capcraft.diag.SimpulLogManager.ringMaxNormal,
+            ),
+        )
+    }
+
+    /** How often RAM is sampled for a live readout: less often in light mode. */
+    fun sampleMs(normalMs: Long): Long = if (state.value) maxOf(normalMs, 3_000L) else normalMs
 
     /** Tells the engine; call only once the native library is loaded. */
     fun applyToEngine(on: Boolean = state.value) {

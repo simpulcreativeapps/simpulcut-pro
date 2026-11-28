@@ -90,7 +90,13 @@ object UpdateCheckJob {
             js.cancel(JOB_ID)
             return
         }
-        val periodMs = interval.minutes * 60_000L
+        // Light mode: the periodic check wakes the app at most every 6 hours (a manual check and the
+        // check on opening the app still run); fewer wake-ups, no extra process in memory meanwhile.
+        val periodMs = if (io.github.artcraftandroid.capcraft.engine.LightMode.state.value) {
+            maxOf(interval.minutes * 60_000L, 6 * 60 * 60_000L)
+        } else {
+            interval.minutes * 60_000L
+        }
         val existing = js.getPendingJob(JOB_ID)
         val network = if (UpdateScheduler.isWifiOnly(app)) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
         if (existing != null && existing.intervalMillis == periodMs && existing.networkType == network) return

@@ -980,6 +980,8 @@ private fun EditTab(
                         Spacer(Modifier.width(6.dp))
                         Text("No Ads • ${activeTheme.label}", style = ink(11.5f, FontWeight.SemiBold, heroInk))
                     }
+                    // a small leaf while Light mode is on; a tap shows what it saves
+                    io.github.artcraftandroid.capcraft.ui.common.LightModeLeaf(tint = heroInk, size = 18)
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.size(38.dp).clip(RoundedCornerShape(19.dp)).clickable(onClick = onDonate), contentAlignment = Alignment.Center) {
                         Glyph(LucideIcons.Heart, heroInk, size = 21.dp, description = "Donate via Saweria")

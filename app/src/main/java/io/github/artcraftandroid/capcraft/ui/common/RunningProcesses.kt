@@ -67,7 +67,7 @@ fun RunningProcesses(modifier: Modifier = Modifier) {
         while (isActive) {
             totalMb = withContext(Dispatchers.Default) { SystemActivityMonitor.appPssMb() }
             tick = System.currentTimeMillis()
-            delay(2_000L)
+            delay(io.github.artcraftandroid.capcraft.engine.LightMode.sampleMs(2_000L))
         }
     }
     // `tasks` and `tick` are read so the rows follow both the list and the clock
@@ -129,6 +129,26 @@ fun RunningProcesses(modifier: Modifier = Modifier) {
                 onAction = {},
             )
         }
+        // Light mode on: what the app would also hold with it off, estimated, in orange
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val lightOn = io.github.artcraftandroid.capcraft.engine.LightMode.state.value
+        val saved = remember(tick, lightOn) {
+            if (lightOn) io.github.artcraftandroid.capcraft.engine.LightMode.savedEstimate(context).totalMb else 0f
+        }
+        if (saved > 0.5f && totalMb > 0f) {
+            Spacer(Modifier.height(6.dp))
+            ProcessLine(
+                name = "Saved by Light mode",
+                detail = "estimate, not in use",
+                sharePct = saved / (totalMb + saved) * 100f,
+                mb = saved,
+                barColor = Palette.Warning,
+                action = null,
+                actionEnabled = false,
+                onAction = {},
+                estimated = true,
+            )
+        }
     }
 
     confirm?.let { row ->
@@ -155,6 +175,8 @@ private fun ProcessLine(
     action: String?,
     actionEnabled: Boolean,
     onAction: () -> Unit,
+    /** A saving, not a use: "≈ N MB" in the bar's colour. */
+    estimated: Boolean = false,
 ) {
     Row(
         Modifier
@@ -195,8 +217,12 @@ private fun ProcessLine(
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (mb == null) "RAM —" else String.format(Locale.US, "%.0f%% · %s est.", sharePct, megabytes(mb)),
-                    style = Type.Small.copy(fontSize = 11.5.sp),
+                    when {
+                        mb == null -> "RAM —"
+                        estimated -> "≈ ${megabytes(mb)} saved"
+                        else -> String.format(Locale.US, "%.0f%% · %s est.", sharePct, megabytes(mb))
+                    },
+                    style = Type.Small.copy(fontSize = 11.5.sp, color = if (estimated) barColor else Palette.TextSecondary),
                     maxLines = 1,
                     modifier = Modifier.widthIn(min = 108.dp),
                 )
