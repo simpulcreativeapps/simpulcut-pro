@@ -97,6 +97,7 @@ object ToolSearchIndex {
         put(listOf("copystyle"), listOf("salin gaya", "copy style", "salin efek", "salin warna"))
         put(listOf("pastestyle"), listOf("tempel gaya", "paste style", "terapkan ke semua", "apply to all", "samakan gaya"))
         put(listOf("search"), listOf("cari", "cari alat"))
+        put(listOf("speedramp", "curve"), listOf("speed ramp", "ramp", "kurva kecepatan", "slow motion", "slowmo", "hero", "bullet", "montage", "ikut beat"))
     }
 
     /** Lower case, accents dropped, punctuation turned to spaces, spaces collapsed. */

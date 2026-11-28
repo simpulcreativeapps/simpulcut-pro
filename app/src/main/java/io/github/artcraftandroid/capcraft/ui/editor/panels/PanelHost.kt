@@ -1122,7 +1122,7 @@ private fun originalFrame(vm: EditorViewModel): Pair<Int, Int> {
 // ── Transitions ──
 
 /** The tab order for the engine's transition categories; any others follow. */
-private val TRANSITION_ORDER = listOf("Basic", "Dissolve", "Slide", "Wipe", "Zoom", "Spin", "Light", "Glitch")
+private val TRANSITION_ORDER = listOf("Basic", "Dissolve", "Slide", "Wipe", "Zoom", "Spin", "Glitch", "Light", "Distort", "Shape", "3D", "Mask", "Camera")
 
 /** A frame of a clip for a transition tile: its last when [end], else its first. */
 internal fun cutFrame(c: io.github.artcraftandroid.capcraft.core.ClipView, end: Boolean): android.graphics.Bitmap? = when (c.kind) {

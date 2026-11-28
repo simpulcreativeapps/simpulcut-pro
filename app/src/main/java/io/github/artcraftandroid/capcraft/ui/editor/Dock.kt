@@ -32,6 +32,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +70,10 @@ data class Tool(
     val enabled: Boolean = true,
     /** A thin line between groups of tools rather than a tool. */
     val divider: Boolean = false,
+    /** One of the clip's headline tools: drawn on a soft accent tile at the start of the bar. */
+    val spotlight: Boolean = false,
+    /** Done by on-device AI: a small sparkle at the tile's corner. */
+    val ai: Boolean = false,
     val action: () -> Unit,
 )
 
@@ -311,6 +318,18 @@ private fun ToolItem(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val tint = if (tool.enabled) Palette.DockText else Palette.Disabled
+        if (tool.spotlight) {
+            SpotlightIcon(tool, favourite)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                tool.label,
+                style = Type.DockLabel.copy(color = tint, textAlign = TextAlign.Center),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+            return@Column
+        }
         Box {
             Glyph(tool.icon, tint, size = 23.dp)
             if (favourite) {
@@ -330,6 +349,46 @@ private fun ToolItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp),
         )
+    }
+}
+
+/**
+ * A headline tool's icon: on a rounded tile washed in the theme's accent (so it reads in Light,
+ * Dark and Expressive alike), popping in once when the bar first shows it, with a sparkle at the
+ * corner when on-device AI does the work.
+ */
+@Composable
+private fun SpotlightIcon(tool: Tool, favourite: Boolean) {
+    val shown = remember { androidx.compose.animation.core.Animatable(0.85f) }
+    LaunchedEffect(tool.id) {
+        shown.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f))
+    }
+    val tint = if (tool.enabled) Palette.Accent else Palette.Disabled
+    Box(
+        Modifier.size(36.dp).graphicsLayer { scaleX = shown.value; scaleY = shown.value },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.matchParentSize().clip(RoundedCornerShape(11.dp)).background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Palette.Accent.copy(alpha = 0.24f), Palette.Accent.copy(alpha = 0.08f)),
+                ),
+            ),
+        )
+        Glyph(tool.icon, if (tool.enabled) Palette.AccentInk else Palette.Disabled, size = 21.dp)
+        if (tool.ai) {
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(14.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent),
+                contentAlignment = Alignment.Center,
+            ) { Glyph(LucideIcons.Sparkles, Palette.OnAccent, size = 9.dp) }
+        } else if (favourite) {
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).size(10.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent),
+                contentAlignment = Alignment.Center,
+            ) { Glyph(LucideIcons.Star, Palette.OnAccent, size = 7.dp) }
+        }
     }
 }
 
@@ -446,6 +505,21 @@ private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): Li
     else -> emptyList()
 }
 
+/**
+ * The headline tools a video or photo clip offers first in its bar, each drawn on an accent tile
+ * (`spotlight`, plus `ai` for a sparkle). Every new AI tool for a picture clip goes here, so the
+ * Edit bar always opens with what people reach for most.
+ */
+internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Boolean): List<Tool> = buildList {
+    add(Tool("removebg", "Remove BG", LucideIcons.UserRoundX, spotlight = true, ai = true) { vm.clipLevel = "removebg" })
+    add(Tool("changebg", "Change BG", LucideIcons.ImagePlus, spotlight = true, ai = true) {
+        if (io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip)) vm.panel = Panel.Background(0)
+        else { vm.panel = Panel.RemoveBg; vm.message = "Taking the background off first" }
+    })
+    if (video) add(Tool("speedramp", "Speed ramp", LucideIcons.ChartSpline, spotlight = true) { vm.panel = Panel.Speed(curve = true) })
+    add(Tool("retouch", "Retouch", LucideIcons.Smile, spotlight = true, ai = true) { vm.panel = Panel.Retouch })
+}
+
 private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers: Pickers): List<Tool> {
     val inside = vm.playhead > clip.startUs + 30_000 && vm.playhead < clip.startUs + clip.durationUs - 30_000
     // always offered, as the reference does; at a clip's very edge there is nothing to cut
@@ -514,6 +588,10 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 add(divider("d-addoverlay"))
             }
             add(split)
+            // The headline tools first, each on its own accent tile: the background off and a new
+            // one in, the speed ramp, retouch, and every AI tool. New ones go in [importantClipTools].
+            addAll(importantClipTools(vm, clip, video))
+            add(divider("d-important"))
             // a picture with no sound of its own (none recorded, or taken out to a track) has no
             // Volume, and its Delete comes after Speed, as the reference lays such a clip's bar out
             val ownSound = video && (clip.audible || clip.muted) && !vm.extracted(clip)
@@ -542,10 +620,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             // this clip's look onto others, or another's onto this one
             addAll(styleTools(vm, clip))
             add(divider("d-look"))
-            add(Tool("retouch", "Retouch", LucideIcons.Smile) { vm.panel = Panel.Retouch })
             // a clearer copy, for photos and footage alike
             add(Tool("enhancequality", "Video quality", MaterialIcons.Hd) { vm.panel = Panel.Quality })
-            add(Tool("removebg", "Remove BG", LucideIcons.UserRoundX) { vm.clipLevel = "removebg" })
             // the picture lit again, on the main track as the reference offers it
             if (main) add(Tool("relight", "Relight", LucideIcons.Lightbulb) { vm.panel = Panel.Relight })
             add(Tool("opacity", "Opacity", LucideIcons.Droplet) { vm.panel = Panel.Opacity })
