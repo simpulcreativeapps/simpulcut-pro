@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.common.kit.SheetBodyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -97,74 +98,51 @@ fun AudioAiPanel(vm: EditorViewModel) {
         return
     }
     val st = remember(vm) { audioAiState(vm) }
-    PanelFrame("Audio AI", vm, height = 330.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text("Studio sound", style = Type.BodyStrong.copy(color = Palette.Text))
+    val music = clip.kind == "audio"
+    PanelFrame("Studio sound", vm, height = if (music) 320.dp else 240.dp) {
+        val running = st.running
+        SheetBodyColumn {
+            io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Light", "Studio"), if (st.preset == "studio") 1 else 0, { st.preset = if (it == 1) "studio" else "light" })
+            Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.xs))
             Text(
-                "Cleans the voice like a studio: rumble and noise out, clearer and even, ready for social (-16 LUFS).",
-                style = Type.Small.copy(color = Palette.TextSecondary),
+                if (st.preset == "studio") "Noise and rumble out, the voice clear and even, loud enough for social."
+                else "A quick clean-up with no download: rumble out, the voice a little clearer.",
+                style = Type.Support,
             )
-            Spacer(Modifier.height(6.dp))
-            val running = st.running
-            if (running != null) {
-                WorkProgress("Cleaning the sound", running, onCancel = { runCatching { cancelStudioSound() } })
-            } else {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AiChip("Studio", st.preset == "studio") { st.preset = "studio" }
-                    AiChip("Light", st.preset == "light") { st.preset = "light" }
-                    AiAction("Apply") { runStudio(vm, st, clip.id, true) }
-                    AiChip("Original", false) { runStudio(vm, st, clip.id, false) }
-                }
+            if (st.preset == "studio" && !remember(Packs.studio.changes) { Packs.studio.isInstalled() }) {
+                Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
+                PackRow(Packs.studio)
             }
-            if (st.preset == "studio") {
-                Spacer(Modifier.height(6.dp))
-                PackRow(Packs.studio, installedText = "Studio denoiser ready (48 kHz)")
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("More voice tools", style = Type.BodyStrong.copy(color = Palette.Text))
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AiChip("Text to speech (Indonesian)", false) { vm.panel = Panel.Speech(null) }
-                if (clip.kind == "audio") {
-                    AiChip("Auto duck", false) {
-                        val s = vm.session ?: return@AiChip
-                        vm.viewModelScope.launch {
-                            val result = withContext(Threads.commands) { runCatching { s.duckMusic(clip.id, st.duckDb) } }
-                            result.onSuccess { vm.applyView(it); vm.message = "The music dips under speech. Undo puts it back." }
-                                .onFailure { vm.message = it.userMessage }
-                        }
+            if (music) {
+                io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Auto duck")
+                io.github.artcraftandroid.capcraft.ui.common.kit.SliderRow(
+                    "Lower music by",
+                    st.duckDb,
+                    -24f..-6f,
+                    { v -> "\u2212${(-v).toInt()} dB" },
+                    { st.duckDb = it },
+                    reset = -12f,
+                )
+                Text("The music dips while someone speaks.", style = Type.Support)
+                Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
+                io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Apply auto duck", {
+                    val s = vm.session ?: return@SecondaryButton
+                    vm.viewModelScope.launch {
+                        val result = withContext(Threads.commands) { runCatching { s.duckMusic(clip.id, st.duckDb) } }
+                        result.onSuccess { vm.applyView(it); vm.message = "The music dips under speech. Undo puts it back." }
+                            .onFailure { vm.message = it.userMessage }
                     }
-                }
-                AiChip("Remove fillers", false) { vm.panel = Panel.RemoveFillers }
-                AiChip("Split vocals", false) { vm.panel = Panel.SplitVocals }
-                AiChip("Dubbing", false) { vm.panel = Panel.Dub }
-                AiChip("Isolate voice", false) { vm.panel = Panel.IsolateVoice }
+                })
             }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Change voice and My voice need a model that is not ready to download yet; they come in a later update.",
-                style = Type.Tiny.copy(color = Palette.TextSecondary),
-            )
+        }
+        io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            if (running != null) {
+                WorkProgress("Cleaning the sound", running, Modifier.weight(1f), onCancel = { runCatching { cancelStudioSound() } })
+            } else {
+                io.github.artcraftandroid.capcraft.ui.common.kit.KitTextButton("Restore original", { runStudio(vm, st, clip.id, false) })
+                val ready = st.preset == "light" || remember(Packs.studio.changes) { Packs.studio.isInstalled() }
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Apply", { runStudio(vm, st, clip.id, true) }, Modifier.weight(1f), enabled = ready)
+            }
         }
     }
-}
-
-@Composable
-private fun AiChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-    )
-}
-
-@Composable
-private fun AiAction(label: String, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = Palette.OnAccent),
-        modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Accent)
-            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-    )
 }

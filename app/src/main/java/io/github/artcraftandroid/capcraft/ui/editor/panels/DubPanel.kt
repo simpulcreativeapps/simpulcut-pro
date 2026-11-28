@@ -162,7 +162,7 @@ fun DubPanel(vm: EditorViewModel) {
             runCatching { dubPackStatus(st.from, to) }.getOrNull()?.let { if (it.installed) 0L else it.downloadBytes.toLong() }
         }
     }
-    PanelFrame("Dubbing", vm, height = 300.dp) {
+    PanelFrame("Dubbing", vm, height = 320.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Text(
                 "Translates what is said and reads it out in the other language, timed to the original. Everything runs on your phone.",
@@ -170,8 +170,8 @@ fun DubPanel(vm: EditorViewModel) {
             )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                DubChip("Indonesian → English", st.from == "id") { st.from = "id" }
-                DubChip("English → Indonesian", st.from == "en") { st.from = "en" }
+                DubChip("ID to EN", st.from == "id") { st.from = "id" }
+                DubChip("EN to ID", st.from == "en") { st.from = "en" }
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -198,17 +198,11 @@ fun DubPanel(vm: EditorViewModel) {
                 )
             }
             Spacer(Modifier.height(6.dp))
-            Text("Keep my voice comes in a later update.", style = Type.Tiny.copy(color = Palette.TextSecondary))
         }
     }
 }
 
 @Composable
 private fun DubChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
-    )
+    io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(listOf(io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption(label, label)), if (on) setOf(label) else emptySet(), multi = false, onToggle = { onClick() }, scroll = false)
 }

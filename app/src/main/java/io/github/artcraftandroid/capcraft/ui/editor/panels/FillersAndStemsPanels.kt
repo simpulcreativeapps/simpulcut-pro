@@ -153,7 +153,7 @@ private fun formatTime(us: Long): String {
 fun RemoveFillersPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip?.takeIf { it.kind == "video" || it.kind == "audio" } ?: vm.mainClipAtPlayhead()
     val st = remember(vm) { fillersState(vm) }
-    PanelFrame("Remove fillers", vm, height = 380.dp) {
+    PanelFrame("Remove fillers", vm, height = 340.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Text(
                 "Finds “eh”, “em”, “anu”, words said twice and long pauses, so the talk runs smoothly. Nothing is cut until you apply.",
@@ -195,7 +195,7 @@ fun RemoveFillersPanel(vm: EditorViewModel) {
                                     Modifier.size(18.dp).clip(RoundedCornerShape(5.dp))
                                         .then(if (on) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, RoundedCornerShape(5.dp))),
                                     contentAlignment = Alignment.Center,
-                                ) { if (on) Text("✓", style = Type.Tiny.copy(color = Palette.OnAccent)) }
+                                ) { if (on) io.github.artcraftandroid.capcraft.ui.Glyph(io.github.artcraftandroid.capcraft.ui.LucideIcons.Check, Palette.OnAccent, size = 12.dp) }
                                 Spacer(Modifier.width(10.dp))
                                 Text(formatTime(cut.startUs), style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.width(56.dp))
                                 Text(
@@ -297,7 +297,7 @@ fun SplitVocalsPanel(vm: EditorViewModel) {
             )
             if (st.installed == false) {
                 Spacer(Modifier.height(4.dp))
-                Text("A one-time download of 49 MB the first time.", style = Type.Tiny.copy(color = Palette.TextSecondary))
+                Text("A one-time download the first time. Runs on this phone.", style = Type.Support)
             }
             Spacer(Modifier.height(10.dp))
             val running = st.running
@@ -308,7 +308,7 @@ fun SplitVocalsPanel(vm: EditorViewModel) {
                     })
                 else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionPill("Split vocals") { runSplit(vm, st, clip.id) }
-                    PillChip("HQ (UVR)", false) { vm.panel = io.github.artcraftandroid.capcraft.ui.editor.Panel.IsolateVoice }
+                    PillChip("Higher quality, slower", false) { vm.panel = io.github.artcraftandroid.capcraft.ui.editor.Panel.IsolateVoice }
                 }
             }
         }
@@ -317,20 +317,10 @@ fun SplitVocalsPanel(vm: EditorViewModel) {
 
 @Composable
 private fun PillChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-    )
+    io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(listOf(io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption(label, label)), if (on) setOf(label) else emptySet(), multi = false, onToggle = { onClick() }, scroll = false)
 }
 
 @Composable
 private fun ActionPill(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (enabled) Palette.OnAccent else Palette.TextSecondary),
-        modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (enabled) Palette.Accent else Palette.Field)
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-    )
+    io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(label, onClick, enabled = enabled)
 }
