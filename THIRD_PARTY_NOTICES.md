@@ -595,6 +595,40 @@ INTEGRATION.md §6).
 - OpenVoice V2 spectrogram parameters: from OpenVoice's `mel_processing.py`
   (MIT, Copyright (c) 2024 MyShell.ai); only the numbers are reused, no code.
 
+### Audio AI models (downloaded on demand)
+
+```
+DPDFNet2 48 kHz HR speech enhancement (Studio sound, downloaded on demand)
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models (dpdfnet2_48khz_hr.onnx)
+Licence: Apache-2.0
+
+Supertonic 3 text to speech (downloaded on demand)
+Model: https://huggingface.co/Supertone/supertonic-3 (revision 3cadd1ee6394adea1bd021217a0e650ede09a323)
+ONNX bundle: sherpa-onnx-supertonic-3-tts-int8-2026-05-11 (k2-fsa/sherpa-onnx)
+Model licence: OpenRAIL-M. Sample code: MIT (supertone-inc/supertonic).
+The OpenRAIL-M use restrictions (Attachment A of the licence) apply to anyone
+using this model through SimpulCut; they are reproduced in the app's terms.
+
+OpenVoice V2 tone colour converter (My voice / Change voice, downloaded on demand)
+Weights: https://huggingface.co/myshell-ai/OpenVoiceV2 (revision f36e7edfe1684461a8343844af60babc2efbb727)
+Code: https://github.com/myshell-ai/OpenVoice — MIT License, Copyright (c) 2024 MyShell.ai
+(ONNX export by SimpulCut, tools/export_openvoice_onnx.py)
+
+Spleeter 2 stems (Split vocals, downloaded on demand)
+https://github.com/deezer/spleeter — MIT License, Copyright (c) 2019 Deezer Research
+
+Ultimate Vocal Remover MDX-Net models (Split vocals)
+https://github.com/Anjok07/ultimatevocalremovergui — code MIT License.
+The model weights are distributed by the UVR project without a separate licence;
+credit to the UVR and MDX-Net authors.
+
+opus-mt id-en / en-id (Dubbing, downloaded on demand)
+https://huggingface.co/Helsinki-NLP/opus-mt-id-en, https://huggingface.co/Helsinki-NLP/opus-mt-en-id
+ONNX: Xenova/opus-mt-id-en (c38ef36c…), Xenova/opus-mt-en-id (b3b41f65…). Licence: Apache-2.0.
+```
+
+Copy the full MIT and Apache-2.0 texts already present in THIRD_PARTY_NOTICES. The OpenRAIL-M text itself must be fetched from the pinned revision's LICENSE and bundled in full.
+
 ## 8. Effect Preview Photography
 
 The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.
