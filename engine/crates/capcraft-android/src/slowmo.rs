@@ -353,7 +353,7 @@ impl MobileSession {
         on: bool,
         listener: Arc<dyn SpeechListener>,
     ) -> Result<(), MobileError> {
-        let (current, source_start, duration, speed, project) = self.with_session(|session| {
+        let (current, source_start, duration, speed, slowest, project) = self.with_session(|session| {
             let project = session.project();
             let clip = project
                 .active()
@@ -371,6 +371,12 @@ impl MobileSession {
                 clip.source_start,
                 clip.duration,
                 clip.speed,
+                // a ramp's slowest stretch sets how many frames the copy needs;
+                // a constant speed is its own slowest
+                clip.speed_curve
+                    .as_deref()
+                    .and_then(|points| points.iter().map(|point| point.speed).reduce(f64::min))
+                    .map_or(clip.speed, |least| least.min(clip.speed)),
                 session.path().to_owned(),
             ))
         })?;
@@ -404,14 +410,16 @@ impl MobileSession {
             listener.on_done(None);
             return Ok(());
         }
-        if speed > 0.95 {
+        if slowest > 0.95 {
             return Err(MobileError::Failed("Slow the clip down first.".to_owned()));
         }
         let stretch = Stretch {
             media: current.clone(),
             from: source_start,
+            // the stretch of the file the clip covers, at its mean rate
             span: duration * speed,
-            speed,
+            // the frames between drawn for the slowest part of a ramp
+            speed: slowest,
         };
         let target = target_for(Path::new(&project), &stretch)
             .ok_or_else(|| MobileError::Failed("The clip's file cannot be read.".to_owned()))?;
