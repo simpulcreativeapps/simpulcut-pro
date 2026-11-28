@@ -402,6 +402,7 @@ fun PhotoEditorScreen(
             }
         }
         PanelHost(vm)
+        MinimizedPanelChip(vm, Modifier.align(Alignment.BottomEnd))
         if (exportSheet && main != null) {
             PhotoExportSheet(vm, main, onClose = { exportSheet = false })
         }

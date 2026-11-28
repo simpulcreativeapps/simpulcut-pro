@@ -2,27 +2,18 @@ package io.github.artcraftandroid.capcraft.ui.editor.panels
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -35,12 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import io.github.artcraftandroid.capcraft.core.SelectClick
@@ -52,13 +37,14 @@ import io.github.artcraftandroid.capcraft.engine.Threads
 import io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor
 import io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory
 import io.github.artcraftandroid.capcraft.engine.userMessage
+import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.PackRow
 import io.github.artcraftandroid.capcraft.ui.common.Packs
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import io.github.artcraftandroid.capcraft.ui.editor.Panel
-import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,32 +59,27 @@ internal class SelectState {
     var reading by mutableStateOf(false)
     var following by mutableStateOf<Float?>(null)
     var followed by mutableStateOf(false)
+    /** The file time (seconds) of the frame the mask was read on. */
+    var maskAt by mutableStateOf<Double?>(null)
     var token = 0
 }
 
 private val selectStates = java.util.WeakHashMap<EditorViewModel, SelectState>()
 internal fun selectState(vm: EditorViewModel): SelectState = selectStates.getOrPut(vm) { SelectState() }
 
-/** The file time (seconds) of the selected clip's picture at the playhead. */
-private fun fileSeconds(vm: EditorViewModel, clip: io.github.artcraftandroid.capcraft.core.ClipView): Double {
-    if (clip.kind == "image") return 0.0
-    val into = (vm.playhead - clip.startUs).coerceIn(0L, clip.durationUs)
-    val speed = clip.speed.takeIf { it > 0 } ?: 1.0
-    return (clip.sourceStartUs + into * speed) / 1e6
-}
-
-/** Reads the selection again with every tap so far. */
-private fun readSelection(vm: EditorViewModel, st: SelectState, clip: io.github.artcraftandroid.capcraft.core.ClipView) {
+/** Reads the selection again with every tap so far, on the frame at the playhead. */
+internal fun readSelectionAt(vm: EditorViewModel, st: SelectState, clip: io.github.artcraftandroid.capcraft.core.ClipView) {
     val s = vm.session ?: return
     val taps = st.clicks.toList()
     if (taps.isEmpty()) {
         st.mask = null
+        st.maskAt = null
         return
     }
     val token = ++st.token
     st.reading = true
     st.followed = false
-    val at = fileSeconds(vm, clip)
+    val at = pictureSeconds(vm, clip)
     vm.viewModelScope.launch {
         val handle = SystemActivityMonitor.begin("select-object", "Selecting the object", TaskCategory.AI_CUTOUT, 450f) {
             runCatching { selectCancel() }
@@ -112,6 +93,7 @@ private fun readSelection(vm: EditorViewModel, st: SelectState, clip: io.github.
         st.reading = false
         result.onSuccess { png ->
             st.mask = BitmapFactory.decodeByteArray(png, 0, png.size)
+            st.maskAt = at
             vm.applyView(s.view())
         }.onFailure { vm.message = it.userMessage }
     }
@@ -176,93 +158,59 @@ fun SelectObjectPanel(vm: EditorViewModel) {
         st.clipId = clip.id
         st.clicks.clear()
         st.mask = null
+        st.maskAt = null
         st.followed = false
     }
     val pack = Packs.select
     val installed = remember(pack.changes) { pack.isInstalled() }
-    PanelFrame("Select object", vm, tall = true) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    // short: the picture to tap on is the big preview above, not a copy in here
+    PanelFrame("Select object", vm, height = 250.dp) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (!installed) {
                 PackRow(pack)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Tap a thing on the picture to pick it, tap again to add or take away parts. Then follow it through the clip and use it to cut out, erase or blur.",
+                    "Tap a thing on the preview to pick it, tap again to add or take away parts. Then follow it through the clip and use it to cut out, erase or blur.",
                     style = Type.Small.copy(color = Palette.TextSecondary),
                 )
                 return@Column
             }
-            Text(
-                if (st.keep) "Tap the thing you want. Tap more to add parts." else "Tap the parts that are not part of it.",
-                style = Type.Small.copy(color = Palette.TextSecondary),
-            )
-            Spacer(Modifier.height(8.dp))
-            val atUs = (fileSeconds(vm, clip) * 1e6).toLong()
-            val version = Thumbs.version.intValue
-            val still = remember(clip.path, atUs / 100_000, version) { Thumbs.still(clip.path, atUs, 640) }
-            BoxWithConstraints(
-                Modifier.fillMaxWidth().weight(1f, fill = false).height(240.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Field),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (still == null) {
-                    CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                } else {
-                    val ratio = still.width.toFloat() / still.height.coerceAtLeast(1)
-                    Box(
-                        Modifier.aspectRatio(ratio).fillMaxSize().pointerInput(clip.id, st.keep) {
-                            detectTapGestures { p ->
-                                st.clicks.add(SelectClick(p.x / size.width, p.y / size.height, st.keep))
-                                readSelection(vm, st, clip)
-                            }
-                        },
-                    ) {
-                        Image(still.asImageBitmap(), "The clip's picture", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                        st.mask?.let { m ->
-                            Image(
-                                m.asImageBitmap(),
-                                "The selection",
-                                Modifier.fillMaxSize(),
-                                contentScale = ContentScale.FillBounds,
-                                alpha = 0.5f,
-                                colorFilter = ColorFilter.tint(Palette.Accent, BlendMode.Modulate),
-                            )
-                        }
-                        BoxWithConstraints(Modifier.fillMaxSize()) {
-                            st.clicks.forEach { c ->
-                                Box(
-                                    Modifier.padding(start = maxWidth * c.x - 6.dp, top = maxHeight * c.y - 6.dp).size(12.dp)
-                                        .clip(CircleShape).background(if (c.keep) Color(0xFF22C55E) else Color(0xFFEF4444))
-                                        .border(2.dp, Color.White, CircleShape),
-                                )
-                            }
-                        }
-                    }
-                }
-                if (st.reading) {
-                    CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(18.dp))
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    when {
+                        st.reading -> "Reading the selection…"
+                        st.keep -> "Tap the thing you want on the preview. Tap more to add parts."
+                        else -> "Tap the parts on the preview that are not part of it."
+                    },
+                    style = Type.Small.copy(color = Palette.TextSecondary),
+                    modifier = Modifier.weight(1f),
+                )
+                if (st.reading) CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
             }
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(if (st.keep) "Adding" else "Taking away", on = true) { st.keep = !st.keep }
-                Chip("Undo tap", on = false) {
+            MonitorToolRow {
+                MonitorToolButton(
+                    if (st.keep) LucideIcons.Plus else LucideIcons.Minus,
+                    if (st.keep) "Adding" else "Taking away",
+                    on = true,
+                ) { st.keep = !st.keep }
+                MonitorToolButton(LucideIcons.Undo2, "Undo tap", enabled = st.clicks.isNotEmpty()) {
                     if (st.clicks.isNotEmpty()) {
                         st.clicks.removeAt(st.clicks.lastIndex)
-                        readSelection(vm, st, clip)
+                        readSelectionAt(vm, st, clip)
                     }
                 }
-                Chip("Clear", on = false) {
+                MonitorToolButton(LucideIcons.Paintbrush, "Clear", enabled = st.clicks.isNotEmpty()) {
                     st.clicks.clear()
                     st.mask = null
+                    st.maskAt = null
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             val ready = st.mask != null && !st.reading
             val following = st.following
             if (following != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Following the object… ${(following * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                    Text("Cancel", style = Type.Small.copy(color = Palette.AccentInk), modifier = Modifier.clickable { runCatching { selectCancel() } }.padding(8.dp))
-                }
+                WorkProgress("Following the object", following, onCancel = { runCatching { selectCancel() } })
             } else {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (clip.kind == "video") {
@@ -277,16 +225,6 @@ fun SelectObjectPanel(vm: EditorViewModel) {
             }
         }
     }
-}
-
-@Composable
-private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-    )
 }
 
 @Composable

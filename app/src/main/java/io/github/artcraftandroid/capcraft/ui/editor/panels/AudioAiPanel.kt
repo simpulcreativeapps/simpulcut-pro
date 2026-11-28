@@ -34,6 +34,7 @@ import io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonit
 import io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory
 import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.PackRow
 import io.github.artcraftandroid.capcraft.ui.common.Packs
@@ -106,12 +107,7 @@ fun AudioAiPanel(vm: EditorViewModel) {
             Spacer(Modifier.height(6.dp))
             val running = st.running
             if (running != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("Cleaning… ${(running * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                    Text("Cancel", style = Type.Small.copy(color = Palette.AccentInk), modifier = Modifier.clickable { runCatching { cancelStudioSound() } }.padding(8.dp))
-                }
+                WorkProgress("Cleaning the sound", running, onCancel = { runCatching { cancelStudioSound() } })
             } else {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AiChip("Studio", st.preset == "studio") { st.preset = "studio" }

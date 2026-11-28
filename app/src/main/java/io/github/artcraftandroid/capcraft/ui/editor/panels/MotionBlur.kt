@@ -38,6 +38,7 @@ import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import kotlin.math.roundToInt
@@ -135,14 +136,7 @@ fun MotionBlurPanel(vm: EditorViewModel) {
             Choice("Times", TIMES, times) { times = it }
             val p = progress
             if (p != null) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Blurring… ${(p * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                    Text(
-                        "Cancel",
-                        style = Type.Small.copy(color = Palette.Text),
-                        modifier = Modifier.clickable { runCatching { cancelMotionBlur() } }.padding(8.dp),
-                    )
-                }
+                WorkProgress("Blurring", p, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), onCancel = { runCatching { cancelMotionBlur() } })
             }
         }
     }

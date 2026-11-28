@@ -49,6 +49,7 @@ import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.PackRow
 import io.github.artcraftandroid.capcraft.ui.common.Packs
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
 
@@ -122,7 +123,7 @@ fun AutoBlurPanel(vm: EditorViewModel) {
     }
     val platesPack = Packs.autoblurPlates
     val platesReady = remember(platesPack.changes) { platesPack.isInstalled() }
-    PanelFrame("Auto blur", vm, tall = true) {
+    PanelFrame("Auto blur", vm, height = 270.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BlurChip("Faces", st.faces) { st.faces = !st.faces; st.changes++ }
@@ -142,57 +143,12 @@ fun AutoBlurPanel(vm: EditorViewModel) {
             Spacer(Modifier.height(8.dp))
             val running = st.running
             if (running != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("${st.stage}… ${(running * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                    Text("Cancel", style = Type.Small.copy(color = Palette.AccentInk), modifier = Modifier.clickable { runCatching { autoblurCancel() } }.padding(8.dp))
-                }
+                WorkProgress(st.stage, running, onCancel = { runCatching { autoblurCancel() } })
                 return@Column
             }
             if (st.found) {
-                Text("Tap a box to keep that face clear. Tap again to blur it.", style = Type.Small.copy(color = Palette.TextSecondary))
-                Spacer(Modifier.height(6.dp))
-                val speed = clip.speed.takeIf { it > 0 } ?: 1.0
-                val atUs = clip.sourceStartUs + ((vm.playhead - clip.startUs).coerceIn(0L, clip.durationUs) * speed).toLong()
-                val version = Thumbs.version.intValue
-                val picture = remember(clip.path, atUs / 100_000, version) { Thumbs.still(clip.path, atUs, 640) }
-                val boxes = remember(clip.id, atUs / 33_000, st.changes) { vm.session?.autoblurBoxes(clip.id, atUs / 1e6).orEmpty() }
-                Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Field), contentAlignment = Alignment.Center) {
-                    if (picture != null) {
-                        Box(Modifier.aspectRatio(picture.width.toFloat() / picture.height.coerceAtLeast(1))) {
-                            Image(picture.asImageBitmap(), "The clip's picture", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                            Canvas(
-                                Modifier.fillMaxSize().pointerInput(clip.id, boxes) {
-                                    detectTapGestures { p ->
-                                        val fx = p.x / size.width
-                                        val fy = p.y / size.height
-                                        boxes.filter { fx >= it.x && fx <= it.x + it.w && fy >= it.y && fy <= it.y + it.h }
-                                            .minByOrNull { it.w * it.h }?.let {
-                                                vm.session?.autoblurToggle(clip.id, it.track)
-                                                st.changes++
-                                            }
-                                    }
-                                },
-                            ) {
-                                boxes.filter { (it.kind == "face" && st.faces) || (it.kind == "plate" && st.plates) }.forEach { b ->
-                                    val colour = if (b.excluded) Color(0xFF22C55E) else Color(0xFFEF4444)
-                                    drawRect(
-                                        colour,
-                                        Offset(b.x * size.width, b.y * size.height),
-                                        Size(b.w * size.width, b.h * size.height),
-                                        style = Stroke(width = 3f),
-                                    )
-                                    if (!b.excluded) {
-                                        drawRect(colour.copy(alpha = 0.25f), Offset(b.x * size.width, b.y * size.height), Size(b.w * size.width, b.h * size.height))
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                    }
-                }
+                // the boxes are drawn on the big preview above; a tap there keeps one clear
+                Text("On the preview, tap a box to keep that face clear. Tap again to blur it.", style = Type.Small.copy(color = Palette.TextSecondary))
                 Spacer(Modifier.height(8.dp))
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

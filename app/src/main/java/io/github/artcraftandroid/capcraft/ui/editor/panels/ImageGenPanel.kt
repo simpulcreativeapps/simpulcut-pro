@@ -57,6 +57,7 @@ import io.github.artcraftandroid.capcraft.engine.imagine.ImageGenStage
 import io.github.artcraftandroid.capcraft.engine.imagine.ImageGenUse
 import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.SafeInput
 import io.github.artcraftandroid.capcraft.ui.common.SmoothAnimatedProgressBar
@@ -305,12 +306,7 @@ fun ImageGenPanel(vm: EditorViewModel) {
 
             when (val current = job) {
                 is ImagineJob.Downloading -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Downloading ${(current.fraction * 100f).toInt()}%", style = Type.Small, modifier = Modifier.weight(1f))
-                        Text("Cancel", style = Type.BodyStrong, modifier = Modifier.clickable { engine.cancel() }.padding(8.dp))
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    SmoothAnimatedProgressBar(progress = current.fraction, modifier = Modifier.fillMaxWidth())
+                    WorkProgress("Downloading the image model", current.fraction, onCancel = { engine.cancel() })
                 }
                 is ImagineJob.Drawing, ImagineJob.Placing -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -63,6 +63,7 @@ import io.github.artcraftandroid.capcraft.core.RowKind
 import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorMetrics
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
@@ -212,8 +213,14 @@ fun PanelFrame(
                         },
                     )
                 } else {
-                    Box(Modifier.size(44.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
-                        Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Done")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // put away, not closed: it comes back as it was from the chip over the dock
+                        Box(Modifier.size(40.dp).clickable { vm.minimizePanel(title) }, contentAlignment = Alignment.Center) {
+                            Glyph(LucideIcons.ChevronDown, Palette.DockText, size = 24.dp, description = "Minimize")
+                        }
+                        Box(Modifier.size(44.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
+                            Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Done")
+                        }
                     }
                 }
             }
@@ -722,12 +729,14 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                     if (slow) {
                         val running = RampSmoothing.progress[clip.id]
                         val on = RampSmoothing.isWanted(clip.id)
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (running != null) {
+                            WorkProgress("Smooth slow motion: drawing the frames between", running, Modifier.padding(top = 8.dp), onCancel = { RampSmoothing.cancel() })
+                        } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Smooth slow motion", style = Type.Small.copy(color = Palette.Text))
                                 Text(
                                     when {
-                                        running != null -> "Drawing the frames between… ${(running * 100).roundToInt()}%"
+                                        running != null -> "Drawing the frames between…"
                                         on && RampSmoothing.isSmoothed(vm, clip.path) -> "On: the slow part plays smoothly"
                                         on -> "Draws the frames the slow part lacks. Takes a little while."
                                         else -> "Off: the slow part repeats frames"

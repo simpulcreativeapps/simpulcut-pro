@@ -45,6 +45,7 @@ import io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonit
 import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.SmoothAnimatedProgressBar
 import io.github.artcraftandroid.capcraft.ui.common.rememberSmoothProgress
@@ -215,11 +216,14 @@ private fun AiPackRow(st: AutoCutState, pack: AutoCutAiPack) {
             .border(1.dp, Palette.Hairline, RoundedCornerShape(11.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (downloading != null) {
+            WorkProgress("Downloading AutoCut AI", downloading, onCancel = { AutoCutAi.cancel() })
+            return@Row
+        }
         Column(Modifier.weight(1f)) {
             Text("AutoCut AI", style = Type.BodyStrong)
             Text(
                 when {
-                    downloading != null -> "Downloading… ${(downloading * 100).toInt()}%"
                     status?.installed == true -> "Smarter picks: knows good-looking shots. Uses more battery."
                     AutoCutAi.failed != null -> downloadStoppedText(AutoCutAi.failed.orEmpty())
                     else -> "Smarter picks. A one-time download of ${status?.sizeMb ?: 156} MB."

@@ -177,7 +177,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
                 onClose = ::leave,
                 onExport = ::export,
                 onOpenToolsMenu = {
-                    vm.panel = null
+                    // the sheet open at the bottom stays: the menu opens over it
                     vm.previewScaleSheet = false
                     vm.exportSheet = false
                     toolsMenuSheet = !toolsMenuSheet
@@ -212,6 +212,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
             Box(Modifier.fillMaxWidth().background(Palette.Timeline).navigationBarsPadding()) { Dock(vm) }
         }
         PanelHost(vm)
+        MinimizedPanelChip(vm, Modifier.align(Alignment.BottomEnd))
         if (vm.recording && vm.prompter.isNotBlank()) Teleprompter(vm.prompter)
         if (vm.toolSearch) ToolSearch(vm) { vm.toolSearch = false }
         if (vm.fullscreen) FullscreenPreview(vm)
@@ -340,7 +341,6 @@ private fun TopBar(
                 .clip(RoundedCornerShape(6.dp))
                 .background(Palette.Chip)
                 .clickable {
-                    vm.panel = null
                     vm.exportSheet = false
                     vm.previewScaleSheet = !vm.previewScaleSheet
                 }
@@ -371,7 +371,6 @@ private fun TopBar(
                 .clip(RoundedCornerShape(6.dp))
                 .background(Palette.Chip)
                 .clickable {
-                    vm.panel = null
                     vm.previewScaleSheet = false
                     vm.exportSheet = true
                 }
@@ -648,6 +647,17 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
                 io.github.artcraftandroid.capcraft.ui.editor.panels.MaskSurface(vm, Modifier.fillMaxSize())
             } else if (vm.panel == Panel.CustomCutout) {
                 io.github.artcraftandroid.capcraft.ui.editor.panels.CutoutSurface(vm, Modifier.fillMaxSize())
+            } else if (vm.panel == Panel.SelectObject && !vm.playing) {
+                // like a monitor in a desktop editor: the selection is picked on the big picture
+                io.github.artcraftandroid.capcraft.ui.editor.panels.SelectSurface(vm, Modifier.fillMaxSize())
+            } else if (vm.panel == Panel.MagicEraser && !vm.playing &&
+                !io.github.artcraftandroid.capcraft.ui.editor.panels.eraserState(vm).useSelection
+            ) {
+                io.github.artcraftandroid.capcraft.ui.editor.panels.EraserSurface(vm, Modifier.fillMaxSize())
+            } else if (vm.panel == Panel.AutoBlur && !vm.playing &&
+                io.github.artcraftandroid.capcraft.ui.editor.panels.autoBlurState(vm).found
+            ) {
+                io.github.artcraftandroid.capcraft.ui.editor.panels.AutoBlurSurface(vm, Modifier.fillMaxSize())
             } else if (!vm.fullscreen) {
                 PreviewOverlay(vm, Modifier.fillMaxSize())
             }
@@ -1173,5 +1183,28 @@ private fun Teleprompter(script: String) {
         ) {
             Text(script, style = Type.Title.copy(fontSize = 22.sp, lineHeight = 30.sp, color = Palette.OnStage))
         }
+    }
+}
+
+/**
+ * A sheet put away with its minimize button: a small chip over the dock that brings it back as
+ * it was. Opening another sheet lets the put-away one go.
+ */
+@Composable
+internal fun MinimizedPanelChip(vm: EditorViewModel, modifier: Modifier) {
+    LaunchedEffect(vm.panel) { if (vm.panel != null) vm.minimizedPanel = null }
+    val put = vm.minimizedPanel ?: return
+    if (vm.panel != null || vm.fullscreen) return
+    Row(
+        modifier.navigationBarsPadding()
+            .padding(end = 12.dp, bottom = EditorMetrics.DockHeight + 10.dp)
+            .clip(RoundedCornerShape(18.dp)).background(Palette.Accent)
+            .clickable { vm.panel = put }
+            .padding(start = 12.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(vm.minimizedTitle, style = Type.Small.copy(color = Palette.OnAccent, fontWeight = FontWeight.SemiBold), maxLines = 1)
+        Spacer(Modifier.width(4.dp))
+        Glyph(LucideIcons.ChevronUp, Palette.OnAccent, size = 16.dp, description = "Show ${vm.minimizedTitle}")
     }
 }

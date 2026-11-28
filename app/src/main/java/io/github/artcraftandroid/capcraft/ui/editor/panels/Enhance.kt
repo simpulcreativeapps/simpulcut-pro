@@ -31,6 +31,7 @@ import io.github.artcraftandroid.capcraft.core.cancelEnhance
 import io.github.artcraftandroid.capcraft.engine.Threads
 import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import kotlinx.coroutines.Dispatchers
@@ -138,17 +139,7 @@ fun EnhancePanel(vm: EditorViewModel) {
             Spacer(Modifier.height(12.dp))
             val running = job
             if (running != null) {
-                Text("${running.first} ${(running.second * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text))
-                Spacer(Modifier.height(6.dp))
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Field)) {
-                    Box(Modifier.fillMaxWidth(running.second.coerceIn(0f, 1f)).height(4.dp).background(Palette.Accent))
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Stop",
-                    style = Type.BodyStrong.copy(color = Palette.DockText),
-                    modifier = Modifier.clickable { runCatching { cancelEnhance() }; job = null }.padding(vertical = 4.dp),
-                )
+                WorkProgress(running.first, running.second, onCancel = { runCatching { cancelEnhance() }; job = null }, cancelLabel = "Stop")
             } else {
                 Text(
                     "A clearer, sharper picture, made on this phone. A photo takes a moment; a video goes frame by frame and takes a while.",

@@ -124,6 +124,16 @@ fun PackRow(pack: ModelPack, modifier: Modifier = Modifier, installedText: Strin
     val installed = remember(changes) { pack.isInstalled() }
     val size = remember(changes) { pack.sizeMb() }
     val downloading = pack.downloading
+    if (downloading != null) {
+        // downloading: the same progress as every other job, with Cancel
+        Column(
+            modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(Palette.Card)
+                .border(1.dp, Palette.Hairline, RoundedCornerShape(11.dp)).padding(12.dp),
+        ) {
+            WorkProgress("Downloading ${pack.title}", downloading, onCancel = { pack.cancel() })
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(Palette.Card)
             .border(1.dp, Palette.Hairline, RoundedCornerShape(11.dp)).padding(12.dp),
