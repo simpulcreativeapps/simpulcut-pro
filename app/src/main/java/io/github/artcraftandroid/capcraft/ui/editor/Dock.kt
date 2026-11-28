@@ -168,7 +168,7 @@ fun Dock(vm: EditorViewModel) {
     val bar = when {
         choosing -> multiTools(vm)
         selected != null && row != null && sub != null -> clipSubTools(vm, selected, sub)
-        selected != null && row != null -> clipTools(vm, selected, row, pickers)
+        selected != null && row != null -> clipTools(vm, selected, row, pickers).distinctBy { it.id }
         level is DockLevel.Group -> groupTools(vm, level.id, pickers)
         else -> rootTools(vm)
     }
@@ -480,7 +480,7 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
     if (!video) add(Tool("depthzoom", "3D Zoom", LucideIcons.ZoomIn, spotlight = true, ai = true) { vm.panel = Panel.DepthZoom() })
     if (video && clip.audible) {
         add(Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi })
-        add(Tool("removefillers", "Remove fillers", LucideIcons.Scissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers })
+        add(Tool("removefillers", "Remove fillers", LucideIcons.AudioWaveform, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers })
         add(Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals })
         add(Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub })
     }
@@ -521,7 +521,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             },
             Tool("basic", "Basic", LucideIcons.SlidersHorizontal) { vm.panel = Panel.Basic },
             layer,
-            Tool("tracking", "Tracking", LucideIcons.Crosshair, ai = true) { vm.panel = Panel.Tracking },
+            Tool("tracking", "Tracking", LucideIcons.Expand, ai = true) { vm.panel = Panel.Tracking },
             // the curve between keyframes, once there are two
             graphs.takeIf { it.enabled },
         )
@@ -554,8 +554,13 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 add(divider("d-addoverlay"))
             }
             add(split)
-            // The headline tools first, each on its own accent tile: the background off and a new
-            // one in, the speed ramp, retouch, and every AI tool. New ones go in [importantClipTools].
+            // the everyday edits within reach first (redesign 4.25), then the AI tools
+            if (video) add(Tool("speed", "Speed", LucideIcons.Gauge) { vm.clipLevel = "speed" })
+            if (video && (clip.audible || clip.muted) && !vm.extracted(clip)) add(Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume })
+            add(delete)
+            add(divider("d-everyday"))
+            // The headline tools: the background off and a new one in, the speed ramp, retouch, and
+            // every AI tool. New ones go in [importantClipTools].
             // an animated title placed from the Animated sheet: its words, face and colours again
             if (video && io.github.artcraftandroid.capcraft.ui.editor.panels.isAnimatedTitle(vm, clip.id)) {
                 add(Tool("editanimated", "Edit title", LucideIcons.Type) { vm.panel = Panel.AnimatedTitle(clip.id) })
@@ -605,7 +610,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 add(Tool("cameratracking", "Camera tracking", LucideIcons.Crosshair) { vm.panel = Panel.CameraTracking })
             }
             // a picture over the video can follow what is under it
-            if (!main) add(Tool("tracking", "Tracking", LucideIcons.Crosshair, ai = true) { vm.panel = Panel.Tracking })
+            if (!main) add(Tool("tracking", "Tracking", LucideIcons.Expand, ai = true) { vm.panel = Panel.Tracking })
             if (video) {
                 add(divider("d-sound"))
                 // once its sound is out on a track of its own, the clip offers only to take it back
@@ -654,7 +659,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("speed", "Speed", LucideIcons.Gauge) { vm.panel = Panel.Speed(curve = false) },
             Tool("fade", "Fade", LucideIcons.ChartSpline) { vm.panel = Panel.Fade },
             Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi },
-            Tool("removefillers", "Remove fillers", LucideIcons.Scissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers },
+            Tool("removefillers", "Remove fillers", LucideIcons.AudioWaveform, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers },
             Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals },
             Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub },
             Tool("isolate", "Isolate voice", LucideIcons.Speech, ai = true) { vm.panel = Panel.IsolateVoice },
@@ -684,7 +689,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 vm.message = "The text now shows for the whole video"
             },
             Tool("texteffects", "Effects", LucideIcons.Shapes, enabled = clip.kind == "text") { vm.panel = Panel.Text(clip.id, tab = 4) },
-            Tool("tracking", "Tracking", LucideIcons.Crosshair, ai = true) { vm.panel = Panel.Tracking },
+            Tool("tracking", "Tracking", LucideIcons.Expand, ai = true) { vm.panel = Panel.Tracking },
             // one clip per line or sentence, each for its share of the time
             Tool("autosplit", "Auto split", LucideIcons.SquareSplitHorizontal, enabled = clip.kind == "text") {
                 vm.edit(select = { clip.id }) { autoSplitText(clip.id) }
