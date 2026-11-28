@@ -244,6 +244,11 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 }
                 Spacer(Modifier.width(12.dp))
             }
+            // one tap for a platform's size, frame rate and bitrate, before the settings themselves
+            if (!vm.exportGif && !vm.exportPhoto) {
+                ExportPresetRow(vm)
+                Divider()
+            }
             if (vm.exportGif) {
                 val size = GIF_SIZES.indexOf(vm.gifSize).coerceAtLeast(0)
                 SettingSlider("Resolution", "Smaller files load faster", GIF_SIZES.map { "${it}p" }, size.toFloat()) {
@@ -519,13 +524,15 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
 
             Divider()
             val kbps = exportKbps(vm, outW, outH)
-            val mb = (kbps + 128) / 8.0 / 1000.0 * (t.durationUs / 1e6)
+            val mb = ExportPresetMath.estimatedMb(kbps, t.durationUs)
+            val parts = vm.exportPreset?.maxPartSeconds?.let { ExportPresetMath.partCount(t.durationUs, it) } ?: 1
             Text(
-                "Estimated file size: ~%s MB (%dx%d · %d fps)".format(
+                "Estimated file size: ~%s MB (%dx%d · %d fps)%s".format(
                     if (mb < 10) "%.1f".format(Locale.US, mb) else "${mb.roundToInt()}",
                     outW,
                     outH,
                     effectiveFps,
+                    if (parts > 1) " · $parts parts" else "",
                 ),
                 style = Type.Small.copy(fontSize = 13.sp),
                 modifier = Modifier.align(Alignment.CenterHorizontally),

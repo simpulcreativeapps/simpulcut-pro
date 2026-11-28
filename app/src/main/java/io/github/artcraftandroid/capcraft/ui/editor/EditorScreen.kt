@@ -506,12 +506,30 @@ private fun ToolsDropdownSheet(
             ToolsDropdownRow(
                 icon = LucideIcons.Search,
                 title = "Find a Tool",
-                subtitle = "Quick-search all editor tools, effects, filters & panels",
+                subtitle = "Search every tool by name, in English or Indonesian; hold a tool to keep it as a favourite",
                 badge = null,
             ) {
                 onDismiss()
                 vm.stop()
                 vm.toolSearch = true
+            }
+
+            // which vertical app's buttons and captions to shade over the preview, round and round
+            val zones = ExportPreset.entries.filter { it.safeZone != null }
+            ToolsDropdownRow(
+                icon = LucideIcons.SquareDashed,
+                title = "Safe zone",
+                subtitle = vm.safeZone?.let { "Showing ${it.label}'s buttons and captions on the preview. Tap for the next app" }
+                    ?: "Shade where TikTok, Reels or Shorts cover the video (preview only)",
+                badge = vm.safeZone?.label ?: "Off",
+                highlight = vm.safeZone != null,
+            ) {
+                val now = vm.safeZone
+                vm.safeZone = when {
+                    now == null -> vm.exportPreset?.takeIf { it.safeZone != null } ?: zones.first()
+                    zones.indexOf(now) == zones.lastIndex -> null
+                    else -> zones[zones.indexOf(now) + 1]
+                }
             }
         }
     }
@@ -616,6 +634,8 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
                 .background(Color.Black),
         ) {
             image?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()) }
+            // a platform's buttons and captions, shaded over the picture: on the preview only, never exported
+            vm.safeZone?.let { SafeZoneOverlay(it) }
             // while drawing, the finger draws on the frame instead of moving what is on it
             // the eyedropper's tap goes to the picture, not into a stroke
             if (vm.panel == Panel.Draw && vm.pickColor == null) {

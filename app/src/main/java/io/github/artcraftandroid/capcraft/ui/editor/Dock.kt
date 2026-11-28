@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,6 +87,10 @@ private fun multiTools(vm: EditorViewModel): List<Tool> {
             vm.edit { delete(chosen.toList()) }
             vm.chosen = null
         },
+        // one copied look onto every chosen clip it fits, in one step
+        Tool("pastestyle", "Paste style", LucideIcons.PaintBucket, enabled = chosen.isNotEmpty() && StyleClipboard.copied != null) {
+            vm.panel = Panel.PasteStyle
+        },
         Tool("deselect", if (chosen.isEmpty()) "Deselect all" else "Deselect all (${chosen.size})", LucideIcons.SquareCheckBig) { vm.chosen = null },
     )
 }
@@ -152,12 +157,35 @@ fun Dock(vm: EditorViewModel) {
         else -> "root"
     }
     val sub = vm.clipLevel
-    val tools = when {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val favourites = remember(ToolFavourites.version.intValue) { ToolFavourites.of(context, ToolFavourites.VIDEO) }
+    val bar = when {
         choosing -> multiTools(vm)
         selected != null && row != null && sub != null -> clipSubTools(vm, selected, sub)
         selected != null && row != null -> clipTools(vm, selected, row, pickers)
         level is DockLevel.Group -> groupTools(vm, level.id, pickers)
         else -> rootTools(vm)
+    }
+    val tools = when {
+        choosing || sub != null || level is DockLevel.Group && selected == null -> bar
+        // a clip's bar: its favourites first, set apart
+        selected != null -> withFavourites(bar, bar, favourites)
+        // the top level: a collage's Layout still first, then the search, then the favourites from
+        // anywhere at this level
+        else -> {
+            val layout = bar.takeWhile { it.id == "collage" }
+            layout + searchTool(vm) + withFavourites(
+                bar.drop(layout.size),
+                bar + TOP_GROUPS.flatMap { groupTools(vm, it, pickers) },
+                favourites,
+            )
+        }
+    }
+    val favouriteIds = favourites.toSet()
+    fun keep(tool: Tool) {
+        if (tool.id == "search") return
+        val on = ToolFavourites.toggle(context, ToolFavourites.VIDEO, tool.id)
+        vm.message = if (on) "“${tool.label}” added to favourites" else "“${tool.label}” removed from favourites"
     }
     val showBack = choosing || selected != null || level is DockLevel.Group
     val raised = choosing || selected != null || level is DockLevel.Group
@@ -205,13 +233,17 @@ fun Dock(vm: EditorViewModel) {
                     // a second level, a group of a few tools or a clip's short bar spreads them across it
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         // up to four keep their names on one line, as the reference's do
-                        tools.forEach { tool -> ToolItem(tool, width = if (tools.size <= 4) 88.dp else 60.dp) }
+                        tools.forEach { tool ->
+                            ToolItem(tool, width = if (tools.size <= 4) 88.dp else 60.dp, favourite = tool.id in favouriteIds, onLongClick = { keep(tool) })
+                        }
                     }
                 } else {
                     // a tool put before the first (a collage's Layout) shows from the start, not scrolled past
-                    val row = remember(key, tools.firstOrNull()?.id) { androidx.compose.foundation.lazy.LazyListState() }
+                    val row = remember(key, tools.firstOrNull()?.id, favourites) { androidx.compose.foundation.lazy.LazyListState() }
                     LazyRow(Modifier.fillMaxHeight(), state = row, verticalAlignment = Alignment.CenterVertically) {
-                        items(tools, key = { it.id }) { tool -> ToolItem(tool) }
+                        items(tools, key = { it.id }) { tool ->
+                            ToolItem(tool, favourite = tool.id in favouriteIds, onLongClick = { keep(tool) })
+                        }
                     }
                 }
             }
@@ -219,8 +251,48 @@ fun Dock(vm: EditorViewModel) {
     }
 }
 
+/** A clip's second levels, whose tools the search finds too. */
+private val CLIP_LEVELS = listOf("effects", "speed", "transform", "removebg")
+
+/** Copy style and Paste style, for a clip whose look can be copied. */
+private fun styleTools(vm: EditorViewModel, clip: ClipView): List<Tool> {
+    val kind = StyleClipboard.kindOf(clip.kind)
+    if (kind == null) return emptyList()
+    val held = StyleClipboard.copied
+    return listOf(
+        Tool("copystyle", "Copy style", LucideIcons.Pipette) { StyleClipboard.copyFrom(vm, clip) },
+        Tool("pastestyle", "Paste style", LucideIcons.PaintBucket, enabled = held != null && held.fits(kind)) {
+            vm.panel = Panel.PasteStyle
+        },
+    )
+}
+
+/** The groups of the top level, whose tools can be favourites there too. */
+private val TOP_GROUPS = listOf("audio", "text", "effects", "overlay", "captions", "filters", "background")
+
+/** The top level's first tool: find any tool by name, in English or Indonesian. */
+private fun searchTool(vm: EditorViewModel) = Tool("search", "Search", LucideIcons.Search) { vm.toolSearch = true }
+
+/**
+ * [bar] with the [favourites] found in [pool] first (in the order they were kept) and a line after
+ * them; a favourite already in the bar moves rather than showing twice.
+ */
+private fun withFavourites(bar: List<Tool>, pool: List<Tool>, favourites: List<String>): List<Tool> {
+    val kept = favourites.mapNotNull { id -> pool.firstOrNull { it.id == id && !it.divider && it.enabled } }
+    if (kept.isEmpty()) return bar
+    val ids = kept.map { it.id }.toSet()
+    val rest = bar.filter { it.id !in ids }.dropWhile { it.divider }
+    return kept + divider("d-favourites") + rest
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ToolItem(tool: Tool, width: androidx.compose.ui.unit.Dp = 60.dp) {
+private fun ToolItem(
+    tool: Tool,
+    width: androidx.compose.ui.unit.Dp = 60.dp,
+    favourite: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+) {
     if (tool.divider) {
         Box(Modifier.padding(horizontal = 6.dp).size(1.dp, 22.dp).background(Palette.DockBack))
         return
@@ -229,12 +301,27 @@ private fun ToolItem(tool: Tool, width: androidx.compose.ui.unit.Dp = 60.dp) {
         Modifier
             .width(width)
             .fillMaxHeight()
-            .clickable(enabled = tool.enabled, onClick = tool.action)
+            .combinedClickable(
+                enabled = tool.enabled || onLongClick != null,
+                onClick = { if (tool.enabled) tool.action() },
+                onLongClick = onLongClick,
+                onLongClickLabel = if (favourite) "Remove from favourites" else "Add to favourites",
+            )
             .padding(top = 13.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val tint = if (tool.enabled) Palette.DockText else Palette.Disabled
-        Glyph(tool.icon, tint, size = 23.dp)
+        Box {
+            Glyph(tool.icon, tint, size = 23.dp)
+            if (favourite) {
+                // a kept tool wears a small star at its corner
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(start = 18.dp).size(10.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent),
+                    contentAlignment = Alignment.Center,
+                ) { Glyph(LucideIcons.Star, Palette.OnAccent, size = 7.dp) }
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             tool.label,
@@ -408,6 +495,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("editcaptions", "Edit captions", LucideIcons.TextCursorInput) { vm.panel = Panel.BatchEdit },
             duplicate,
             delete,
+        ) + styleTools(vm, clip) + listOf(
             Tool("tts", "Text to speech", LucideIcons.AudioLines) { vm.panel = Panel.Speech(clip.id) },
             Tool("basic", "Basic", LucideIcons.SlidersHorizontal) { vm.panel = Panel.Basic },
             layer,
@@ -451,6 +539,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             else add(Tool("tomain", "Maintrack", LucideIcons.Shuffle) { vm.switchToMain(clip) })
             add(Tool("adjust", "Adjust", LucideIcons.Settings2) { vm.panel = Panel.Adjust })
             add(Tool("filters", "Filters", LucideIcons.Blend) { vm.panel = Panel.Packages("filter", Panel.Target.Clip) })
+            // this clip's look onto others, or another's onto this one
+            addAll(styleTools(vm, clip))
             add(divider("d-look"))
             add(Tool("retouch", "Retouch", LucideIcons.Smile) { vm.panel = Panel.Retouch })
             // a clearer copy, for photos and footage alike
@@ -507,6 +597,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume },
             duplicate,
             delete,
+        ) + styleTools(vm, clip) + listOf(
             // another sound in its place, keeping where it sits and how long it plays
             Tool("replace", "Replace", LucideIcons.Repeat) {
                 vm.replacingSound = clip.id
@@ -534,6 +625,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation },
             delete,
             duplicate,
+        ) + styleTools(vm, clip) + listOf(
             divider("d-texttools"),
             Tool("tts", "Text to speech", LucideIcons.AudioLines, enabled = clip.kind == "text") { vm.panel = Panel.Speech(clip.id) },
             // on screen from the first frame to the last
@@ -592,16 +684,52 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val selected = vm.selectedClip
     val row = vm.selectedRow
+    // every tool the bars can show from here: the selected clip's (and its second levels'), then the
+    // top level's and every group's, so the search offers exactly what the bars do
     val all = buildList {
-        if (selected != null && row != null) addAll(clipTools(vm, selected, row, pickers))
+        if (selected != null && row != null) {
+            addAll(clipTools(vm, selected, row, pickers))
+            for (level in CLIP_LEVELS) addAll(clipSubTools(vm, selected, level))
+        }
         addAll(rootTools(vm))
-        for (group in listOf("audio", "text", "effects", "overlay", "captions", "filters", "background")) addAll(groupTools(vm, group, pickers))
-    }.filter { !it.divider && it.enabled }.distinctBy { it.label }
+        for (group in TOP_GROUPS) addAll(groupTools(vm, group, pickers))
+    }.filter { !it.divider && it.enabled }.distinctBy { it.id }
     val effects = io.github.artcraftandroid.capcraft.ui.editor.panels.rememberPackages("effect")
         .filter { it.category !in setOf("Cutout", "Color", "Basic", "Text") }
     val words = query.trim()
-    val tools = if (words.isEmpty()) emptyList() else all.filter { it.label.contains(words, ignoreCase = true) }
+    val tools = if (words.isEmpty()) {
+        emptyList()
+    } else {
+        val byId = all.associateBy { it.id }
+        ToolSearchIndex.rank(words, all.map { ToolSearchIndex.Entry(it.id, it.label) }).mapNotNull { byId[it.id] }
+    }
     val found = if (words.isEmpty()) emptyList() else effects.filter { it.name.contains(words, ignoreCase = true) }.take(8)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val favouriteIds = remember(ToolFavourites.version.intValue) { ToolFavourites.of(context, ToolFavourites.VIDEO) }
+    val kept = favouriteIds.mapNotNull { id -> all.firstOrNull { it.id == id } }
+    fun keep(tool: Tool) {
+        val on = ToolFavourites.toggle(context, ToolFavourites.VIDEO, tool.id)
+        vm.message = if (on) "“${tool.label}” added to favourites" else "“${tool.label}” removed from favourites"
+    }
+
+    /** Tools four across, each closing the search and doing its thing; a long-press keeps it. */
+    @Composable
+    fun ToolGrid(list: List<Tool>) {
+        list.chunked(4).forEach { line ->
+            Row(Modifier.fillMaxWidth()) {
+                line.forEach { tool ->
+                    Box(Modifier.weight(1f).height(80.dp), contentAlignment = Alignment.Center) {
+                        ToolItem(
+                            tool.copy(action = { onClose(); tool.action() }),
+                            favourite = tool.id in favouriteIds,
+                            onLongClick = { keep(tool) },
+                        )
+                    }
+                }
+                repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
 
     /** The clip a suggestion acts on: the selected picture, or the main clip under the playhead. */
     fun target() = selected?.takeIf { it.kind == "video" || it.kind == "image" } ?: vm.mainClipAtPlayhead()
@@ -620,7 +748,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    io.github.artcraftandroid.capcraft.ui.editor.panels.SearchField(query, { query = it }, "Describe what you want to do")
+                    io.github.artcraftandroid.capcraft.ui.editor.panels.SearchField(query, { query = it }, "Find a tool (e.g. speed, hapus latar)")
                 }
                 Text(
                     "Done",
@@ -630,6 +758,17 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
             }
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 if (words.isEmpty()) {
+                    SearchHeading("Favourites")
+                    if (kept.isEmpty()) {
+                        Text(
+                            "Press and hold any tool to keep it here and at the start of the bar.",
+                            style = Type.Small.copy(color = Palette.TextSecondary, fontSize = 13.sp),
+                            modifier = Modifier.padding(bottom = 10.dp),
+                        )
+                    } else {
+                        ToolGrid(kept)
+                        Spacer(Modifier.height(10.dp))
+                    }
                     SearchHeading("Recommended")
                     listOf<Pair<String, () -> Unit>>(
                         "Flip video horizontally" to { target()?.let { vm.mirror(it) } ?: run { vm.message = "Add a clip first" } },
@@ -686,16 +825,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
                     }
                     if (tools.isNotEmpty()) {
                         SearchHeading("Tools")
-                        tools.chunked(4).forEach { line ->
-                            Row(Modifier.fillMaxWidth()) {
-                                line.forEach { tool ->
-                                    Box(Modifier.weight(1f).height(80.dp), contentAlignment = Alignment.Center) {
-                                        ToolItem(tool.copy(action = { onClose(); tool.action() }))
-                                    }
-                                }
-                                repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
+                        ToolGrid(tools)
                     }
                     if (found.isNotEmpty()) {
                         Spacer(Modifier.height(12.dp))

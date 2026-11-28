@@ -201,6 +201,84 @@ private const val ANIMATIONS = "capcraftAnimations"
 /** A chosen animation: the preset's name and how long it runs. */
 private data class Chosen(val name: String, val seconds: Float)
 
+/** The animations chosen for each clip, as the timeline keeps them ({clipId: {in, out, combo, loop}}). */
+fun storedAnimations(vm: EditorViewModel): JSONObject =
+    runCatching { vm.session?.extra(ANIMATIONS)?.takeIf { it.isNotBlank() }?.let(::JSONObject) }.getOrNull() ?: JSONObject()
+
+/** The timeline extra the animations live in. */
+const val ANIMATIONS_EXTRA = ANIMATIONS
+
+/**
+ * The commands that lay the animations [choice] ({in, out, combo, loop}, each {name, seconds}) on
+ * [clipId] from its own position, size and turn, replacing the keys an earlier one made; an empty
+ * choice takes them off. The timeline's note of what was chosen is the caller's to write. Null when
+ * the clip is gone.
+ */
+fun animationCommands(vm: EditorViewModel, clipId: String, choice: JSONObject): JSONArray? {
+    val clip = vm.clip(clipId) ?: return null
+    val json = vm.clipJson(clipId) ?: return null
+    val maxSeconds = (clip.durationUs / 1e6).toFloat().coerceAtLeast(0.1f)
+    fun read(part: String) = choice.optJSONObject(part)?.let { Chosen(it.optString("name"), it.optDouble("seconds", 0.5).toFloat()) }
+    val inAnim = read("in")
+    val outAnim = read("out")
+    val comboAnim = read("combo")
+    val loopAnim = read("loop")
+    val base = Base(
+        json.optDouble("scale", 1.0), json.optDouble("offsetX", 0.0), json.optDouble("offsetY", 0.0),
+        json.optDouble("rotation", 0.0), json.optDouble("opacity", 1.0),
+    )
+    val batch = JSONArray()
+    for (p in listOf("opacity", "scale", "offsetX", "offsetY", "rotation")) {
+        batch.put(JSONObject().put("op", "clearClipKeys").put("clipId", clipId).put("property", p))
+    }
+
+    fun lay(anim: Anim, from: Double, span: Double) {
+        anim.keys(base).forEach { (property, at, value) ->
+            batch.put(
+                JSONObject().put("op", "setClipKey").put("clipId", clipId).put("property", property)
+                    .put("at", (from + at * span).coerceIn(0.0, 1.0)).put("value", value)
+                    .put("ease", JSONArray(listOf(0.42, 0.0, 0.58, 1.0))),
+            )
+        }
+    }
+    val combo = comboAnim?.let { c -> COMBO.firstOrNull { it.name == c.name } }
+    val loop = loopAnim?.let { c -> LOOP.firstOrNull { it.name == c.name } }
+    if (loop != null && loopAnim != null) {
+        // round after round for the clip's length, each as long as the speed says
+        val rounds = (maxSeconds / loopAnim.seconds.coerceAtLeast(0.1f)).roundToInt().coerceIn(1, 60)
+        for (i in 0 until rounds) lay(loop, i.toDouble() / rounds, 1.0 / rounds)
+    } else if (combo != null) {
+        lay(combo, 0.0, 1.0)
+    } else {
+        var spanIn = inAnim?.let { it.seconds / maxSeconds }?.toDouble() ?: 0.0
+        var spanOut = outAnim?.let { it.seconds / maxSeconds }?.toDouble() ?: 0.0
+        // an in and an out that would overlap share the clip
+        if (spanIn + spanOut > 1.0) {
+            val k = 1.0 / (spanIn + spanOut)
+            spanIn *= k
+            spanOut *= k
+        }
+        inAnim?.let { c -> (IN + WORD_INS).firstOrNull { it.name == c.name } }?.let { lay(it, 0.0, spanIn.coerceAtLeast(0.01)) }
+        outAnim?.let { c -> OUT.firstOrNull { it.name == c.name } }?.let { lay(it, 1.0 - spanOut, spanOut.coerceAtLeast(0.01)) }
+    }
+
+    // word by word: the package on the title's chain, over the In's length
+    val words = inAnim?.name?.takeIf { it in WORD_NAMES }
+    val chain = json.optJSONArray("videoEffects") ?: JSONArray()
+    val hadWords = (0 until chain.length()).any { chain.getJSONObject(it).optString("id") == WORDS }
+    if (words != null || hadWords) {
+        // first on the chain, before the title's glow, shadow and curve
+        val next = JSONArray()
+        if (words != null && inAnim != null) {
+            val params = JSONObject().put("span", inAnim.seconds.toDouble()).put("karaoke", if (words == "Karaoke") 1 else 0)
+            next.put(JSONObject().put("id", WORDS).put("params", params))
+        }
+        for (i in 0 until chain.length()) chain.getJSONObject(i).let { if (it.optString("id") != WORDS) next.put(it) }
+        batch.put(JSONObject().put("op", "updateClip").put("clipId", clipId).put("patch", JSONObject().put("videoEffects", next)))
+    }
+    return batch
+}
+
 /**
  * In, out and combo animations, made from the clip's own keys. An in and an out can be on a clip
  * together; a combo runs the clip's whole length and replaces them. What is chosen is kept on the
@@ -298,68 +376,14 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
     var loopAnim by remember(clip.id) { mutableStateOf(read("loop")) }
 
     fun apply() {
-        val json = vm.clipJson(clip.id) ?: return
-        val base = Base(
-            json.optDouble("scale", 1.0), json.optDouble("offsetX", 0.0), json.optDouble("offsetY", 0.0),
-            json.optDouble("rotation", 0.0), json.optDouble("opacity", 1.0),
-        )
-        val batch = JSONArray()
-        for (p in listOf("opacity", "scale", "offsetX", "offsetY", "rotation")) {
-            batch.put(JSONObject().put("op", "clearClipKeys").put("clipId", clip.id).put("property", p))
-        }
-
-        fun lay(anim: Anim, from: Double, span: Double) {
-            anim.keys(base).forEach { (property, at, value) ->
-                batch.put(
-                    JSONObject().put("op", "setClipKey").put("clipId", clip.id).put("property", property)
-                        .put("at", (from + at * span).coerceIn(0.0, 1.0)).put("value", value)
-                        .put("ease", JSONArray(listOf(0.42, 0.0, 0.58, 1.0))),
-                )
-            }
-        }
-        val combo = comboAnim?.let { c -> COMBO.firstOrNull { it.name == c.name } }
-        val loop = loopAnim?.let { c -> LOOP.firstOrNull { it.name == c.name } }
-        if (loop != null) {
-            // round after round for the clip's length, each as long as the speed says
-            val rounds = (maxSeconds / loopAnim!!.seconds.coerceAtLeast(0.1f)).roundToInt().coerceIn(1, 60)
-            for (i in 0 until rounds) lay(loop, i.toDouble() / rounds, 1.0 / rounds)
-        } else if (combo != null) {
-            lay(combo, 0.0, 1.0)
-        } else {
-            var spanIn = inAnim?.let { it.seconds / maxSeconds }?.toDouble() ?: 0.0
-            var spanOut = outAnim?.let { it.seconds / maxSeconds }?.toDouble() ?: 0.0
-            // an in and an out that would overlap share the clip
-            if (spanIn + spanOut > 1.0) {
-                val k = 1.0 / (spanIn + spanOut)
-                spanIn *= k
-                spanOut *= k
-            }
-            inAnim?.let { c -> (IN + WORD_INS).firstOrNull { it.name == c.name } }?.let { lay(it, 0.0, spanIn.coerceAtLeast(0.01)) }
-            outAnim?.let { c -> OUT.firstOrNull { it.name == c.name } }?.let { lay(it, 1.0 - spanOut, spanOut.coerceAtLeast(0.01)) }
-        }
-
-        // word by word: the package on the title's chain, over the In's length
-        val words = inAnim?.name?.takeIf { it in WORD_NAMES }
-        val chain = json.optJSONArray("videoEffects") ?: JSONArray()
-        val hadWords = (0 until chain.length()).any { chain.getJSONObject(it).optString("id") == WORDS }
-        if (words != null || hadWords) {
-            // first on the chain, before the title's glow, shadow and curve
-            val next = JSONArray()
-            if (words != null) {
-                val params = JSONObject().put("span", inAnim!!.seconds.toDouble()).put("karaoke", if (words == "Karaoke") 1 else 0)
-                next.put(JSONObject().put("id", WORDS).put("params", params))
-            }
-            for (i in 0 until chain.length()) chain.getJSONObject(i).let { if (it.optString("id") != WORDS) next.put(it) }
-            batch.put(JSONObject().put("op", "updateClip").put("clipId", clip.id).put("patch", JSONObject().put("videoEffects", next)))
-        }
-
-        val all = runCatching { vm.session?.extra(ANIMATIONS)?.takeIf { it.isNotBlank() }?.let(::JSONObject) }.getOrNull() ?: JSONObject()
         val mine = JSONObject()
         fun keep(part: String, c: Chosen?) = c?.let { mine.put(part, JSONObject().put("name", it.name).put("seconds", it.seconds.toDouble())) }
         keep("in", inAnim)
         keep("out", outAnim)
         keep("combo", comboAnim)
         keep("loop", loopAnim)
+        val batch = animationCommands(vm, clip.id, mine) ?: return
+        val all = storedAnimations(vm)
         if (mine.length() == 0) all.remove(clip.id) else all.put(clip.id, mine)
         batch.put(JSONObject().put("op", "setTimelineExtra").put("key", ANIMATIONS).put("value", if (all.length() == 0) JSONObject.NULL else all))
         vm.edit { applyBatch(batch.toString()) }

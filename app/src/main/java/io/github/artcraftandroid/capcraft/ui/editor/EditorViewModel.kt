@@ -105,6 +105,8 @@ sealed interface Panel {
     data object Beats : Panel
     data object Stabilize : Panel
     data object AutoCut : Panel
+    /** A copied look put on the selected clip, the chosen ones, or every clip like it. */
+    data object PasteStyle : Panel
 
     /** What a package picker applies to. */
     enum class Target { Clip, Layer }
@@ -759,6 +761,10 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     var exportAdaptiveTier by mutableStateOf("HIGH")
     /** The export settings sheet is down. */
     var exportSheet by mutableStateOf(false)
+    /** The platform the export settings were last set for (one of [ExportPreset]), or none. */
+    var exportPreset: ExportPreset? by mutableStateOf(null)
+    /** The platform whose buttons and captions are drawn over the preview, or none. Never exported. */
+    var safeZone: ExportPreset? by mutableStateOf(null)
     /** The export makes a GIF rather than a video. */
     var exportGif by mutableStateOf(false)
     /** The export a still of the frame under the playhead, as a picture, rather than a video or GIF. */
