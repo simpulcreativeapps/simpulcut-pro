@@ -35,6 +35,12 @@ import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
+import io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar
+import io.github.artcraftandroid.capcraft.ui.common.kit.CheckRow
+import io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState
+import io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton
+import io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton
+import io.github.artcraftandroid.capcraft.ui.common.kit.Space
 import io.github.artcraftandroid.capcraft.ui.editor.panels.ANIMATIONS_EXTRA
 import io.github.artcraftandroid.capcraft.ui.editor.panels.PanelFrame
 import io.github.artcraftandroid.capcraft.ui.editor.panels.animationCommands
@@ -273,103 +279,51 @@ fun PasteStylePanel(vm: EditorViewModel) {
     var parts by remember(style, targetKind) { mutableStateOf(present) }
     val similar = StyleClipboard.similar(vm, targetKind, style.caption).filter { it.id != style.sourceId }
     PanelFrame("Paste style", vm, height = 360.dp) {
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Text(
-                "From “${style.name}”",
-                style = Type.Small.copy(color = Palette.TextSecondary, fontSize = 12.5.sp),
-                modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
-            )
-            possible.forEach { part ->
-                val has = part in present
-                val on = part in parts && has
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(8.dp))
-                        .background(if (on) Palette.Accent.copy(alpha = 0.14f) else Palette.Card)
-                        .clickable(enabled = has) { parts = if (part in parts) parts - part else parts + part }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(18.dp).clip(RoundedCornerShape(5.dp))
-                            .background(if (on) Palette.Accent else Color.Transparent)
-                            .border(1.3.dp, if (on) Palette.AccentInk else Palette.TextSecondary, RoundedCornerShape(5.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) { if (on) Glyph(LucideIcons.Check, Palette.OnAccent, size = 13.dp) }
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(part.label, style = Type.BodyStrong.copy(fontSize = 14.sp, color = if (has) Palette.Text else Palette.Disabled))
-                        Text(
-                            if (has) part.hint else "Nothing to copy: the clip has none",
-                            style = Type.Small.copy(fontSize = 11.5.sp, color = if (has) Palette.TextSecondary else Palette.Disabled),
+        run {
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.l).padding(top = Space.s, bottom = Space.m)) {
+                Text("From “${style.name}”", style = Type.Support)
+                if (possible.isEmpty()) {
+                    EmptyState(LucideIcons.Ban, "Nothing to paste here", "This style can't go on this kind of clip.")
+                } else {
+                    possible.forEach { part ->
+                        val has = part in present
+                        CheckRow(
+                            part.label,
+                            part in parts && has,
+                            { parts = if (it) parts + part else parts - part },
+                            support = if (has) part.hint else "Nothing to copy: the clip has none",
+                            enabled = has,
                         )
                     }
                 }
+                Spacer(Modifier.height(Space.s))
+                Text(
+                    when (targetKind) {
+                        StyleKind.VISUAL -> "“All” means every video and photo on the timeline."
+                        StyleKind.TEXT -> if (style.caption) "“All” means every caption." else "“All” means every title (captions stay as they are)."
+                        StyleKind.AUDIO -> "“All” means every sound clip."
+                    },
+                    style = Type.Support,
+                )
             }
-            if (possible.isEmpty()) {
-                Text("This look cannot go on this kind of clip.", style = Type.Small, modifier = Modifier.padding(vertical = 12.dp))
-            }
-            Spacer(Modifier.height(10.dp))
             val ready = parts.intersect(present).isNotEmpty()
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                StyleButton(
-                    if (chosen.size > 1) "Paste to ${chosen.size} clips" else "Paste to this clip",
-                    primary = true,
-                    enabled = ready && targets.isNotEmpty(),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    StyleClipboard.paste(vm, style, targets, parts, filterIds)
-                    vm.panel = null
-                    vm.chosen = null
-                }
-                StyleButton(
-                    "Apply to all ${similar.size}",
-                    primary = false,
-                    enabled = ready && similar.isNotEmpty(),
-                    modifier = Modifier.weight(1f),
-                ) {
+            ActionBar {
+                SecondaryButton("Paste to all ${similar.size}", {
                     StyleClipboard.paste(vm, style, similar, parts, filterIds)
                     vm.panel = null
                     vm.chosen = null
-                }
+                }, enabled = ready && similar.isNotEmpty())
+                PrimaryButton(
+                    if (chosen.size > 1) "Paste to ${chosen.size} clips" else "Paste to this clip",
+                    {
+                        StyleClipboard.paste(vm, style, targets, parts, filterIds)
+                        vm.panel = null
+                        vm.chosen = null
+                    },
+                    Modifier.weight(1f),
+                    enabled = ready && targets.isNotEmpty(),
+                )
             }
-            Text(
-                when (targetKind) {
-                    StyleKind.VISUAL -> "“All” means every video and photo on the timeline."
-                    StyleKind.TEXT -> if (style.caption) "“All” means every caption." else "“All” means every title (captions stay as they are)."
-                    StyleKind.AUDIO -> "“All” means every sound clip."
-                },
-                style = Type.Small.copy(fontSize = 11.5.sp, color = Palette.TextSecondary),
-                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-            )
         }
-    }
-}
-
-@Composable
-private fun StyleButton(label: String, primary: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.height(42.dp).clip(RoundedCornerShape(10.dp))
-            .background(
-                when {
-                    !enabled -> Palette.Card
-                    primary -> Palette.Accent
-                    else -> Palette.Chip
-                },
-            )
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = Type.BodyStrong.copy(
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = when {
-                    !enabled -> Palette.Disabled
-                    primary -> Palette.OnAccent
-                    else -> Palette.Text
-                },
-            ),
-        )
     }
 }

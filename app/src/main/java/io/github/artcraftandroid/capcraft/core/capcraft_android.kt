@@ -1089,6 +1089,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_download_speech_model(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_set_speech_speed(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_voice_models(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_voices(
@@ -1324,6 +1326,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_enter_captions_spoken(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_speak_text(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_speech_sample(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_text_to_speech(
     ): Int
@@ -1615,6 +1619,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_speak_text(`ptr`: Long,`text`: RustBuffer.ByValue,`atUs`: Long,`modelId`: RustBuffer.ByValue,`voice`: Int,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_speech_sample(`ptr`: Long,`modelId`: RustBuffer.ByValue,`voice`: Int,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_text_to_speech(`ptr`: Long,`clipId`: RustBuffer.ByValue,`modelId`: RustBuffer.ByValue,`voice`: Int,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_transcript(`ptr`: Long,`modelId`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1902,6 +1908,8 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_func_caption_models(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_download_speech_model(`id`: RustBuffer.ByValue,`family`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_set_speech_speed(`speed`: Float,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_voice_models(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -2401,6 +2409,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_download_speech_model() and 0xFFFF) != 53137) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_set_speech_speed() and 0xFFFF) != 24078) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_voice_models() and 0xFFFF) != 5530) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2753,6 +2764,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_speak_text() and 0xFFFF) != 5359) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_speech_sample() and 0xFFFF) != 5576) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_text_to_speech() and 0xFFFF) != 64637) {
@@ -4751,6 +4765,13 @@ public interface MobileSessionInterface {
     fun `speakText`(`text`: kotlin.String, `atUs`: kotlin.Long, `modelId`: kotlin.String, `voice`: kotlin.Int, `listener`: SpeechListener)
     
     /**
+     * A short sample of `voice` reading `text` at the current speed, written
+     * as a WAV in the project's cache and its path returned; nothing goes on
+     * the timeline. Blocks: call it off the main thread.
+     */
+    fun `speechSample`(`modelId`: kotlin.String, `voice`: kotlin.Int, `text`: kotlin.String): kotlin.String
+    
+    /**
      * Reads a title's words aloud with `model_id` and `voice`, and puts
      * the reading on an audio row where the title starts. Runs on a thread
      * of its own.
@@ -6739,6 +6760,28 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
 }
     }
     
+    
+
+    
+    /**
+     * A short sample of `voice` reading `text` at the current speed, written
+     * as a WAV in the project's cache and its path returned; nothing goes on
+     * the timeline. Blocks: call it off the main thread.
+     */
+    @Throws(MobileException::class)override fun `speechSample`(`modelId`: kotlin.String, `voice`: kotlin.Int, `text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_speech_sample(
+        it,
+        
+        FfiConverterString.lower(`modelId`),
+        FfiConverterInt.lower(`voice`),
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -14669,6 +14712,20 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterString.lower(`id`),
         FfiConverterString.lower(`family`),
         FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The rate the next readings use, kept between 0.5 and 2.0. Kokoro, Pocket
+         * and Supertonic honour it; Chatterbox reads at its own.
+         */ fun `setSpeechSpeed`(`speed`: kotlin.Float)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_set_speech_speed(
+    
+        
+        FfiConverterFloat.lower(`speed`),_status)
 }
     
     

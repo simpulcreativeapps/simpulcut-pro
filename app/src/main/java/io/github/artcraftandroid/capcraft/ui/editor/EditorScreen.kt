@@ -666,6 +666,8 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
                 io.github.artcraftandroid.capcraft.ui.editor.panels.autoBlurState(vm).found
             ) {
                 io.github.artcraftandroid.capcraft.ui.editor.panels.AutoBlurSurface(vm, Modifier.fillMaxSize())
+            } else if (vm.panel is Panel.AnimatedTitle && !vm.playing) {
+                io.github.artcraftandroid.capcraft.ui.editor.panels.AnimatedTitleSurface(vm, Modifier.fillMaxSize())
             } else if (!vm.fullscreen) {
                 PreviewOverlay(vm, Modifier.fillMaxSize())
             }

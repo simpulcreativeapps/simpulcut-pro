@@ -13,7 +13,11 @@ import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import kotlin.math.roundToInt
+import io.github.artcraftandroid.capcraft.ui.common.kit.Size
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -188,6 +192,10 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
     // Text to speech: the voices on offer follow the language; a family's model is downloaded once.
     var language by remember { mutableIntStateOf(0) } // 0 Auto, 1 Indonesian, 2 English
     var done by remember { mutableStateOf(false) }
+    // the reading pace, kept for this editor; 1.0 is the voice's own
+    var speed by remember { mutableStateOf(1f) }
+    // the voice whose short sample is being made or played
+    var sampling by remember { mutableStateOf<Int?>(null) }
     val families = models.filter { m -> captions || when (language) { 1 -> m.family == "supertonic"; else -> true } }
     val shownVoices = if (captions) emptyList() else voiceList.filter { v ->
         families.any { it.family == v.family } && (language != 1 || v.family == "supertonic")
@@ -219,6 +227,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
         }
         val v = chosenVoice?.id ?: return
         if (typed && words.isBlank()) return
+        runCatching { io.github.artcraftandroid.capcraft.core.setSpeechSpeed(speed) }
         job = Job.Running("Making the voice", 0f)
         done = false
         val at = vm.playhead
@@ -228,6 +237,36 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                 runCatching { if (clipId == null) s.speakText(words, at, target.id, v, tracked) else s.textToSpeech(clipId, target.id, v, tracked) }
                     .onFailure { io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("tts", "Failed") }.getOrThrow()
             }.onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
+        }
+    }
+
+    // A short sample of one voice at the chosen pace, played once; nothing goes on the timeline.
+    fun sample(v: Voice) {
+        val target = models.firstOrNull { it.family == v.family && it.downloaded } ?: return
+        val s = vm.session ?: return
+        if (sampling != null) return
+        sampling = v.id
+        val line = if (language == 1 || (language == 0 && v.family == "supertonic" && java.util.Locale.getDefault().language == "in")) {
+            "Halo, begini suara saya."
+        } else {
+            "Hi, this is how I sound."
+        }
+        editorScope.launch(Threads.commands) {
+            runCatching { io.github.artcraftandroid.capcraft.core.setSpeechSpeed(speed) }
+            val path = runCatching { s.speechSample(target.id, v.id, line) }
+            launch(Dispatchers.Main) {
+                path.onSuccess { file ->
+                    runCatching {
+                        android.media.MediaPlayer().apply {
+                            setDataSource(file)
+                            setOnCompletionListener { it.release(); java.io.File(file).delete(); sampling = null }
+                            setOnErrorListener { mp, _, _ -> mp.release(); sampling = null; true }
+                            prepare()
+                            start()
+                        }
+                    }.onFailure { sampling = null; vm.message = it.userMessage }
+                }.onFailure { sampling = null; vm.message = it.userMessage }
+            }
         }
     }
 
@@ -266,9 +305,26 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                     Text("No voices for this language yet.", style = Type.Support)
                 } else {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                        shownVoices.forEach { v -> VoiceCard(v, v.id == (chosenVoice?.id ?: -1)) { voice = v.id } }
+                        shownVoices.forEach { v ->
+                            val canHear = models.any { it.family == v.family && it.downloaded }
+                            VoiceCard(
+                                v,
+                                v.id == (chosenVoice?.id ?: -1),
+                                playing = sampling == v.id,
+                                onPlay = if (canHear && sampling == null) ({ sample(v) }) else null,
+                            ) { voice = v.id }
+                        }
                     }
                 }
+                Spacer(Modifier.height(Space.s))
+                io.github.artcraftandroid.capcraft.ui.common.kit.SliderRow(
+                    "Speed",
+                    speed,
+                    0.75f..1.5f,
+                    { "%.2f×".format(it).replace(".00×", "×").replace("0×", "×") },
+                    { speed = (it * 20f).roundToInt() / 20f },
+                    reset = 1f,
+                )
             }
             val m = chosen
             if (m != null && !m.downloaded && running == null) {
@@ -316,17 +372,35 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
 
 /** A voice to choose: its friendly name and what it sounds like. */
 @Composable
-private fun VoiceCard(v: Voice, selected: Boolean, onClick: () -> Unit) {
+private fun VoiceCard(v: Voice, selected: Boolean, playing: Boolean, onPlay: (() -> Unit)?, onClick: () -> Unit) {
     val (name, hint) = voiceNameAndHint(v)
-    Column(
-        Modifier.width(112.dp).heightIn(min = 64.dp).clip(RoundedCornerShape(Radius.card))
+    val ink = if (selected) Palette.OnAccent else Palette.Text
+    Box(
+        Modifier.width(124.dp).heightIn(min = 72.dp).clip(RoundedCornerShape(Radius.card))
             .background(if (selected) Palette.Accent else Palette.Card)
             .then(if (selected) Modifier else Modifier.border(1.dp, Palette.Hairline, RoundedCornerShape(Radius.card)))
             .semantics { this.selected = selected; role = Role.RadioButton }
-            .clickable(onClick = onClick).padding(Space.m),
+            .clickable(onClick = onClick),
     ) {
-        Text(name, style = Type.Label.copy(color = if (selected) Palette.OnAccent else Palette.Text), maxLines = 1)
-        Text(hint, style = Type.Support.copy(color = if (selected) Palette.OnAccent else Palette.TextSecondary), maxLines = 2)
+        Column(Modifier.padding(start = Space.m, top = Space.m, bottom = Space.m, end = 36.dp)) {
+            Text(name, style = Type.Label.copy(color = ink), maxLines = 1)
+            Text(hint, style = Type.Support.copy(color = if (selected) Palette.OnAccent else Palette.TextSecondary), maxLines = 2)
+        }
+        // a short sample of this voice, when its set is downloaded
+        if (onPlay != null || playing) {
+            Box(
+                Modifier.align(Alignment.TopEnd).size(Size.touch)
+                    .semantics { contentDescription = "Play a sample of $name"; role = Role.Button }
+                    .clickable(enabled = onPlay != null) { onPlay?.invoke() },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (playing) {
+                    androidx.compose.material3.CircularProgressIndicator(color = ink, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                } else {
+                    io.github.artcraftandroid.capcraft.ui.Glyph(io.github.artcraftandroid.capcraft.ui.LucideIcons.Play, ink, size = 16.dp)
+                }
+            }
+        }
     }
 }
 

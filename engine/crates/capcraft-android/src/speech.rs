@@ -599,6 +599,51 @@ impl MobileSession {
     }
 }
 
+/// The speaking rate Text to speech reads at, as the sheet's Speed slider
+/// sets it: 1.0 is the voice's natural pace (stored as f32 bits).
+static SPEECH_SPEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3f80_0000);
+
+/// The rate the next readings use, kept between 0.5 and 2.0. Kokoro, Pocket
+/// and Supertonic honour it; Chatterbox reads at its own.
+#[uniffi::export]
+pub fn set_speech_speed(speed: f32) {
+    let speed = if speed.is_finite() { speed.clamp(0.5, 2.0) } else { 1.0 };
+    SPEECH_SPEED.store(speed.to_bits(), std::sync::atomic::Ordering::Relaxed);
+}
+
+fn speech_speed() -> f32 {
+    f32::from_bits(SPEECH_SPEED.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+#[uniffi::export]
+impl MobileSession {
+    /// A short sample of `voice` reading `text` at the current speed, written
+    /// as a WAV in the project's cache and its path returned; nothing goes on
+    /// the timeline. Blocks: call it off the main thread.
+    pub fn speech_sample(&self, model_id: String, voice: i32, text: String) -> Result<String, MobileError> {
+        let dirs = context()?.dirs.clone();
+        let project = self.with_session(|s| Ok(s.path().to_owned()))?;
+        let text: String = text.chars().take(120).collect();
+        if text.trim().is_empty() {
+            return Err(MobileError::Failed("There are no words to read.".to_owned()));
+        }
+        let request = SpeakRequest {
+            model_id,
+            voice,
+            reference: None,
+            text,
+            speed: speech_speed(),
+            pauses: None,
+            steps: None,
+            project,
+        };
+        speech()
+            .speak(&dirs, &request, |_| {})
+            .map(|spoken| spoken.path)
+            .map_err(MobileError::Failed)
+    }
+}
+
 /// Reads `text` aloud on a thread of its own and puts the reading on an
 /// audio row at `start` seconds, telling `listener` how it goes.
 fn speak_onto(
@@ -620,7 +665,7 @@ fn speak_onto(
                 voice,
                 reference: None,
                 text,
-                speed: 1.0,
+                speed: speech_speed(),
                 pauses: None,
                 steps: None,
                 project,

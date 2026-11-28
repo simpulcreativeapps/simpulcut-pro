@@ -58,6 +58,20 @@ import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.SafeInput
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
+import io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar
+import io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption
+import io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips
+import io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton
+import io.github.artcraftandroid.capcraft.ui.common.kit.Radius
+import io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel
+import io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow
+import io.github.artcraftandroid.capcraft.ui.common.kit.Size
+import io.github.artcraftandroid.capcraft.ui.common.kit.Space
+import io.github.artcraftandroid.capcraft.ui.common.kit.Tile
+import io.github.artcraftandroid.capcraft.ui.common.kit.TileRow
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -90,10 +104,14 @@ internal class AnimatedState {
     var loadedFor: String? = null
     var made: String? = null
     var run = 0
+    /** The sheet's tab: Template, Text, Look. */
+    var tab by mutableStateOf(0)
+    /** The template playing on the big preview while the sheet is open. */
+    var previewTemplate by mutableStateOf<AnimatedTemplate?>(null)
 }
 
 private val animatedStates = java.util.WeakHashMap<EditorViewModel, AnimatedState>()
-private fun animatedState(vm: EditorViewModel) = animatedStates.getOrPut(vm) { AnimatedState() }
+internal fun animatedState(vm: EditorViewModel) = animatedStates.getOrPut(vm) { AnimatedState() }
 
 private val TEXT_COLOURS = listOf(0xFFFFFFL, 0x111111L, 0xFFD43BL, 0xFF4D6DL, 0x2EC4F1L, 0x7CFC9AL)
 private val ACCENTS = listOf(0xFF3366L, 0x00CAE0L, 0xFFB800L, 0x7C4DFFL, 0x22C55EL, 0x111111L, 0xFFFFFFL)
@@ -155,60 +173,81 @@ fun AnimatedTitlePanel(vm: EditorViewModel, clipId: String?) {
         st.editing = null
     }
     val chosen = templates.firstOrNull { it.id == st.template } ?: templates.firstOrNull()
-    PanelFrame(if (st.editing != null) "Edit animated title" else "Animated titles", vm, tall = true) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp)) {
-            val running = st.running
+    st.previewTemplate = chosen
+    PanelFrame(if (st.editing != null) "Edit animated title" else "Animated title", vm, tall = true) {
+        val running = st.running
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = Space.l).padding(top = Space.s, bottom = Space.m),
+        ) {
+            // the live animation plays on the big preview while this sheet is open
+            SegmentedRow(listOf("Template", "Text", "Look"), st.tab, { st.tab = it })
+            when (st.tab) {
+                0 -> {
+                    SectionLabel("Template")
+                    TileRow(
+                        templates.map { t -> Tile(t.id, t.name, onStage = true) { TemplateThumb(t) } },
+                        st.template,
+                        { st.template = it },
+                    )
+                    chosen?.let { Text(it.description, style = Type.Support, modifier = Modifier.padding(top = Space.s)) }
+                }
+                1 -> {
+                    SectionLabel("Title")
+                    WordsField(st.title) { st.title = SafeInput.line(it, SafeInput.TITLE) }
+                    if (chosen?.subtitle == true) {
+                        SectionLabel("Second line")
+                        WordsField(st.subtitle) { st.subtitle = SafeInput.line(it, SafeInput.TITLE) }
+                    }
+                }
+                else -> {
+                    SectionLabel("Font")
+                    ChoiceChips(
+                        listOf(ChipOption("", "Default")) + fonts.map { ChipOption(it, it) },
+                        setOf(st.font ?: ""),
+                        multi = false,
+                        onToggle = { st.font = it.ifEmpty { null } },
+                    )
+                    SectionLabel("Text color")
+                    Swatches(TEXT_COLOURS, st.textColor) { st.textColor = it }
+                    SectionLabel("Accent color")
+                    Swatches(ACCENTS, st.accent) { st.accent = it }
+                    SectionLabel("Length")
+                    SegmentedRow(
+                        LENGTHS.map { "${it.toInt()} s" },
+                        LENGTHS.indexOf(st.seconds).coerceAtLeast(0),
+                        { st.seconds = LENGTHS[it] },
+                    )
+                }
+            }
+        }
+        ActionBar {
             if (running != null) {
-                io.github.artcraftandroid.capcraft.ui.common.WorkProgress("Making the title…", running, onCancel = { runCatching { animatedCancel() } })
-                Spacer(Modifier.height(10.dp))
+                io.github.artcraftandroid.capcraft.ui.common.WorkProgress("Making the title", running, Modifier.weight(1f), onCancel = { runCatching { animatedCancel() } })
+            } else {
+                PrimaryButton(
+                    if (st.editing != null) "Update title" else "Add title",
+                    { chosen?.let { make(vm, st, it) } },
+                    Modifier.weight(1f),
+                    enabled = chosen != null && st.title.isNotBlank(),
+                )
             }
-            // the live preview of the chosen template with the words as they are now
-            if (chosen != null) LivePreview(chosen, st)
-            Spacer(Modifier.height(10.dp))
-            Text("Style", style = Type.Small.copy(color = Palette.Text))
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                templates.forEach { t -> TemplateTile(t, t.id == st.template) { st.template = t.id } }
-            }
-            chosen?.let { Text(it.description, style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.padding(top = 6.dp)) }
-            Spacer(Modifier.height(12.dp))
-            WordsField("Title", st.title) { st.title = SafeInput.line(it, SafeInput.TITLE) }
-            if (chosen?.subtitle == true) {
-                Spacer(Modifier.height(8.dp))
-                WordsField("Second line", st.subtitle) { st.subtitle = SafeInput.line(it, SafeInput.TITLE) }
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("Font", style = Type.Small.copy(color = Palette.Text))
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TitleChip("Default", st.font == null) { st.font = null }
-                fonts.forEach { f -> TitleChip(f, st.font == f) { st.font = f } }
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("Text color", style = Type.Small.copy(color = Palette.Text))
-            Spacer(Modifier.height(6.dp))
-            Swatches(TEXT_COLOURS, st.textColor) { st.textColor = it }
-            Spacer(Modifier.height(10.dp))
-            Text("Accent colour", style = Type.Small.copy(color = Palette.Text))
-            Spacer(Modifier.height(6.dp))
-            Swatches(ACCENTS, st.accent) { st.accent = it }
-            Spacer(Modifier.height(12.dp))
-            Text("Length", style = Type.Small.copy(color = Palette.Text))
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(2f, 3f, 5f, 8f).forEach { s -> TitleChip("${s.toInt()} s", st.seconds == s) { st.seconds = s } }
-            }
-            Spacer(Modifier.height(14.dp))
-            Text(
-                if (st.editing != null) "Update title" else "Add title",
-                style = Type.Small.copy(color = if (running == null) Palette.OnAccent else Palette.TextSecondary),
-                modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (running == null) Palette.Accent else Palette.Field)
-                    .clickable(enabled = running == null && chosen != null) { make(vm, st, chosen!!) }
-                    .padding(horizontal = 18.dp, vertical = 9.dp),
-            )
-            Spacer(Modifier.height(16.dp))
         }
     }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { st.previewTemplate = null } }
+}
+
+private val LENGTHS = listOf(2f, 3f, 5f, 8f)
+
+/**
+ * The animated title playing on the big preview while its sheet is open: the chosen template with
+ * the words, face and colours as they are now, centred over the picture.
+ */
+@Composable
+fun AnimatedTitleSurface(vm: EditorViewModel, modifier: Modifier) {
+    val st = remember(vm) { animatedState(vm) }
+    val template = st.previewTemplate ?: return
+    Box(modifier, contentAlignment = Alignment.Center) { LivePreview(template, st) }
 }
 
 /** Writes the title on the engine's thread, then places it or points the edited clip at it. */
@@ -289,77 +328,57 @@ private fun LivePreview(template: AnimatedTemplate, st: AnimatedState) {
         // about twelve pictures a second, round and round, drawn off the main thread
         var at = 0f
         while (true) {
-            val rgba = withContext(Dispatchers.Default) { runCatching { animatedPreview(template.id, edits, at, 240u) }.getOrNull() }
-            rgba?.let { frame = picture(it, 240) }
+            val rgba = withContext(Dispatchers.Default) { runCatching { animatedPreview(template.id, edits, at, 480u) }.getOrNull() }
+            rgba?.let { frame = picture(it, 480) }
             at = (at + 1f / 36f).let { if (it > 1f) 0f else it }
             delay(80)
         }
     }
-    Box(
-        Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Stage),
-        contentAlignment = Alignment.Center,
-    ) {
-        frame?.let { Image(it, contentDescription = template.name, modifier = Modifier.size(170.dp)) }
+    Box(Modifier.fillMaxSize(0.8f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+        frame?.let { Image(it, contentDescription = template.name, modifier = Modifier.fillMaxSize()) }
     }
 }
 
-/** A template in the grid: its hold frame, drawn once and kept. */
+/** A template's hold frame, drawn once and kept, for its tile. */
 @Composable
-private fun TemplateTile(template: AnimatedTemplate, on: Boolean, onClick: () -> Unit) {
+private fun TemplateThumb(template: AnimatedTemplate) {
     val picture by produceState(thumbs[template.id], template.id) {
         value = thumbs[template.id] ?: withContext(Dispatchers.Default) {
             runCatching { animatedPreview(template.id, AnimatedEdits(null, null, null, null, null), 0.5f, 120u) }.getOrNull()?.let { picture(it, 120) }
         }?.also { thumbs[template.id] = it }
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(84.dp).clickable(onClick = onClick)) {
-        Box(
-            Modifier.size(76.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Stage)
-                .border(2.dp, if (on) Palette.Accent else Color.Transparent, RoundedCornerShape(10.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            picture?.let { Image(it, contentDescription = template.name, modifier = Modifier.size(72.dp)) }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(template.name, style = Type.Small.copy(color = if (on) Palette.AccentInk else Palette.Text), maxLines = 1)
-    }
+    picture?.let { Image(it, contentDescription = template.name, modifier = Modifier.fillMaxSize()) }
 }
 
 @Composable
-private fun WordsField(label: String, value: String, onChange: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(label, style = Type.Small.copy(color = Palette.TextSecondary))
-        Spacer(Modifier.height(4.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            textStyle = Type.Body.copy(color = Palette.Text),
-            cursorBrush = SolidColor(Palette.AccentInk),
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Palette.Field).padding(horizontal = 12.dp, vertical = 10.dp),
-        )
-    }
+private fun WordsField(value: String, onChange: (String) -> Unit) {
+    BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = Type.Body.copy(color = Palette.Text),
+        cursorBrush = SolidColor(Palette.AccentInk),
+        modifier = Modifier.fillMaxWidth().heightIn(min = Size.touch).clip(RoundedCornerShape(Radius.control))
+            .background(Palette.Field).padding(horizontal = Space.m, vertical = Space.m),
+    )
 }
 
 @Composable
 private fun Swatches(colours: List<Long>, chosen: Long?, onPick: (Long?) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        TitleChip("As designed", chosen == null) { onPick(null) }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ChoiceChips(listOf(ChipOption("designed", "As designed")), if (chosen == null) setOf("designed") else emptySet(), multi = false, onToggle = { onPick(null) }, scroll = false)
         colours.forEach { c ->
-            Box(
-                Modifier.size(30.dp).clip(CircleShape).background(Color(0xFF000000 or c))
-                    .border(if (chosen == c) 3.dp else 1.dp, if (chosen == c) Palette.AccentInk else Palette.Hairline, CircleShape)
-                    .clickable { onPick(c) },
-            )
+            Box(Modifier.size(Size.touch), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape).background(Color(0xFF000000 or c))
+                        .border(if (chosen == c) 3.dp else 1.dp, if (chosen == c) Palette.AccentInk else Palette.Hairline, CircleShape)
+                        .clickable { onPick(c) },
+                )
+            }
         }
     }
-}
-
-@Composable
-private fun TitleChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
-    )
 }

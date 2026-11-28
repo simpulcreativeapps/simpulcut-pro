@@ -39,6 +39,8 @@ import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
+import io.github.artcraftandroid.capcraft.ui.common.kit.Space
+import io.github.artcraftandroid.capcraft.ui.common.kit.ToggleRow
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -72,50 +74,41 @@ private fun LightModeSheet(onClose: () -> Unit) {
         }
     }
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Palette.Card) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Glyph(LucideIcons.Leaf, Palette.AccentInk, size = 20.dp)
-                Spacer(Modifier.width(8.dp))
-                Text("Lite mode is on", style = Type.BodyStrong.copy(fontSize = 16.sp), modifier = Modifier.weight(1f))
-                Switch(
-                    checked = LightMode.state.value,
-                    onCheckedChange = { on ->
-                        LightMode.set(context, on)
-                        if (!on) onClose()
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.OnAccent,
-                        checkedTrackColor = Palette.Accent,
-                    ),
-                )
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Space.l).padding(bottom = Space.xl).navigationBarsPadding(),
+        ) {
+            Row(Modifier.fillMaxWidth().height(io.github.artcraftandroid.capcraft.ui.common.kit.Size.headerHeight), verticalAlignment = Alignment.CenterVertically) {
+                Glyph(LucideIcons.Leaf, Palette.AccentInk, size = io.github.artcraftandroid.capcraft.ui.common.kit.Size.icon)
+                Spacer(Modifier.width(Space.s))
+                Text("Lite mode", style = Type.SheetTitle, modifier = Modifier.weight(1f))
             }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "AI models are dropped after each job, they use two threads, and caches and logging are kept small. " +
-                    "Things may take a little longer to start.",
-                style = Type.Small.copy(fontSize = 12.5.sp),
+            ToggleRow(
+                "Lite mode",
+                LightMode.state.value,
+                { on ->
+                    LightMode.set(context, on)
+                    if (!on) onClose()
+                },
+                support = "Drops AI models after each job, uses two threads, keeps caches and logs small. Things may start a little slower.",
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(Space.m))
             val e = estimate
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Palette.Warning))
-                Spacer(Modifier.width(8.dp))
-                Text("Saved by Lite mode", style = Type.BodyStrong.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(Space.s))
+                Text("Saving about", style = Type.Body, modifier = Modifier.weight(1f))
                 Text(
-                    if (e == null) "…" else String.format(Locale.US, "≈ %.0f MB", e.totalMb),
-                    style = Type.BodyStrong.copy(fontSize = 14.sp, color = Palette.Warning),
+                    if (e == null) "…" else String.format(Locale.US, "%.0f MB", e.totalMb),
+                    style = Type.Value.copy(color = Palette.Warning),
                 )
             }
-            Text(
-                "An estimate of the extra memory the app would hold with Lite mode off.",
-                style = Type.Small.copy(fontSize = 11.5.sp),
-            )
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("An estimate of the extra memory the app would hold with Lite mode off.", style = Type.Support)
+            Spacer(Modifier.height(Space.s))
+            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 e?.parts?.forEach { part ->
-                    Row {
-                        Text(part.label, style = Type.Small.copy(fontSize = 12.5.sp, color = Palette.Text), modifier = Modifier.weight(1f))
-                        Text(String.format(Locale.US, "≈ %.0f MB", part.mb), style = Type.Small.copy(fontSize = 12.5.sp))
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(part.label, style = Type.Support.copy(color = Palette.Text), modifier = Modifier.weight(1f), maxLines = 2)
+                        Text(String.format(Locale.US, "%.0f MB", part.mb), style = Type.Support)
                     }
                 }
             }

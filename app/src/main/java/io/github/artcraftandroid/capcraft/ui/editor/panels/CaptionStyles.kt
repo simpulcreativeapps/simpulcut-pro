@@ -171,10 +171,9 @@ internal fun StyledCaptionsSection(vm: EditorViewModel) {
         if (n > 0) vm.offerUndo("$name on $n caption${if (n == 1) "" else "s"}") else vm.message = "No captions to style"
     }
 
-    Column(Modifier.fillMaxWidth()) {
-        Text("Styled captions", style = Type.Small.copy(color = Palette.Text, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp))
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = io.github.artcraftandroid.capcraft.ui.common.kit.Space.l)) {
+        io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Styled captions")
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s)) {
             STYLED_CAPTIONS.forEach { s ->
                 StyledCard(s, s.name == chosen) {
                     chosen = s.name
@@ -183,18 +182,20 @@ internal fun StyledCaptionsSection(vm: EditorViewModel) {
             }
         }
         STYLED_CAPTIONS.firstOrNull { it.name == chosen }?.let {
-            Text(it.hint, style = Type.Small.copy(fontSize = 11.sp, color = Palette.TextSecondary), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            Text(it.hint, style = Type.Support, modifier = Modifier.padding(top = io.github.artcraftandroid.capcraft.ui.common.kit.Space.xs))
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("AI emphasis", emphasis) {
-                emphasis = !emphasis
+        io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(
+            listOf(
+                io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption("keywords", "Highlight keywords"),
+                io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption("emoji", "Add emoji"),
+            ),
+            setOfNotNull("keywords".takeIf { emphasis }, "emoji".takeIf { emoji }),
+            multi = true,
+            onToggle = { id ->
+                if (id == "keywords") emphasis = !emphasis else emoji = !emoji
                 apply(chosen)
-            }
-            Pill("Emoji", emoji) {
-                emoji = !emoji
-                apply(chosen)
-            }
-        }
+            },
+        )
     }
 }
 
@@ -212,7 +213,7 @@ private fun StyledCard(s: StyledCaption, selected: Boolean, onClick: () -> Unit)
     }
     Column(
         Modifier.width(96.dp).clip(RoundedCornerShape(12.dp))
-            .border(if (selected) 2.dp else 1.dp, if (selected) Palette.Selection else Palette.Hairline, RoundedCornerShape(12.dp))
+            .border(if (selected) 2.dp else 1.dp, if (selected) Palette.AccentInk else Palette.Hairline, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -227,20 +228,6 @@ private fun StyledCard(s: StyledCaption, selected: Boolean, onClick: () -> Unit)
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(s.name, style = Type.Small.copy(fontSize = 11.sp, color = if (selected) Palette.Text else Palette.TextSecondary), maxLines = 1)
-    }
-}
-
-@Composable
-private fun Pill(label: String, on: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(RoundedCornerShape(16.dp))
-            .background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (on) Palette.OnAccent else Palette.TextSecondary))
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text, fontSize = 12.sp))
+        Text(s.name, style = Type.Support.copy(color = if (selected) Palette.AccentInk else Palette.TextSecondary, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1)
     }
 }
