@@ -93,6 +93,7 @@ sealed interface Panel {
     data object AudioAi : Panel
     data object RemoveFillers : Panel
     data object SplitVocals : Panel
+    data object Dub : Panel
     data class DepthZoom(val photoEditor: Boolean = false) : Panel
     data object CustomCutout : Panel
     data object ShapeStyle : Panel

@@ -485,6 +485,7 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
         add(Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi })
         add(Tool("removefillers", "Remove fillers", LucideIcons.Scissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers })
         add(Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals })
+        add(Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub })
     }
 }
 
@@ -654,6 +655,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi },
             Tool("removefillers", "Remove fillers", LucideIcons.Scissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers },
             Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals },
+            Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub },
             Tool("isolate", "Isolate voice", LucideIcons.Speech) { vm.panel = Panel.IsolateVoice },
             Tool("voice", "Audio effects", LucideIcons.Headphones) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) },
             Tool("enhance", "Enhance voice", LucideIcons.MicVocal) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") },

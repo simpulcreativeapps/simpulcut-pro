@@ -170,14 +170,9 @@ fun RemoveFillersPanel(vm: EditorViewModel) {
             val found = st.found
             when {
                 clip == null -> Text("Select a clip with talk on the main track.", style = Type.Small.copy(color = Palette.Text))
-                running != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("${running.first}… ${(running.second * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                    Text("Cancel", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.clickable {
+                running != null -> io.github.artcraftandroid.capcraft.ui.common.WorkProgress("${running.first}…", running.second, onCancel = {
                         runCatching { cancelSpeech() }; st.ticket++; st.running = null
-                    }.padding(8.dp))
-                }
+                    })
                 found != null && found.isNotEmpty() && st.clipId == clip.id -> {
                     val saved = found.filterIndexed { i, _ -> i in st.ticked }.sumOf { it.endUs - it.startUs } / 1_000_000.0
                     val fillers = found.count { it.reason != "pause" }
@@ -308,14 +303,9 @@ fun SplitVocalsPanel(vm: EditorViewModel) {
             val running = st.running
             when {
                 clip == null -> Text("Select a clip with sound.", style = Type.Small.copy(color = Palette.Text))
-                running != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("${running.first}… ${(running.second * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                    Text("Cancel", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.clickable {
+                running != null -> io.github.artcraftandroid.capcraft.ui.common.WorkProgress("${running.first}…", running.second, onCancel = {
                         runCatching { cancelSplitVocals() }; st.ticket++; st.running = null
-                    }.padding(8.dp))
-                }
+                    })
                 else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionPill("Split vocals") { runSplit(vm, st, clip.id) }
                     PillChip("HQ (UVR)", false) { vm.panel = io.github.artcraftandroid.capcraft.ui.editor.Panel.IsolateVoice }

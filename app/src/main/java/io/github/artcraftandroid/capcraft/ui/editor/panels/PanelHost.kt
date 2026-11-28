@@ -139,6 +139,7 @@ fun PanelHost(vm: EditorViewModel) {
                 Panel.AudioAi -> AudioAiPanel(vm)
                 Panel.RemoveFillers -> RemoveFillersPanel(vm)
                 Panel.SplitVocals -> SplitVocalsPanel(vm)
+                Panel.Dub -> DubPanel(vm)
                 is Panel.DepthZoom -> DepthZoomPanel(vm, p.photoEditor)
                 Panel.Graphs -> GraphsPanel(vm)
                 Panel.Layer -> LayerPanel(vm)

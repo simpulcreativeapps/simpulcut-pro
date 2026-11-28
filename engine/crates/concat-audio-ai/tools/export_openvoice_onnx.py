@@ -14,7 +14,8 @@ here; the only check runs the exported graphs on random spectrograms.
 
 Setup (Python 3.10, CPU is enough):
   python -m venv ov && ov/Scripts/activate        (Windows)   or  . ov/bin/activate
-  pip install torch==2.4.1 onnx==1.17.0 onnxruntime==1.20.1 numpy librosa huggingface_hub
+  pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+  pip install onnx==1.17.0 onnxruntime==1.20.1 "numpy<2" librosa huggingface_hub
   pip install "git+https://github.com/myshell-ai/OpenVoice@74a1d147b17a8c3092dd5430504bd83ef6c7eb23" --no-deps
   python tools/export_openvoice_onnx.py --out ./openvoice-onnx
 
@@ -73,15 +74,27 @@ def main():
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    from openvoice.api import ToneColorConverter  # noqa: E402 (installed above)
+    # Only the model classes: openvoice.api pulls in the TTS text frontend
+    # (inflect, eng_to_ipa, jieba...) and, for ToneColorConverter, the
+    # wavmark watermark model, none of which the converter needs.
+    from openvoice import utils as ov_utils  # noqa: E402 (installed above)
+    from openvoice.models import SynthesizerTrn  # noqa: E402
 
     config = hf_hub_download(REPO, "converter/config.json", revision=REVISION)
     checkpoint = hf_hub_download(REPO, "converter/checkpoint.pth", revision=REVISION)
     assert sha256(checkpoint) == CHECKPOINT_SHA256, "checkpoint digest changed"
 
-    converter = ToneColorConverter(config, device="cpu")
-    converter.load_ckpt(checkpoint)
-    model = converter.model.eval()
+    hps = ov_utils.get_hparams_from_file(config)
+    model = SynthesizerTrn(
+        len(getattr(hps, "symbols", [])),
+        hps.data.filter_length // 2 + 1,
+        n_speakers=hps.data.n_speakers,
+        **hps.model,
+    )
+    state = torch.load(checkpoint, map_location="cpu", weights_only=True)  # sha checked above; tensors only, no pickled code
+    missing, unexpected = model.load_state_dict(state["model"], strict=False)
+    print("missing keys:", missing, "unexpected keys:", unexpected)
+    model = model.eval()
     # the watermark model is never loaded or exported: the owner chose no watermark
     torch.manual_seed(0)
 

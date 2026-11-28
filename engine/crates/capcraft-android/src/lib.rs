@@ -44,6 +44,7 @@ pub mod body;
 pub mod cutout;
 pub mod deflicker;
 pub mod depthzoom;
+pub mod dub;
 pub mod edge;
 pub mod enhance;
 pub mod erase;

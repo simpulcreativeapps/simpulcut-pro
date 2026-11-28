@@ -126,7 +126,7 @@ pub(crate) fn model(progress: &mut dyn FnMut(f32)) -> Result<PathBuf, String> {
 }
 
 /// `samples` (mono, -1 to 1) as a sixteen-bit WAV file at `rate`.
-fn write_wav(path: &Path, samples: &[f32], rate: u32) -> Result<(), String> {
+pub(crate) fn write_wav(path: &Path, samples: &[f32], rate: u32) -> Result<(), String> {
     let data = samples.len() as u32 * 2;
     let mut out = Vec::with_capacity(44 + data as usize);
     out.extend_from_slice(b"RIFF");

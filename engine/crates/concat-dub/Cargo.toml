@@ -1,0 +1,32 @@
+[package]
+name = "concat-dub"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Dubbing on the phone: a clip's speech translated (opus-mt id<->en), read again in the other language and fitted back where it was said."
+publish = false
+
+[features]
+# The translation model runner. Off, the crate is the pure logic the PC tests run:
+# tokenizer framing, the decoding loop on a fake model, lines, timing, the mix plan.
+default = ["onnx"]
+onnx = ["dep:ort", "dep:concat-vision"]
+
+[dependencies]
+# `ready()` before the first session, the same gate the vision models use.
+concat-vision = { workspace = true, features = ["infer"], optional = true }
+ort = { workspace = true, optional = true }
+# Marian's SentencePiece unigram, read from the model's own tokenizer.json; pure Rust.
+tokenizers = { version = "0.23", default-features = false, features = ["unstable_wasm"] }
+serde_json = "1"
+
+# The ONNX Runtime API: the same split concat-vision makes, and says why.
+[target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
+ort = { workspace = true, features = ["api-27"], optional = true }
+
+[target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
+ort = { workspace = true, features = ["api-23", "load-dynamic"], optional = true }
+
+[lints]
+workspace = true

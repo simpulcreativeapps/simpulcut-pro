@@ -32,6 +32,7 @@ concat-vittrack.workspace = true
 concat-autoblur.workspace = true
 concat-depthzoom.workspace = true
 concat-audio-ai.workspace = true
+concat-dub.workspace = true
 concat-media.workspace = true
 concat-export.workspace = true
 concat-effects.workspace = true

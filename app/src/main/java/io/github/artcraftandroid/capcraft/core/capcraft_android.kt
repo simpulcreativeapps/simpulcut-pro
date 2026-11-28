@@ -953,6 +953,14 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_depthzoom_pack_status(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_dub_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_dub_pack_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_dub_pack_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_dub_pack_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_enhance(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_erase(
@@ -1164,6 +1172,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_remove_background(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_remove_flicker(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_dub_clip(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_set_cutout_edge(
     ): Int
@@ -1453,6 +1463,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_remove_flicker(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_dub_clip(`ptr`: Long,`clipId`: RustBuffer.ByValue,`fromLang`: RustBuffer.ByValue,`toLang`: RustBuffer.ByValue,`modelId`: RustBuffer.ByValue,`mute`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_set_cutout_edge(`ptr`: Long,`clipId`: RustBuffer.ByValue,`preset`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_set_cutout_shadow(`ptr`: Long,`clipId`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1740,6 +1752,14 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_func_depthzoom_pack_download(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_depthzoom_pack_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_dub_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_dub_pack_delete(`fromLang`: RustBuffer.ByValue,`toLang`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_dub_pack_download(`fromLang`: RustBuffer.ByValue,`toLang`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_dub_pack_status(`fromLang`: RustBuffer.ByValue,`toLang`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_enhance(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
@@ -2149,6 +2169,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_depthzoom_pack_status() and 0xFFFF) != 11405) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_dub_cancel() and 0xFFFF) != 60467) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_dub_pack_delete() and 0xFFFF) != 49719) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_dub_pack_download() and 0xFFFF) != 2735) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_dub_pack_status() and 0xFFFF) != 16275) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_enhance() and 0xFFFF) != 23979) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2465,6 +2497,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_remove_flicker() and 0xFFFF) != 13474) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_dub_clip() and 0xFFFF) != 41603) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_set_cutout_edge() and 0xFFFF) != 17788) {
@@ -4215,6 +4250,16 @@ public interface MobileSessionInterface {
     fun `removeFlicker`(`clipId`: kotlin.String, `on`: kotlin.Boolean, `listener`: SpeechListener)
     
     /**
+     * Dubs clip `clip_id` from `from_lang` into `to_lang` ("id" / "en"),
+     * heard with Whisper `model_id`, on a thread of its own. Progress
+     * stages: "transcribe", "translate", "place". The dub goes on a new
+     * audio row and the original voice is turned down to `duck_db` (muted
+     * under each line when `mute`), as one undo step. Needs the language
+     * pair's pack and Supertonic 3 downloaded. Cancel is [`dub_cancel`].
+     */
+    fun `dubClip`(`clipId`: kotlin.String, `fromLang`: kotlin.String, `toLang`: kotlin.String, `modelId`: kotlin.String, `mute`: kotlin.Boolean, `listener`: SpeechListener)
+    
+    /**
      * Gives clip `clip_id`'s cutout the edge preset `preset` ("hard",
      * "soft" or "aggressive"; anything else, such as "none", the plain
      * edge it had before presets). One undo step.
@@ -5253,6 +5298,33 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
         
         FfiConverterString.lower(`clipId`),
         FfiConverterBoolean.lower(`on`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Dubs clip `clip_id` from `from_lang` into `to_lang` ("id" / "en"),
+     * heard with Whisper `model_id`, on a thread of its own. Progress
+     * stages: "transcribe", "translate", "place". The dub goes on a new
+     * audio row and the original voice is turned down to `duck_db` (muted
+     * under each line when `mute`), as one undo step. Needs the language
+     * pair's pack and Supertonic 3 downloaded. Cancel is [`dub_cancel`].
+     */
+    @Throws(MobileException::class)override fun `dubClip`(`clipId`: kotlin.String, `fromLang`: kotlin.String, `toLang`: kotlin.String, `modelId`: kotlin.String, `mute`: kotlin.Boolean, `listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_dub_clip(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterString.lower(`fromLang`),
+        FfiConverterString.lower(`toLang`),
+        FfiConverterString.lower(`modelId`),
+        FfiConverterBoolean.lower(`mute`),
         FfiConverterTypeSpeechListener.lower(`listener`),_status)
 }
     }
@@ -9598,6 +9670,53 @@ public object FfiConverterTypeDepthPackStatus: FfiConverterRustBuffer<DepthPackS
 
 
 /**
+ * A translation pack's state.
+ */
+data class DubPackStatus (
+    /**
+     * Downloaded.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * The download, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDubPackStatus: FfiConverterRustBuffer<DubPackStatus> {
+    override fun read(buf: ByteBuffer): DubPackStatus {
+        return DubPackStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DubPackStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`)
+    )
+
+    override fun write(value: DubPackStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+    }
+}
+
+
+
+/**
  * One brush stroke painted over what to erase.
  */
 data class EraseStroke (
@@ -13094,6 +13213,65 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
     UniffiLib.uniffi_capcraft_android_fn_func_depthzoom_pack_status(
     
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Stops a pack download or a dub in progress.
+         */ fun `dubCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_dub_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes a translation pack.
+         */
+    @Throws(MobileException::class) fun `dubPackDelete`(`fromLang`: kotlin.String, `toLang`: kotlin.String)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_dub_pack_delete(
+    
+        
+        FfiConverterString.lower(`fromLang`),
+        FfiConverterString.lower(`toLang`),_status)
+}
+    
+    
+
+        /**
+         * Downloads the `from_lang` → `to_lang` translation pack (about 108 MB).
+         */
+    @Throws(MobileException::class) fun `dubPackDownload`(`fromLang`: kotlin.String, `toLang`: kotlin.String, `listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_dub_pack_download(
+    
+        
+        FfiConverterString.lower(`fromLang`),
+        FfiConverterString.lower(`toLang`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The `from_lang` → `to_lang` translation pack's state ("id" / "en").
+         */
+    @Throws(MobileException::class) fun `dubPackStatus`(`fromLang`: kotlin.String, `toLang`: kotlin.String): DubPackStatus {
+            return FfiConverterTypeDubPackStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_dub_pack_status(
+    
+        
+        FfiConverterString.lower(`fromLang`),
+        FfiConverterString.lower(`toLang`),_status)
 }
     )
     }

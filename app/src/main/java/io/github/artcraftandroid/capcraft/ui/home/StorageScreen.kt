@@ -248,12 +248,19 @@ fun scanModules(context: Context): List<DownloadedModule> {
         "eraser-lama" to ("Magic Eraser HQ" to "AI vision"),
         "autoblur-plates" to ("Auto blur · plate finder" to "AI vision"),
         "depthzoom-depth" to ("3D Zoom · depth model" to "AI vision"),
-        "audio-ai" to ("Studio sound · denoiser" to "Audio"),
+        "audio-ai/sherpa-onnx-spleeter-2stems-int8" to ("Split vocals" to "Audio"),
+        "dub-opus-mt-id-en" to ("Dubbing · Indonesian → English" to "Audio"),
+        "dub-opus-mt-en-id" to ("Dubbing · English → Indonesian" to "Audio"),
     ).forEach { (folder, info) ->
         File(engine, folder).takeIf { it.isDirectory }?.let {
             out += DownloadedModule(folder, info.first, info.second, sizeOf(it), listOf(it))
         }
     }
+    // the Studio sound model shares audio-ai/ with the Split vocals pack: its files alone
+    File(engine, "audio-ai").listFiles().orEmpty().filter { it.name != "sherpa-onnx-spleeter-2stems-int8" }
+        .takeIf { it.isNotEmpty() }?.let { files ->
+            out += DownloadedModule("audio-ai", "Studio sound · denoiser", "Audio", files.sumOf { sizeOf(it) }, files)
+        }
     File(engine, "sounds").takeIf { it.isDirectory }?.let {
         out += DownloadedModule("sounds", "Sound library", "Audio", sizeOf(it), listOf(it))
     }

@@ -98,6 +98,7 @@ object ToolSearchIndex {
         put(listOf("pastestyle"), listOf("tempel gaya", "paste style", "terapkan ke semua", "apply to all", "samakan gaya"))
         put(listOf("search"), listOf("cari", "cari alat"))
         put(listOf("removefillers"), listOf("hapus eh", "hapus em", "filler", "buang jeda", "hapus jeda", "eh em", "potong eh", "remove fillers", "um uh"))
+        put(listOf("dub"), listOf("dubbing", "dub", "sulih suara", "terjemahkan suara", "alih bahasa", "translate voice", "terjemahan"))
         put(listOf("splitvocals"), listOf("pisah vokal", "pisahkan vokal", "pisah suara musik", "karaoke", "vocal remover", "hapus vokal", "split vocals", "stem"))
         put(listOf("autoblur"), listOf("blur wajah", "sensor wajah", "sensor plat", "blur plat", "samarkan wajah", "auto blur", "privasi", "mosaic wajah", "face blur"))
         put(listOf("depthzoom"), listOf("zoom 3d", "3d zoom", "efek 3d", "parallax", "foto bergerak", "dolly zoom", "kedalaman"))
