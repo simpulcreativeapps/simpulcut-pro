@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -833,7 +834,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
                         ToolGrid(kept)
                         Spacer(Modifier.height(10.dp))
                     }
-                    SearchHeading("Recommended")
+                    SearchHeading("Suggested")
                     listOf<Pair<String, () -> Unit>>(
                         "Flip video horizontally" to { target()?.let { vm.mirror(it) } ?: run { vm.message = "Add a clip first" } },
                         "Add auto captions" to { vm.panel = Panel.Captions },
@@ -841,11 +842,13 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
                             target()?.let { vm.toggleCleaner(it, "concat.denoise", "Noise reduction") } ?: run { vm.message = "Add a clip first" }
                         },
                     ).forEach { (line, act) ->
-                        Text(
-                            line,
-                            style = Type.Body.copy(color = Palette.DockText, fontSize = 14.sp),
-                            modifier = Modifier.fillMaxWidth().clickable { onClose(); act() }.padding(vertical = 9.dp),
-                        )
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onClose(); act() },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(line, style = Type.Body.copy(color = Palette.Text), modifier = Modifier.weight(1f), maxLines = 1)
+                            Glyph(LucideIcons.ChevronRight, Palette.TextSecondary, size = 16.dp)
+                        }
                     }
                     Spacer(Modifier.height(18.dp))
                     SearchHeading("Trending")
@@ -885,7 +888,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
                     Spacer(Modifier.height(24.dp))
                 } else {
                     if (tools.isEmpty() && found.isEmpty()) {
-                        Text("Nothing by that name", style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
+                        io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.Search, "Nothing found", "Try another word, in any language.")
                     }
                     if (tools.isNotEmpty()) {
                         SearchHeading("Tools")
@@ -911,7 +914,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
 /** A section's title in the search sheet. */
 @Composable
 private fun SearchHeading(title: String) {
-    Text(title, style = Type.BodyStrong.copy(color = Palette.Text, fontSize = 17.sp), modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+    Text(title, style = Type.SheetTitle, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
 }
 
 /** A trending shelf's name, and More at the right to open its whole panel. */

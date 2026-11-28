@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -288,8 +289,9 @@ private fun scanProjects(): List<StoredProject> {
     return (live + trash).sortedByDescending { it.bytes }
 }
 
+// whole sp only (riset/redesign-ux.md 3.1): a fractional size rounds to the nearest
 private fun st(size: Float, weight: FontWeight = FontWeight.Normal, color: Color) =
-    TextStyle(color = color, fontSize = size.sp, fontWeight = weight)
+    TextStyle(color = color, fontSize = kotlin.math.round(size).sp, fontWeight = weight)
 
 /** The stacked bar: other apps (grey), SimpulCut (status colour), free (track). */
 @Composable
@@ -546,11 +548,12 @@ fun StorageScreen(
                         modifier = Modifier.weight(1f),
                     )
                     Box(
-                        Modifier.clip(RoundedCornerShape(50)).border(1.dp, Palette.Accent, RoundedCornerShape(50))
+                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
                             .clickable(enabled = (cached ?: 0L) > 0L) { pending = PendingDelete.Cache }
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text("Clear cache", style = st(12.5f, FontWeight.Bold, Palette.Accent))
+                        Text("Clear cache", style = st(13f, FontWeight.SemiBold, Palette.AccentInk))
                     }
                 }
             }
@@ -606,9 +609,9 @@ fun StorageScreen(
                         onMessage(message)
                         refresh++
                     }
-                }) { Text(confirm, color = if (p is PendingDelete.Cache) Palette.Accent else Red) }
+                }) { Text(confirm, color = if (p is PendingDelete.Cache) Palette.AccentInk else Red) }
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel", color = Palette.AccentInk) } },
         )
     }
 }

@@ -189,11 +189,7 @@ fun applyExportPreset(vm: EditorViewModel, preset: ExportPreset) {
 fun ExportPresetRow(vm: EditorViewModel) {
     val t = vm.timeline ?: return
     Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
-        Text(
-            "Made for",
-            style = Type.Body.copy(fontSize = 15.5.sp, color = Palette.DockText),
-            modifier = Modifier.padding(start = 16.dp, bottom = 6.dp),
-        )
+        io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Made for", Modifier.padding(horizontal = 16.dp))
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -224,60 +220,36 @@ fun ExportPresetRow(vm: EditorViewModel) {
         val preset = vm.exportPreset ?: return@Column
         val w = t.width.toInt()
         val h = t.height.toInt()
-        if (!ExportPresetMath.shapeFits(preset, w, h)) {
-            Row(
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                    .background(Palette.Card).padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Glyph(LucideIcons.Ratio, Palette.AccentInk, size = 16.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+            if (!ExportPresetMath.shapeFits(preset, w, h)) {
+                io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(
+                    io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Warning,
                     "${preset.label} shows ${preset.aspectW}:${preset.aspectH} best; this video is another shape.",
-                    style = Type.Small.copy(fontSize = 12.sp, color = Palette.DockText),
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "Make it ${preset.aspectW}:${preset.aspectH}",
-                    style = Type.BodyStrong.copy(fontSize = 12.5.sp, color = Palette.OnAccent),
-                    modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(Palette.Accent)
-                        .clickable {
-                            val (fw, fh) = io.github.artcraftandroid.capcraft.ui.editor.panels.frameFor(preset.aspectW, preset.aspectH)
-                            vm.edit {
-                                val view = setCanvas(fw.toUInt(), fh.toUInt())
-                                collage()?.let { layCollage(view, it.ids, it.layout) } ?: view
-                            }
-                            vm.message = "Now ${preset.aspectW}:${preset.aspectH}. Auto reframe can keep faces in the frame"
+                    action = "Make it ${preset.aspectW}:${preset.aspectH}" to {
+                        val (fw, fh) = io.github.artcraftandroid.capcraft.ui.editor.panels.frameFor(preset.aspectW, preset.aspectH)
+                        vm.edit {
+                            val view = setCanvas(fw.toUInt(), fh.toUInt())
+                            collage()?.let { layCollage(view, it.ids, it.layout) } ?: view
                         }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        vm.message = "Now ${preset.aspectW}:${preset.aspectH}. Auto reframe can keep faces in the frame"
+                    },
                 )
             }
-        }
-        preset.maxPartSeconds?.let { max ->
-            val parts = ExportPresetMath.partCount(t.durationUs, max)
-            if (parts > 1) {
-                Text(
-                    "Longer than $max s: it will be saved as $parts parts, each up to $max s, in order.",
-                    style = Type.Small.copy(fontSize = 12.sp, color = Palette.AccentInk),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                )
+            preset.maxPartSeconds?.let { max ->
+                val parts = ExportPresetMath.partCount(t.durationUs, max)
+                if (parts > 1) {
+                    io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(
+                        io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info,
+                        "Longer than $max s: saved as $parts parts in order.",
+                    )
+                }
             }
-        }
-        if (preset.safeZone != null) {
-            val showing = vm.safeZone == preset
-            Row(
-                Modifier.padding(start = 16.dp, top = 8.dp).clip(RoundedCornerShape(7.dp))
-                    .background(if (showing) Palette.Accent.copy(alpha = 0.18f) else Palette.Card)
-                    .clickable { vm.safeZone = if (showing) null else preset }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Glyph(LucideIcons.SquareDashed, if (showing) Palette.AccentInk else Palette.DockText, size = 15.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (showing) "Safe zone shown on the preview" else "Show ${preset.label}'s safe zone on the preview",
-                    style = Type.Tiny.copy(fontSize = 11.5.sp, color = if (showing) Palette.AccentInk else Palette.DockText),
+            if (preset.safeZone != null) {
+                io.github.artcraftandroid.capcraft.ui.common.kit.ToggleRow(
+                    "Show safe zone on the preview",
+                    vm.safeZone == preset,
+                    { on -> vm.safeZone = if (on) preset else null },
+                    support = "Where ${preset.label}'s buttons and captions cover the video. Never exported.",
                 )
             }
         }
@@ -293,7 +265,7 @@ fun SafeZoneOverlay(preset: ExportPreset, modifier: Modifier = Modifier) {
     val zone = preset.safeZone ?: return
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
-            val shade = Color(0x66FF3B30)
+            val shade = io.github.artcraftandroid.capcraft.ui.Palette.Danger.copy(alpha = 0.25f)
             val w = size.width
             val h = size.height
             val top = h * zone.top
@@ -305,7 +277,7 @@ fun SafeZoneOverlay(preset: ExportPreset, modifier: Modifier = Modifier) {
             drawRect(shade, Offset(0f, top), Size(left, h - top - bottom))
             drawRect(shade, Offset(w - right, top), Size(right, h - top - bottom))
             drawRect(
-                Color.White,
+                io.github.artcraftandroid.capcraft.ui.Palette.OnStage,
                 Offset(left, top),
                 Size(w - left - right, h - top - bottom),
                 style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
@@ -313,9 +285,9 @@ fun SafeZoneOverlay(preset: ExportPreset, modifier: Modifier = Modifier) {
         }
         Text(
             "${preset.label} safe zone",
-            style = Type.Tiny.copy(fontSize = 10.sp, color = Color.White),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp)
-                .clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 6.dp, vertical = 2.dp),
+            style = Type.Small.copy(color = io.github.artcraftandroid.capcraft.ui.Palette.OnStage),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+                .clip(RoundedCornerShape(16.dp)).background(io.github.artcraftandroid.capcraft.ui.Palette.Scrim).padding(horizontal = 12.dp, vertical = 4.dp),
         )
     }
 }

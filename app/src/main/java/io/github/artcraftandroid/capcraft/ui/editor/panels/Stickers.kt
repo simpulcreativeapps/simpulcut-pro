@@ -15,6 +15,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -307,39 +308,38 @@ fun StickersPanel(vm: EditorViewModel) {
                 },
                 contentAlignment = Alignment.Center,
             ) { Glyph(LucideIcons.ImagePlus, Palette.DockText, size = 22.dp, description = "A photo of your own") }
+            val favOn = query.isBlank() && shelf == -1
             Box(
-                Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (query.isBlank() && shelf == -1) Palette.Field else Color.Transparent)
+                Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(if (favOn) Palette.Accent else Color.Transparent)
                     .clickable { shelf = -1; query = "" },
                 contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.Bookmark, Palette.DockText, size = 21.dp, description = "Favorites") }
+            ) { Glyph(LucideIcons.Bookmark, if (favOn) Palette.OnAccent else Palette.DockText, size = 21.dp, description = "Favorites") }
             SHELVES.forEachIndexed { i, s ->
                 val on = query.isBlank() && i == shelf
                 Box(
-                    Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Palette.Field else Color.Transparent)
+                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Palette.Accent else Color.Transparent)
                         .clickable { shelf = i; query = "" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (s.emoji != null) Text(s.emoji, fontSize = 22.sp) else Glyph(LucideIcons.Shapes, Palette.DockText, size = 22.dp, description = s.name)
+                    val ink = if (on) Palette.OnAccent else Palette.DockText
+                    when {
+                        s.emoji != null -> Text(s.emoji, fontSize = 22.sp)
+                        s.stickers === ANIMATED -> Glyph(LucideIcons.SquarePlay, ink, size = 22.dp, description = s.name)
+                        else -> Glyph(LucideIcons.Shapes, ink, size = 22.dp, description = s.name)
+                    }
                 }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Timeline))
         if (query.isBlank() && shelf >= 0 && SHELVES[shelf].stickers === ANIMATED) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Moves with", style = Type.Small.copy(color = Palette.TextSecondary))
-                MOTIONS.forEach { m ->
-                    val on = m == motion
-                    Text(
-                        m,
-                        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-                            .clickable { motion = m }.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                }
+            Column(Modifier.fillMaxWidth().padding(horizontal = io.github.artcraftandroid.capcraft.ui.common.kit.Space.l)) {
+                io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Motion")
+                io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(
+                    MOTIONS.map { io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption(it, it) },
+                    setOf(motion),
+                    multi = false,
+                    onToggle = { motion = it },
+                )
             }
         }
         val shown = if (query.isBlank() && shelf == -1) {
@@ -348,12 +348,18 @@ fun StickersPanel(vm: EditorViewModel) {
             io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("stickers", query, SHELVES.flatMap { it.stickers }) { s -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(s.key, s.words.substringBefore(' '), listOf(s.words)) }
         }
         if (shown.isEmpty()) {
-            Text(if (shelf == -1 && query.isBlank()) "Press and hold one to keep it here" else "No stickers found", style = Type.Small, modifier = Modifier.padding(24.dp))
+            if (shelf == -1 && query.isBlank()) {
+                io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.Bookmark, "No favorites yet", "Press and hold a sticker to keep it here.")
+            } else {
+                io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.Search, "No stickers found", "Try another word.")
+            }
         }
         ChoiceGrid(shown.size, Modifier.weight(1f)) { i ->
             val s = shown[i]
             Box(
-                Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Palette.Raised)
+                Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+                    // drawn shapes, figures and badges are white or bright: on the stage, so they read in every theme
+                    .background(if (s.shape != null || s.figure != null || s.badge != null) Palette.Stage else Palette.Raised)
                     .combinedClickable(
                         onClick = { add(s) },
                         onLongClick = { vm.message = if (Favorites.toggle(context, "sticker", s.key)) "Added to favorites" else "Removed from favorites" },
@@ -381,8 +387,8 @@ fun StickersPanel(vm: EditorViewModel) {
                     picture?.let { Image(it.asImageBitmap(), contentDescription = s.words, modifier = Modifier.fillMaxSize().padding(10.dp)) }
                 }
                 if (s.key in kept) {
-                    Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-                        Glyph(LucideIcons.Bookmark, Color.White, size = 11.dp)
+                    Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(CircleShape).background(Palette.Scrim), contentAlignment = Alignment.Center) {
+                        Glyph(LucideIcons.Bookmark, Palette.OnStage, size = 11.dp)
                     }
                 }
             }

@@ -125,32 +125,33 @@ internal fun AiMark(color: androidx.compose.ui.graphics.Color, modifier: Modifie
 /** A group of tools in the bar at the foot; its tools scroll in the row above it. */
 private class PhotoCategory(val id: String, val label: String, val icon: ImageVector, val tools: List<PhotoTool>)
 
+// Grouped by task (riset/redesign-ux.md 4.24), each tool once; the thin "AI" marks the ones a
+// model does, so there is no separate AI group.
 private val PHOTO_CATEGORIES = listOf(
     PhotoCategory(
-        "filters", "Filters", LucideIcons.Blend,
+        "adjust", "Adjust", LucideIcons.SlidersHorizontal,
         listOf(
+            PhotoTool("crop", "Crop", LucideIcons.Crop),
+            PhotoTool("tune", "Adjust", LucideIcons.SlidersHorizontal),
             PhotoTool("filter", "Filters", LucideIcons.Blend),
+            PhotoTool("autofix", "Auto fix", LucideIcons.Contrast),
             PhotoTool("enhance", "Enhance", LucideIcons.SunMedium),
+            PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
         ),
     ),
     PhotoCategory(
         "retouch", "Retouch", LucideIcons.Smile,
         listOf(
             PhotoTool("retouch", "Retouch", LucideIcons.Smile),
-            PhotoTool("autofix", "Auto fix", LucideIcons.Contrast),
+            PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
+            PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
         ),
     ),
     PhotoCategory(
-        "edit", "Edit", LucideIcons.SlidersHorizontal,
+        "background", "Background", LucideIcons.Palette,
         listOf(
-            PhotoTool("crop", "Crop", LucideIcons.Crop),
-            PhotoTool("tune", "Adjust", LucideIcons.SlidersHorizontal),
-            PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
             PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
             PhotoTool("changebg", "Change background", LucideIcons.Replace),
-            PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
-            PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
-            PhotoTool("depthzoom", "3D Zoom", LucideIcons.ZoomIn),
             PhotoTool("background", "Background", LucideIcons.Palette),
         ),
     ),
@@ -163,17 +164,9 @@ private val PHOTO_CATEGORIES = listOf(
         ),
     ),
     PhotoCategory(
-        "ai", "AI", LucideIcons.Lightbulb,
+        "motion", "Motion", LucideIcons.ZoomIn,
         listOf(
-            PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
-            PhotoTool("changebg", "Change background", LucideIcons.Replace),
-            PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
-            PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
             PhotoTool("depthzoom", "3D Zoom", LucideIcons.ZoomIn),
-            PhotoTool("autofix", "Auto fix", LucideIcons.Contrast),
-            PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
-            PhotoTool("enhance", "Enhance", LucideIcons.SunMedium),
-            PhotoTool("retouch", "Retouch", LucideIcons.Smile),
         ),
     ),
 )
@@ -209,7 +202,7 @@ fun PhotoEditorScreen(
     var checkedLayout by remember { mutableStateOf(incoming.isNotEmpty()) }
     var exportSheet by remember { mutableStateOf(false) }
     var comparing by remember { mutableStateOf(false) }
-    var category by remember { mutableStateOf("edit") }
+    var category by remember { mutableStateOf("adjust") }
     var searching by remember { mutableStateOf(false) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
@@ -515,7 +508,7 @@ private fun PhotoTopBar(hasMedia: Boolean, onClose: () -> Unit, onSearch: () -> 
         Box(
             Modifier.size(38.dp).clip(RoundedCornerShape(19.dp)).background(Palette.Card).clickable(enabled = hasMedia, onClick = onSearch),
             contentAlignment = Alignment.Center,
-        ) { Glyph(LucideIcons.Search, if (hasMedia) Palette.Text else Palette.Disabled, size = 19.dp, description = "Find a tool") }
+        ) { Glyph(LucideIcons.Search, if (hasMedia) Palette.Text else Palette.Disabled, size = 19.dp, description = "Search tools") }
         Spacer(Modifier.width(10.dp))
         Text(
             "Save",
@@ -605,7 +598,7 @@ private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -
     // the tools a person keeps make a group of their own, first
     val categories = (if (favouriteTools.isNotEmpty()) listOf(PhotoCategory("favourites", "Favorites", LucideIcons.Bookmark, favouriteTools)) else emptyList()) +
         PHOTO_CATEGORIES
-    val current = categories.firstOrNull { it.id == category } ?: PHOTO_CATEGORIES[2]
+    val current = categories.firstOrNull { it.id == category } ?: PHOTO_CATEGORIES[0]
     var hint by remember { mutableStateOf<String?>(null) }
     fun keep(t: PhotoTool) {
         val on = ToolFavourites.toggle(context, ToolFavourites.PHOTO, t.id)
@@ -1106,7 +1099,7 @@ private fun PhotoToolSearch(tools: List<ToolSearchIndex.Entry>, onClose: () -> U
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    io.github.artcraftandroid.capcraft.ui.editor.panels.SearchField(query, { query = it }, "Find a tool (e.g. crop, hapus latar)", autoFocus = true)
+                    io.github.artcraftandroid.capcraft.ui.editor.panels.SearchField(query, { query = it }, "Search tools", autoFocus = true)
                 }
                 Text(
                     "Done",
@@ -1116,13 +1109,13 @@ private fun PhotoToolSearch(tools: List<ToolSearchIndex.Entry>, onClose: () -> U
             }
             Spacer(Modifier.height(8.dp))
             if (found.isEmpty()) {
-                Text("Nothing by that name", style = Type.Small, modifier = Modifier.padding(vertical = 16.dp))
+                io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.Search, "Nothing found", "Try another word, in any language.")
             }
             // a long list scrolls under the field
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
                 found.forEach { e ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(e.id) }.padding(horizontal = 10.dp, vertical = 11.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable { onPick(e.id) }.padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(e.label, style = Type.Body.copy(color = Palette.Text), modifier = Modifier.weight(1f))
