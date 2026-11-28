@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.common.kit.SheetBodyColumn
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import android.app.ActivityManager
 import android.content.Context
 import androidx.lifecycle.viewModelScope
@@ -313,79 +315,46 @@ fun RemoveBgPanel(vm: EditorViewModel) {
         }
     }
     val choosing = st.clipId == null && (offered || (clip.id in st.done && cutoutOn(vm, clip)))
-    PanelFrame("Remove background", vm, height = if (choosing) 250.dp else 170.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
-            val running = st.clipId
+    PanelFrame("Remove background", vm, height = 240.dp) {
+        val running = st.clipId
+        SheetBodyColumn {
             when {
                 running != null -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            color = Palette.Accent,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        val pct = if (st.heard) "  ${(st.fraction * 100).roundToInt()}%" else ""
-                        Text(
-                            (if (running != clip.id) "Another clip: " else "") + st.label + pct,
-                            style = Type.Small.copy(color = Palette.Text),
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            "Cancel",
-                            style = Type.Small.copy(color = Palette.AccentInk),
-                            modifier = Modifier.clickable { cancelRemoval(vm, st); vm.panel = null }.padding(10.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Field)) {
-                        Box(Modifier.fillMaxWidth(st.fraction.coerceIn(0f, 1f)).height(3.dp).background(Palette.Accent))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "You can close this and keep editing; the result appears when it is ready.",
-                        style = Type.Tiny.copy(color = Palette.TextSecondary),
-                    )
+                    if (running != clip.id) Text("Working on another clip.", style = Type.Support)
+                    Text("You can close this and keep editing; the result appears when it is ready.", style = Type.Support)
                 }
-                offered || (clip.id in st.done && cutoutOn(vm, clip)) -> {
-                    Text(
-                        if (clip.id in st.done) "The background is removed. Pick the edge:" else "This clip is set to have its background removed. Pick the edge:",
-                        style = Type.Small.copy(color = Palette.Text),
-                    )
-                    Spacer(Modifier.height(8.dp))
+                choosing -> {
+                    Text("Edge", style = Type.Section)
+                    Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
                     EdgeChips(vm, clip.id)
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            "Change background",
-                            style = Type.Small.copy(color = Palette.OnAccent),
-                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Accent)
-                                .clickable { vm.panel = Panel.Background(tab = 4, change = true) }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                        )
-                        Text(
-                            "Put the background back",
-                            style = Type.Small.copy(color = Palette.Text),
-                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Card)
-                                .clickable {
-                                    st.done -= clip.id
-                                    restoreBackground(vm, clip.id) { vm.message = "Background restored" }
-                                    vm.panel = null
-                                }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                        )
-                        Text(
-                            "Remove again",
-                            style = Type.Small.copy(color = Palette.Text),
-                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Card)
-                                .clickable { offered = false; startRemoval(context, vm, st, clip.id) }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                        )
-                    }
                 }
+                else -> {
+                    // cancelled or not started: say so and offer it again
+                    io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(
+                        io.github.artcraftandroid.capcraft.ui.LucideIcons.UserRoundX,
+                        "Background not removed",
+                        "Remove it to cut the subject out.",
+                    )
+                }
+            }
+        }
+        io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            when {
+                running != null -> WorkProgress(
+                    st.label,
+                    if (st.heard) st.fraction.coerceIn(0f, 1f) else null,
+                    Modifier.weight(1f),
+                    onCancel = { cancelRemoval(vm, st) },
+                )
+                choosing -> {
+                    io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Restore background", {
+                        st.done -= clip.id
+                        offered = false
+                        restoreBackground(vm, clip.id) { vm.message = "Background restored. Undo puts the cutout back." }
+                    })
+                    io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Change background", { vm.panel = Panel.Background(tab = 4, change = true) }, Modifier.weight(1f))
+                }
+                else -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Remove background", { offered = false; startRemoval(context, vm, st, clip.id) }, Modifier.weight(1f))
             }
         }
     }
@@ -405,22 +374,14 @@ private val EDGES = listOf(
 @Composable
 internal fun EdgeChips(vm: EditorViewModel, clipId: String) {
     val edge = vm.clipJson(clipId)?.optJSONObject("cutout")?.optString("edge").orEmpty()
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        EDGES.forEach { (id, label, _) ->
-            val on = edge == id
-            Text(
-                label,
-                style = Type.Small.copy(color = if (on) Palette.OnInverse else Palette.Text),
-                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Inverse else Palette.Field)
-                    .then(if (on) Modifier else Modifier.border(1.dp, Palette.Track, RoundedCornerShape(16.dp)))
-                    .clickable(enabled = !on) { vm.edit { setCutoutEdge(clipId, id) } }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-    }
-    val line = EDGES.firstOrNull { it.first == edge }?.third ?: "The plain edge from before presets."
-    Spacer(Modifier.height(6.dp))
-    Text(line, style = Type.Tiny.copy(color = Palette.TextSecondary))
+    io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(
+        EDGES.map { it.second },
+        EDGES.indexOfFirst { it.first == edge },
+        { i -> val id = EDGES[i].first; if (id != edge) vm.edit { setCutoutEdge(clipId, id) } },
+    )
+    val line = EDGES.firstOrNull { it.first == edge }?.third ?: "Pick an edge for the cut-out."
+    Spacer(Modifier.height(4.dp))
+    Text(line, style = Type.Support)
 }
 
 // ── Chroma key ──

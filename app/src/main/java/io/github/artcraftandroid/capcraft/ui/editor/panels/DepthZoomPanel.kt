@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.common.kit.SheetBodyColumn
 import android.content.ContentValues
 import android.os.Environment
 import android.provider.MediaStore
@@ -101,101 +102,89 @@ fun DepthZoomPanel(vm: EditorViewModel, photoEditor: Boolean = false) {
     val st = remember(vm) { depthZoomState(vm) }
     val pack = Packs.depth
     val installed = remember(pack.changes) { pack.isInstalled() }
-    PanelFrame("3D Zoom", vm, height = 290.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    fun start() {
+                st.running = 0f
+                st.stage = "Reading depth"
+                st.made = null
+                val main = android.os.Handler(android.os.Looper.getMainLooper())
+                val handle = SystemActivityMonitor.begin("depth-zoom", "3D Zoom", TaskCategory.AI_EFFECT, 400f) { runCatching { depthzoomCancel() } }
+                runCatching {
+                    depthzoomMake(clip.path, vm.path, st.preset, st.seconds, object : SpeechListener {
+                        override fun onProgress(fraction: Float, stage: String) {
+                            main.post {
+                                if (stage.startsWith("done:")) st.made = stage.removePrefix("done:")
+                                if (st.running == null) return@post
+                                st.running = fraction.coerceIn(0f, 1f)
+                                st.stage = when (stage) {
+                                    "depth" -> "Reading depth"
+                                    "fill" -> "Filling the background"
+                                    else -> "Making the move"
+                                }
+                            }
+                        }
+
+                        override fun onDone(result: TimelineView?) {
+                            main.post {
+                                handle.end()
+                                st.running = null
+                                val file = st.made ?: return@post
+                                if (photoEditor) {
+                                    vm.message = if (saveMade(context, file)) "Saved to Movies/SimpulCut" else "Could not save the video"
+                                } else {
+                                    addMade(vm, file)
+                                }
+                            }
+                        }
+
+                        override fun onFailed(message: String) {
+                            main.post {
+                                handle.end()
+                                st.running = null
+                                if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                            }
+                        }
+                    })
+                }.onFailure {
+                    handle.end()
+                    st.running = null
+                    vm.message = it.userMessage
+                }
+    }
+    PanelFrame("3D Zoom", vm, height = 240.dp) {
+        val running = st.running
+        SheetBodyColumn {
             if (!installed) {
                 PackRow(pack)
-                Spacer(Modifier.height(8.dp))
-                Text("Turns a photo into a short move with depth: the subject comes forward from the background.", style = Type.Small.copy(color = Palette.TextSecondary))
-                return@Column
+                io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info, "Turns a photo into a short move with depth: the subject comes forward from the background.")
+                return@SheetBodyColumn
             }
-            val running = st.running
-            if (running != null) {
-                WorkProgress(st.stage, running, onCancel = { runCatching { depthzoomCancel() } })
-                return@Column
-            }
-            Text("Move", style = Type.Small.copy(color = Palette.Text))
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PRESETS.forEach { (id, label) -> ZoomChip(label, st.preset == id) { st.preset = id } }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text("Length", style = Type.Small.copy(color = Palette.Text))
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(3f, 4f, 5f, 6f).forEach { s -> ZoomChip("${s.toInt()} s", st.seconds == s) { st.seconds = s } }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Create",
-                    style = Type.Small.copy(color = Palette.OnAccent),
-                    modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Accent).clickable {
-                        st.running = 0f
-                        st.stage = "Reading depth"
-                        st.made = null
-                        val main = android.os.Handler(android.os.Looper.getMainLooper())
-                        val handle = SystemActivityMonitor.begin("depth-zoom", "3D Zoom", TaskCategory.AI_EFFECT, 400f) { runCatching { depthzoomCancel() } }
-                        runCatching {
-                            depthzoomMake(clip.path, vm.path, st.preset, st.seconds, object : SpeechListener {
-                                override fun onProgress(fraction: Float, stage: String) {
-                                    main.post {
-                                        if (stage.startsWith("done:")) st.made = stage.removePrefix("done:")
-                                        if (st.running == null) return@post
-                                        st.running = fraction.coerceIn(0f, 1f)
-                                        st.stage = when (stage) {
-                                            "depth" -> "Reading depth"
-                                            "fill" -> "Filling the background"
-                                            else -> "Making the move"
-                                        }
-                                    }
-                                }
-
-                                override fun onDone(result: TimelineView?) {
-                                    main.post {
-                                        handle.end()
-                                        st.running = null
-                                        val file = st.made ?: return@post
-                                        if (photoEditor) {
-                                            vm.message = if (saveMade(context, file)) "Saved to Movies/SimpulCut" else "Could not save the video"
-                                        } else {
-                                            addMade(vm, file)
-                                        }
-                                    }
-                                }
-
-                                override fun onFailed(message: String) {
-                                    main.post {
-                                        handle.end()
-                                        st.running = null
-                                        if (!message.contains("cancel", ignoreCase = true)) vm.message = message
-                                    }
-                                }
-                            })
-                        }.onFailure {
-                            handle.end()
-                            st.running = null
-                            vm.message = it.userMessage
-                        }
-                    }.padding(horizontal = 18.dp, vertical = 9.dp),
-                )
-                st.made?.let { file ->
-                    ZoomChip(if (photoEditor) "Save again" else "Add again", false) {
-                        if (photoEditor) vm.message = if (saveMade(context, file)) "Saved to Movies/SimpulCut" else "Could not save the video"
-                        else addMade(vm, file)
-                    }
-                }
+            Text("Move", style = Type.Section)
+            io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(
+                PRESETS.map { (id, label) -> io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption(id, label) },
+                setOf(st.preset),
+                multi = false,
+                onToggle = { st.preset = it },
+            )
+            io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Length")
+            io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("3 s", "4 s", "5 s", "6 s"), (st.seconds.toInt() - 3).coerceIn(0, 3), { st.seconds = (it + 3).toFloat() })
+            if (st.made != null && running == null) {
+                Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
+                io.github.artcraftandroid.capcraft.ui.common.kit.DoneLine(if (photoEditor) "Saved to Movies/SimpulCut." else "Added to the timeline at the playhead.")
             }
         }
+        if (!installed) return@PanelFrame
+        io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            if (running != null) {
+                WorkProgress(st.stage, running, Modifier.weight(1f), onCancel = { runCatching { depthzoomCancel() } })
+                return@ActionBar
+            }
+            st.made?.let { file ->
+                io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton(if (photoEditor) "Save again" else "Add again", {
+                    if (photoEditor) vm.message = if (saveMade(context, file)) "Saved to Movies/SimpulCut" else "Could not save the video"
+                    else addMade(vm, file)
+                })
+            }
+            io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(if (photoEditor) "Save video" else "Add to timeline", { start() }, Modifier.weight(1f))
+        }
     }
-}
-
-@Composable
-private fun ZoomChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-    )
 }

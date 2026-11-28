@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.common.kit.SheetBodyColumn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -123,77 +124,70 @@ fun AutoBlurPanel(vm: EditorViewModel) {
     }
     val platesPack = Packs.autoblurPlates
     val platesReady = remember(platesPack.changes) { platesPack.isInstalled() }
-    PanelFrame("Auto blur", vm, height = 270.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BlurChip("Faces", st.faces) { st.faces = !st.faces; st.changes++ }
-                BlurChip("Plates", st.plates) { st.plates = !st.plates; st.changes++ }
-                BlurChip("Blur", !st.mosaic) { st.mosaic = false }
-                BlurChip("Mosaic", st.mosaic) { st.mosaic = true }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Faces and plates are found on your phone. Nothing is uploaded. Check the result before sharing: a face turned away or very small can be missed.",
-                style = Type.Tiny.copy(color = Palette.TextSecondary),
+    val blurred = remember(vm.timeline?.revision, clip.id) {
+        runCatching { org.json.JSONObject(clip.json).has("capcraftBlurred") }.getOrDefault(false)
+    }
+    PanelFrame("Auto blur", vm, height = 320.dp) {
+        val running = st.running
+        SheetBodyColumn {
+            Text("Find", style = Type.Section)
+            io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(
+                listOf(io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption("faces", "Faces"), io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption("plates", "Plates")),
+                setOfNotNull("faces".takeIf { st.faces }, "plates".takeIf { st.plates }),
+                multi = true,
+                onToggle = { id ->
+                    if (id == "faces") st.faces = !st.faces else st.plates = !st.plates
+                    st.changes++
+                },
             )
+            io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Style")
+            io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Blur", "Mosaic"), if (st.mosaic) 1 else 0, { st.mosaic = it == 1 })
             if (st.plates && !platesReady) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
                 PackRow(platesPack)
             }
-            Spacer(Modifier.height(8.dp))
-            val running = st.running
-            if (running != null) {
-                WorkProgress(st.stage, running, onCancel = { runCatching { autoblurCancel() } })
-                return@Column
-            }
+            Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
             if (st.found) {
                 // the boxes are drawn on the big preview above; a tap there keeps one clear
-                Text("On the preview, tap a box to keep that face clear. Tap again to blur it.", style = Type.Small.copy(color = Palette.TextSecondary))
-                Spacer(Modifier.height(8.dp))
+                Text("Tap a box on the preview to keep that face clear. Tap again to blur it.", style = Type.Support)
+            } else {
+                io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info, "Runs on your phone. Check the result: small or turned-away faces can be missed.")
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BlurAction(if (st.found) "Find again" else "Find faces and plates", enabled = st.faces || st.plates) {
-                    val s = vm.session ?: return@BlurAction
-                    runBlurJob(vm, st, "Finding", { s.autoblurFind(clip.id, st.faces, st.plates, it) }) {
+        }
+        io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            if (running != null) {
+                WorkProgress(st.stage, running, Modifier.weight(1f), onCancel = { runCatching { autoblurCancel() } })
+                return@ActionBar
+            }
+            if (blurred && !st.found) {
+                io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Restore original", {
+                    runCatching { vm.session?.autoblurRestore(clip.id) }
+                        .onSuccess { v -> v?.let { vm.applyView(it) }; vm.message = "The original is back" }
+                        .onFailure { vm.message = it.userMessage }
+                })
+            }
+            val find: () -> Unit = {
+                vm.session?.let { s ->
+                    runBlurJob(vm, st, "Finding faces and plates", { s.autoblurFind(clip.id, st.faces, st.plates, it) }) {
                         st.found = true
                         st.changes++
                     }
                 }
-                if (st.found) {
-                    BlurAction("Apply", enabled = true) {
-                        val s = vm.session ?: return@BlurAction
+            }
+            if (st.found) {
+                io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Find again", find)
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Apply blur", {
+                    vm.session?.let { s ->
                         runBlurJob(vm, st, "Blurring", { s.autoblurApply(clip.id, st.faces, st.plates, st.mosaic, 0.6f, it) }) { view ->
                             view?.let { vm.applyView(it) }
+                            st.found = false
                             vm.message = "Blurred. Undo puts it back."
                         }
                     }
-                }
-                BlurChip("Restore original", false) {
-                    runCatching { vm.session?.autoblurRestore(clip.id) }
-                        .onSuccess { v -> v?.let { vm.applyView(it) }; vm.message = "The original is back" }
-                        .onFailure { vm.message = it.userMessage }
-                }
+                }, Modifier.weight(1f))
+            } else {
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Find faces and plates", find, Modifier.weight(1f), enabled = st.faces || st.plates)
             }
         }
     }
-}
-
-@Composable
-private fun BlurChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-    )
-}
-
-@Composable
-private fun BlurAction(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (enabled) Palette.OnAccent else Palette.TextSecondary),
-        modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (enabled) Palette.Accent else Palette.Field)
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
-    )
 }
