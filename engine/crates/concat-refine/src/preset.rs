@@ -117,15 +117,17 @@ impl Refine {
                 temporal_gate: 0.25,
             },
             Preset::Soft => Refine {
-                contrast: (0.05, 0.95),
+                contrast: (0.15, 0.85),
                 shift: 0.0,
                 speck: 0.002,
                 keep_largest_plus: None,
                 hole: 0.0005,
-                guided_radius: 0.008,
-                guided_eps: 2e-4,
-                post_contrast: None,
-                feather: 0.001,
+                guided_radius: 0.005,
+                guided_eps: 1e-4,
+                // phone test: the model's soft rim left a hazy halo on a
+                // plain edge; a gentle curve keeps hair, drops the haze
+                post_contrast: Some((0.2, 0.8)),
+                feather: 0.0006,
                 decontaminate: 1.0,
                 temporal: 0.25,
                 temporal_gate: 0.25,
@@ -136,10 +138,12 @@ impl Refine {
                 speck: 0.0,
                 keep_largest_plus: Some(0.05),
                 hole: 0.005,
-                guided_radius: 0.004,
+                guided_radius: 0.003,
                 guided_eps: 1e-3,
-                post_contrast: None,
-                feather: 0.0015,
+                // tight and clean: it throws away the unsure rim, so the
+                // edge it keeps should be crisp, not blurred
+                post_contrast: Some((0.45, 0.6)),
+                feather: 0.0005,
                 decontaminate: 1.0,
                 temporal: 0.15,
                 temporal_gate: 0.25,
