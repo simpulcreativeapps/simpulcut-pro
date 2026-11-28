@@ -1039,6 +1039,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_stabilize(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_cancel_studio_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_cancel_studio_sound(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_delete_studio_model(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_download_studio_model(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_studio_model_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_delete_template(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_export_template_json(
@@ -1242,6 +1252,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_transcript(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_stabilize(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_duck_music(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_studio_sound(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_captions_srt(
     ): Int
@@ -1508,6 +1522,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_stabilize(`ptr`: Long,`clipId`: RustBuffer.ByValue,`level`: Int,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_duck_music(`ptr`: Long,`musicClipId`: RustBuffer.ByValue,`depthDb`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_studio_sound(`ptr`: Long,`clipId`: RustBuffer.ByValue,`preset`: RustBuffer.ByValue,`on`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_captions_srt(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_import_captions(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1768,6 +1786,16 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_stabilize(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_cancel_studio_download(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_cancel_studio_sound(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_delete_studio_model(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_download_studio_model(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_studio_model_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_delete_template(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_export_template_json(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2216,6 +2244,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_stabilize() and 0xFFFF) != 50366) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_cancel_studio_download() and 0xFFFF) != 38991) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_cancel_studio_sound() and 0xFFFF) != 64886) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_delete_studio_model() and 0xFFFF) != 48066) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_download_studio_model() and 0xFFFF) != 7911) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_studio_model_status() and 0xFFFF) != 26092) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_delete_template() and 0xFFFF) != 21733) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2520,6 +2563,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_stabilize() and 0xFFFF) != 61048) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_duck_music() and 0xFFFF) != 64962) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_studio_sound() and 0xFFFF) != 5258) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_captions_srt() and 0xFFFF) != 61915) {
@@ -4101,6 +4150,21 @@ public interface MobileSessionInterface {
      * it back at the file the copy was made from.
      */
     fun `stabilize`(`clipId`: kotlin.String, `level`: kotlin.UInt, `listener`: SpeechListener)
+    
+    /**
+     * Lowers music clip `music_clip_id` wherever another clip on the
+     * timeline speaks, by `depth_db` (negative), as volume keys on the
+     * music: one undo step. Blocks (it reads the other clips' sound).
+     */
+    fun `duckMusic`(`musicClipId`: kotlin.String, `depthDb`: kotlin.Float): TimelineView
+    
+    /**
+     * Studio sound on clip `clip_id` (`preset` "light", no model, or
+     * "studio", the denoiser first), on a thread of its own: progress
+     * "download" / "work", then `on_done(view)` with the clip pointing at
+     * the cleaned copy. `on` false puts the original back.
+     */
+    fun `studioSound`(`clipId`: kotlin.String, `preset`: kotlin.String, `on`: kotlin.Boolean, `listener`: SpeechListener)
     
     /**
      * The timeline's captions as a SubRip file's text, in the order they
@@ -6033,6 +6097,50 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
         
         FfiConverterString.lower(`clipId`),
         FfiConverterUInt.lower(`level`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Lowers music clip `music_clip_id` wherever another clip on the
+     * timeline speaks, by `depth_db` (negative), as volume keys on the
+     * music: one undo step. Blocks (it reads the other clips' sound).
+     */
+    @Throws(MobileException::class)override fun `duckMusic`(`musicClipId`: kotlin.String, `depthDb`: kotlin.Float): TimelineView {
+            return FfiConverterTypeTimelineView.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_duck_music(
+        it,
+        
+        FfiConverterString.lower(`musicClipId`),
+        FfiConverterFloat.lower(`depthDb`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Studio sound on clip `clip_id` (`preset` "light", no model, or
+     * "studio", the denoiser first), on a thread of its own: progress
+     * "download" / "work", then `on_done(view)` with the clip pointing at
+     * the cleaned copy. `on` false puts the original back.
+     */
+    @Throws(MobileException::class)override fun `studioSound`(`clipId`: kotlin.String, `preset`: kotlin.String, `on`: kotlin.Boolean, `listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_studio_sound(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterString.lower(`preset`),
+        FfiConverterBoolean.lower(`on`),
         FfiConverterTypeSpeechListener.lower(`listener`),_status)
 }
     }
@@ -10062,6 +10170,53 @@ public object FfiConverterTypeSpeechModel: FfiConverterRustBuffer<SpeechModel> {
 
 
 /**
+ * The Studio sound model's state.
+ */
+data class StudioModelStatus (
+    /**
+     * Downloaded.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * The download, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudioModelStatus: FfiConverterRustBuffer<StudioModelStatus> {
+    override fun read(buf: ByteBuffer): StudioModelStatus {
+        return StudioModelStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudioModelStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`)
+    )
+
+    override fun write(value: StudioModelStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+    }
+}
+
+
+
+/**
  * A file picked for one slot, already copied into the project.
  */
 data class TemplateFill (
@@ -13098,6 +13253,71 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         _status)
 }
     
+    
+
+        /**
+         * Stops the Studio sound model's download.
+         */ fun `cancelStudioDownload`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_cancel_studio_download(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Stops the Studio sound job running now.
+         */ fun `cancelStudioSound`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_cancel_studio_sound(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes the Studio sound model.
+         */
+    @Throws(MobileException::class) fun `deleteStudioModel`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_delete_studio_model(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Downloads the Studio sound model.
+         */
+    @Throws(MobileException::class) fun `downloadStudioModel`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_download_studio_model(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The Studio sound model's state.
+         */
+    @Throws(MobileException::class) fun `studioModelStatus`(): StudioModelStatus {
+            return FfiConverterTypeStudioModelStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_studio_model_status(
+    
+        _status)
+}
+    )
+    }
     
 
         /**

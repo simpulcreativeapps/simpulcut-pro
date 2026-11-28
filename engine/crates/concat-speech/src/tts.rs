@@ -45,7 +45,7 @@ use concat_host::{AppDirs, SingleFlight, projects};
 use serde::{Deserialize, Serialize};
 use sherpa_onnx::{
     GenerationConfig, OfflineTts, OfflineTtsConfig, OfflineTtsKokoroModelConfig,
-    OfflineTtsModelConfig, OfflineTtsPocketModelConfig,
+    OfflineTtsModelConfig, OfflineTtsPocketModelConfig, OfflineTtsSupertonicModelConfig,
 };
 
 use crate::{DownloadProgress, JobStage};
@@ -63,11 +63,16 @@ pub enum Family {
     /// Resemble's Chatterbox Turbo: a voice is a reference recording,
     /// and the engine is ONNX Runtime rather than sherpa.
     Chatterbox,
+    /// Supertone's Supertonic 3: preset voices, 31 languages including
+    /// Indonesian; the language rides on the voice id.
+    Supertonic,
 }
 
 /// The family a model id belongs to, by the bundle's name.
 pub fn family_of(id: &str) -> Family {
-    if id.starts_with("sherpa-onnx-pocket-tts") {
+    if id.starts_with("sherpa-onnx-supertonic") {
+        Family::Supertonic
+    } else if id.starts_with("sherpa-onnx-pocket-tts") {
         Family::Pocket
     } else if id.starts_with("chatterbox") {
         Family::Chatterbox
@@ -99,6 +104,13 @@ struct KnownModel {
 /// conversion of Kyutai's 100M model: English, and it reads in any voice
 /// it is given a few seconds of.
 const KNOWN_MODELS: &[KnownModel] = &[
+    KnownModel {
+        id: SUPERTONIC_ID,
+        label: "Supertonic 3 (Indonesian)",
+        blurb: "Indonesian, English and 29 more languages, ten voices. Numbers and Rupiah are read out properly.",
+        approx_bytes: concat_audio_ai::catalog::SUPERTONIC3.bytes,
+        sha256: concat_audio_ai::catalog::SUPERTONIC3.sha256,
+    },
     #[cfg(feature = "chatterbox")]
     KnownModel {
         id: crate::chatterbox::BUNDLE_ID,
@@ -189,6 +201,35 @@ pub const POCKET_VOICES: &[(i32, &str, Option<&str>)] = &[
     (POCKET_CLONE, "pocket_clone", None),
 ];
 
+/// The Supertonic 3 bundle.
+pub const SUPERTONIC_ID: &str = "sherpa-onnx-supertonic-3-tts-int8-2026-05-11";
+
+/// Supertonic's voices by our own id: 3000 + sid in Indonesian, 3100 + sid
+/// in English. The language is the id's hundred, so a request needs no
+/// field of its own.
+pub const SUPERTONIC_VOICES: &[(i32, &str)] = &[
+    (3005, "supertonic_id_f1"),
+    (3006, "supertonic_id_f2"),
+    (3007, "supertonic_id_f3"),
+    (3008, "supertonic_id_f4"),
+    (3009, "supertonic_id_f5"),
+    (3000, "supertonic_id_m1"),
+    (3001, "supertonic_id_m2"),
+    (3002, "supertonic_id_m3"),
+    (3003, "supertonic_id_m4"),
+    (3004, "supertonic_id_m5"),
+    (3105, "supertonic_en_f1"),
+    (3106, "supertonic_en_f2"),
+    (3100, "supertonic_en_m1"),
+    (3101, "supertonic_en_m2"),
+];
+
+/// A Supertonic voice id's speaker and language.
+pub fn supertonic_voice(voice: i32) -> (i32, &'static str) {
+    let lang = if (3100..3200).contains(&voice) { "en" } else { "id" };
+    ((voice - 3000).rem_euclid(100), lang)
+}
+
 /// The voice that is a recording of the caller's choosing - a clip on the
 /// timeline, a file in the bin - handed over as the request's reference.
 pub const POCKET_CLONE: i32 = 1099;
@@ -230,6 +271,8 @@ pub fn voice_family(voice: i32) -> Option<Family> {
         Some(Family::Pocket)
     } else if CHATTERBOX_VOICES.iter().any(|(id, _, _)| *id == voice) {
         Some(Family::Chatterbox)
+    } else if SUPERTONIC_VOICES.iter().any(|(id, _)| *id == voice) {
+        Some(Family::Supertonic)
     } else {
         None
     }
@@ -253,6 +296,7 @@ fn voice_name(voice: i32) -> Option<&'static str> {
                 .find(|(id, _, _)| *id == voice)
                 .map(|(_, name, _)| *name)
         })
+        .or_else(|| SUPERTONIC_VOICES.iter().find(|(id, _)| *id == voice).map(|(_, name)| *name))
 }
 
 fn known(id: &str) -> Option<&'static KnownModel> {
@@ -571,6 +615,12 @@ impl Speech {
                     family: Family::Kokoro,
                     avatar: None,
                 })
+                .chain(SUPERTONIC_VOICES.iter().map(|(id, name)| VoiceInfo {
+                    id: *id,
+                    name: (*name).to_owned(),
+                    family: Family::Supertonic,
+                    avatar: None,
+                }))
                 .chain(POCKET_VOICES.iter().map(|(id, name, _)| VoiceInfo {
                     id: *id,
                     name: (*name).to_owned(),
@@ -747,7 +797,18 @@ impl Speech {
         let cancel = job.cancel_handle();
         let started = std::time::Instant::now();
 
-        let text = request.text.trim();
+        // Supertonic reads numbers, money and dates as written: spell them out
+        // in the voice's language first.
+        let normalised;
+        let text = if family_of(&request.model_id) == Family::Supertonic {
+            normalised = match supertonic_voice(request.voice).1 {
+                "en" => concat_audio_ai::text_en::normalise(request.text.trim()),
+                _ => concat_audio_ai::text_id::normalise(request.text.trim()),
+            };
+            normalised.as_str()
+        } else {
+            request.text.trim()
+        };
         if text.is_empty() {
             return Err("nothing to say: the text is empty".to_owned());
         }
@@ -834,6 +895,7 @@ impl Speech {
                 Ok(match family {
                     Family::Kokoro => Engine::Sherpa(load_kokoro(&dir, accelerated)?),
                     Family::Pocket => Engine::Sherpa(load_pocket(&dir, accelerated)?),
+                    Family::Supertonic => Engine::Sherpa(load_supertonic(&dir, accelerated)?),
                     #[cfg(feature = "chatterbox")]
                     Family::Chatterbox => Engine::Chatterbox(Box::new(
                         crate::chatterbox::Engine::load(&dir, accelerated)?,
@@ -972,6 +1034,17 @@ impl Speech {
                 silence_scale,
                 ..Default::default()
             },
+            Family::Supertonic => {
+                let (sid, lang) = supertonic_voice(request.voice);
+                GenerationConfig {
+                    sid,
+                    speed,
+                    silence_scale,
+                    num_steps: request.steps.unwrap_or(8),
+                    extra: Some([("lang".to_owned(), serde_json::json!(lang))].into_iter().collect()),
+                    ..Default::default()
+                }
+            }
             _ => {
                 progress(JobStage::Reading);
                 let samples = reference_samples(&recordings()?, request)?;
@@ -1191,6 +1264,35 @@ fn onnx_starting(dir: &Path, prefix: &str) -> Option<String> {
 
 /// Builds the engine for a Pocket TTS bundle: the five networks and the
 /// two tables the sherpa-onnx example names.
+fn load_supertonic(dir: &Path, accelerated: bool) -> Result<OfflineTts, String> {
+    let files = concat_audio_ai::catalog::SUPERTONIC3_FILES;
+    let file = |name: &str| {
+        let path = dir.join(name);
+        path.is_file()
+            .then(|| path.to_string_lossy().into_owned())
+            .ok_or_else(|| format!("the model folder has no {name} - re-download it"))
+    };
+    let config = OfflineTtsConfig {
+        model: OfflineTtsModelConfig {
+            supertonic: OfflineTtsSupertonicModelConfig {
+                duration_predictor: Some(file(files.duration_predictor)?),
+                text_encoder: Some(file(files.text_encoder)?),
+                vector_estimator: Some(file(files.vector_estimator)?),
+                vocoder: Some(file(files.vocoder)?),
+                tts_json: Some(file(files.tts_json)?),
+                unicode_indexer: Some(file(files.unicode_indexer)?),
+                voice_style: Some(file(files.voice_style)?),
+            },
+            num_threads: threads(),
+            provider: Some(provider(accelerated).to_owned()),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    OfflineTts::create(&config)
+        .ok_or_else(|| "the speech engine failed to load - try re-downloading the model".to_owned())
+}
+
 fn load_pocket(dir: &Path, accelerated: bool) -> Result<OfflineTts, String> {
     let part = |prefix: &str| {
         onnx_starting(dir, prefix)

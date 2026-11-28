@@ -99,6 +99,7 @@ object ToolSearchIndex {
         put(listOf("search"), listOf("cari", "cari alat"))
         put(listOf("autoblur"), listOf("blur wajah", "sensor wajah", "sensor plat", "blur plat", "samarkan wajah", "auto blur", "privasi", "mosaic wajah", "face blur"))
         put(listOf("depthzoom"), listOf("zoom 3d", "3d zoom", "efek 3d", "parallax", "foto bergerak", "dolly zoom", "kedalaman"))
+        put(listOf("studiosound"), listOf("suara studio", "studio sound", "jernihkan suara", "hapus noise", "bersihkan suara", "auto duck", "musik turun", "audio ai", "ubah suara", "suara jernih"))
         put(listOf("magiceraser"), listOf("penghapus ajaib", "hapus objek", "magic eraser", "hapus orang", "hapus benda", "eraser", "bersihkan foto"))
         put(listOf("selectobject"), listOf("pilih objek", "seleksi objek", "select object", "object mask", "tandai objek", "pilih benda"))
         put(listOf("speedramp", "curve"), listOf("speed ramp", "ramp", "kurva kecepatan", "slow motion", "slowmo", "hero", "bullet", "montage", "ikut beat"))

@@ -248,6 +248,7 @@ fun scanModules(context: Context): List<DownloadedModule> {
         "eraser-lama" to ("Magic Eraser HQ" to "AI vision"),
         "autoblur-plates" to ("Auto blur · plate finder" to "AI vision"),
         "depthzoom-depth" to ("3D Zoom · depth model" to "AI vision"),
+        "audio-ai" to ("Studio sound · denoiser" to "Audio"),
     ).forEach { (folder, info) ->
         File(engine, folder).takeIf { it.isDirectory }?.let {
             out += DownloadedModule(folder, info.first, info.second, sizeOf(it), listOf(it))

@@ -1,14 +1,9 @@
-# Work in progress, outside the engine workspace on purpose: `crates/*` are
-# workspace members, and a crate that is not wired in yet would change every
-# engine build. Moves to `engine/crates/concat-audio-ai` when it is
-# integrated (see INTEGRATION.md).
-[workspace]
-
 [package]
 name = "concat-audio-ai"
-version = "0.1.0"
-edition = "2024"
-license = "AGPL-3.0-or-later"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 description = "The audio AI tools around the models: studio sound (denoise, voice EQ, de-esser, compressor, limiter, -16 LUFS), auto ducking, Indonesian/English text normalising for TTS, filler removal, voice-clone signal plumbing and the pinned model catalog."
 publish = false
 
@@ -17,3 +12,6 @@ publish = false
 regex = "1"
 
 [dev-dependencies]
+
+[lints]
+workspace = true

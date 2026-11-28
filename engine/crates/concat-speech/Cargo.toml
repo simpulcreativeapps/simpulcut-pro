@@ -8,6 +8,7 @@ description = "Speech in and out: on-device transcription with whisper.cpp, and 
 
 [dependencies]
 concat-host.workspace = true
+concat-audio-ai.workspace = true
 concat-media.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true

@@ -522,6 +522,7 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
     add(Tool("magiceraser", "Magic Eraser", LucideIcons.Eraser, spotlight = true, ai = true) { vm.panel = Panel.MagicEraser })
     if (video) add(Tool("autoblur", "Auto blur", LucideIcons.ScanText, spotlight = true, ai = true) { vm.panel = Panel.AutoBlur })
     if (!video) add(Tool("depthzoom", "3D Zoom", LucideIcons.ZoomIn, spotlight = true, ai = true) { vm.panel = Panel.DepthZoom() })
+    if (video && clip.audible) add(Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi })
 }
 
 private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers: Pickers): List<Tool> {
@@ -687,6 +688,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             // a sound's speed is one ruler, no curve, as the reference has it
             Tool("speed", "Speed", LucideIcons.Gauge) { vm.panel = Panel.Speed(curve = false) },
             Tool("fade", "Fade", LucideIcons.ChartSpline) { vm.panel = Panel.Fade },
+            Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi },
             Tool("isolate", "Isolate voice", LucideIcons.Speech) { vm.panel = Panel.IsolateVoice },
             Tool("voice", "Audio effects", LucideIcons.Headphones) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) },
             Tool("enhance", "Enhance voice", LucideIcons.MicVocal) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") },

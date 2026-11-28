@@ -70,6 +70,7 @@ pub mod session;
 pub mod slowmo;
 pub mod speech;
 pub mod stabilize;
+pub mod studio;
 pub mod subtitles;
 pub mod templates;
 pub mod text_tools;

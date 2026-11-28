@@ -253,6 +253,43 @@ pub(crate) fn isolate(
     finished
 }
 
+/// Writes `samples` (mono, at `rate`) as `media`'s new sound to `target`: a
+/// video keeps its picture, copied; sound alone comes out as AAC.
+pub(crate) fn place_sound(media: &str, samples: &[f32], rate: u32, target: &Path) -> Result<(), String> {
+    let info = concat_media::probe(media).map_err(|error| error.to_string())?;
+    if let Some(folder) = target.parent() {
+        std::fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+    }
+    let wav = target.with_extension("sound.wav");
+    let aac = target.with_extension("sound.m4a");
+    write_wav(&wav, samples, rate)?;
+    let seconds = samples.len() as f64 / f64::from(rate);
+    let clip = concat_media::audio::AudioClip {
+        path: wav.clone(),
+        stream: None,
+        start: 0.0,
+        duration: seconds,
+        source_start: 0.0,
+        speed: 1.0,
+        preserve_pitch: false,
+        volume: 1.0,
+        volume_curve: Default::default(),
+        fade_in: 0.0,
+        fade_out: 0.0,
+        filter_chain: String::new(),
+    };
+    let encoded = concat_media::audio::mix_to_file(&[clip], seconds, &aac).map_err(|error| error.to_string());
+    let _ = std::fs::remove_file(&wav);
+    encoded?;
+    if info.video.is_some() {
+        let muxed = concat_media::audio::mux(Path::new(media), &aac, target).map_err(|error| error.to_string());
+        let _ = std::fs::remove_file(&aac);
+        muxed
+    } else {
+        std::fs::rename(&aac, target).map_err(|error| format!("{}: {error}", target.display()))
+    }
+}
+
 /// The copy of `media` with only its voice, under `project`'s cache: made
 /// (the network fetched first if need be) when it is not there yet.
 pub(crate) fn cleaned(

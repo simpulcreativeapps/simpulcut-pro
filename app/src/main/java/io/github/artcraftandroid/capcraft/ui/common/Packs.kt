@@ -20,6 +20,10 @@ import io.github.artcraftandroid.capcraft.core.depthzoomPackCancel
 import io.github.artcraftandroid.capcraft.core.depthzoomPackDelete
 import io.github.artcraftandroid.capcraft.core.depthzoomPackDownload
 import io.github.artcraftandroid.capcraft.core.depthzoomPackStatus
+import io.github.artcraftandroid.capcraft.core.cancelStudioDownload
+import io.github.artcraftandroid.capcraft.core.deleteStudioModel
+import io.github.artcraftandroid.capcraft.core.downloadStudioModel
+import io.github.artcraftandroid.capcraft.core.studioModelStatus
 
 /** Every downloadable AI pack the app offers, one instance each so its state is shared. */
 object Packs {
@@ -87,5 +91,16 @@ object Packs {
         start = { depthzoomPackDownload(it) },
         stop = { depthzoomPackCancel() },
         remove = { depthzoomPackDelete() },
+    )
+
+    val studio = ModelPack(
+        id = "studio-dpdfnet",
+        title = "Studio denoiser",
+        pitch = "A cleaner studio voice than the built-in one.",
+        installed = { studioModelStatus().installed },
+        downloadBytes = { studioModelStatus().downloadBytes.toLong() },
+        start = { downloadStudioModel(it) },
+        stop = { cancelStudioDownload() },
+        remove = { deleteStudioModel() },
     )
 }

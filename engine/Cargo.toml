@@ -28,6 +28,7 @@ concat-erase = { path = "crates/concat-erase" }
 concat-vittrack = { path = "crates/concat-vittrack" }
 concat-autoblur = { path = "crates/concat-autoblur" }
 concat-depthzoom = { path = "crates/concat-depthzoom" }
+concat-audio-ai = { path = "crates/concat-audio-ai" }
 concat-refine = { path = "crates/concat-refine" }
 concat-clip = { path = "crates/concat-clip" }
 
