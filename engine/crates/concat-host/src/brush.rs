@@ -120,6 +120,17 @@ impl Brushes {
         self.gate.is_busy()
     }
 
+    /// Drops the brush model and the frames it read from memory; they load
+    /// again on the next stroke.
+    pub fn release(&self) {
+        if let Ok(mut held) = self.brush.lock() {
+            *held = None;
+        }
+        if let Ok(mut read) = self.embeddings.lock() {
+            read.clear();
+        }
+    }
+
     /// Asks the running job to stop.
     pub fn cancel(&self) {
         self.gate.cancel();

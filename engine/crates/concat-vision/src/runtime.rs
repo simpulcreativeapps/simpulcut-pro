@@ -85,6 +85,23 @@ pub fn ready() -> Result<(), String> {
     Ok(())
 }
 
+/// Where a model is loaded from.
+enum Source<'a> {
+    Bytes(&'a [u8]),
+    File(&'a std::path::Path),
+}
+
+static MAX_THREADS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(4);
+
+/// The most threads a model session started from now on may use (1 to 8).
+pub fn set_max_threads(threads: usize) {
+    MAX_THREADS.store(threads.clamp(1, 8), std::sync::atomic::Ordering::Relaxed);
+}
+
+fn max_threads() -> usize {
+    MAX_THREADS.load(std::sync::atomic::Ordering::Relaxed).clamp(1, 8)
+}
+
 /// A loaded model.
 pub struct Model {
     session: Session,
@@ -93,7 +110,7 @@ pub struct Model {
 impl Model {
     /// Loads a model from its bytes.
     pub fn from_bytes(bytes: &[u8]) -> Result<Model, String> {
-        Model::build(bytes, &[], accelerators())
+        Model::build(Source::Bytes(bytes), &[], accelerators())
     }
 
     /// Loads a model whose input is always one size: its free dimensions
@@ -103,13 +120,11 @@ impl Model {
     /// what its older format could, and gave the rest to the CPU: Enhance
     /// ran at 27 seconds a 1080p frame through it, and 1.8 like this.
     pub fn from_file_fixed(path: &std::path::Path, dims: &[(&str, i64)]) -> Result<Model, String> {
-        let bytes = std::fs::read(path)
-            .map_err(|error| format!("could not read {}: {error}", path.display()))?;
-        Model::build(&bytes, dims, fixed_accelerators())
+        Model::build(Source::File(path), dims, fixed_accelerators())
     }
 
     fn build(
-        bytes: &[u8],
+        source: Source<'_>,
         dims: &[(&str, i64)],
         providers: Vec<ort::ep::ExecutionProviderDispatch>,
     ) -> Result<Model, String> {
@@ -125,24 +140,37 @@ impl Model {
             .map_err(|error| format!("onnx runtime: {error}"))?;
         // Every core on one frame at a time: the models are convolutional
         // and a frame fills a machine on its own.
+        // Capped by `set_max_threads`: four by default, two in light mode. Each
+        // thread keeps its own scratch buffers, so more threads cost memory
+        // a phone with little RAM does not have.
         let threads = std::thread::available_parallelism()
             .map(|count| count.get())
             .unwrap_or(1)
-            .clamp(1, 8);
+            .clamp(1, max_threads());
         builder = builder
             .with_intra_threads(threads)
             .map_err(|error| format!("onnx runtime: {error}"))?;
-        let session = builder
-            .commit_from_memory(bytes)
-            .map_err(|error| format!("cutout model: {error}"))?;
+        // The memory-pattern planner keeps one block per input shape seen;
+        // pictures change size, so it only holds memory here.
+        builder = builder
+            .with_memory_pattern(false)
+            .map_err(|error| format!("onnx runtime: {error}"))?;
+        // From the file, not a copy in memory: reading the whole model into a
+        // buffer first held it twice while the session was built.
+        let session = match source {
+            Source::Bytes(bytes) => builder.commit_from_memory(bytes),
+            Source::File(path) => builder.commit_from_file(path),
+        }
+        .map_err(|error| format!("cutout model: {error}"))?;
         Ok(Model { session })
     }
 
     /// Loads a model from a file.
     pub fn from_file(path: &std::path::Path) -> Result<Model, String> {
-        let bytes = std::fs::read(path)
-            .map_err(|error| format!("could not read {}: {error}", path.display()))?;
-        Model::from_bytes(&bytes)
+        if !path.is_file() {
+            return Err(format!("could not read {}: not found", path.display()));
+        }
+        Model::build(Source::File(path), &[], accelerators())
     }
 
     /// Runs the model on `inputs` and returns the named outputs, in the
@@ -191,7 +219,11 @@ impl Model {
 fn accelerators() -> Vec<ort::ep::ExecutionProviderDispatch> {
     platform_accelerator()
         .into_iter()
-        .chain(std::iter::once(ort::ep::CPU::default().build()))
+        // No arena: it keeps every block it ever handed out until the
+        // session is dropped, which held hundreds of megabytes after one cutout.
+        .chain(std::iter::once(
+            ort::ep::CPU::default().with_arena_allocator(false).build(),
+        ))
         .collect()
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,6 +86,8 @@ fun SystemActivityAndNerdStatsSheet(
     var ramSnapshot by remember {
         mutableStateOf<NerdRamSnapshot?>(null)
     }
+    var freeing by remember { mutableStateOf(false) }
+    var freeResult by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -467,6 +470,69 @@ fun SystemActivityAndNerdStatsSheet(
                             sub = String.format(Locale.US, "LOS saved ~%.1f MB (%d pooled)", cacheSnap.estimatedLosSavedMb, cacheSnap.pooledBitmaps),
                         )
                     }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // Free RAM: for when a module got stuck and did not give its memory back.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (freeing) Color(0xFF252A3D) else Palette.Accent.copy(alpha = 0.16f))
+                            .border(1.dp, Palette.Accent.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .clickable(enabled = !freeing) {
+                                if (activeTasks.isNotEmpty()) {
+                                    freeResult = "Wait for the running task to finish"
+                                    onMessage?.invoke("Wait for the running task to finish")
+                                    return@clickable
+                                }
+                                freeing = true
+                                freeResult = null
+                                scope.launch {
+                                    val before = snap.totalPssMb
+                                    freeAppRam(context)
+                                    delay(600L)
+                                    val after = withContext(Dispatchers.Default) {
+                                        SystemActivityMonitor.captureRamSnapshot(context)
+                                    }
+                                    ramSnapshot = after
+                                    val freed = (before - after.totalPssMb).coerceAtLeast(0f)
+                                    freeResult = String.format(
+                                        Locale.US,
+                                        "Freed %.0f MB · %.0f → %.0f MB",
+                                        freed,
+                                        before,
+                                        after.totalPssMb,
+                                    )
+                                    onMessage?.invoke(String.format(Locale.US, "Freed %.0f MB", freed))
+                                    freeing = false
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (freeing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(15.dp),
+                                    strokeWidth = 2.dp,
+                                    color = Palette.Accent,
+                                )
+                            } else {
+                                Glyph(LucideIcons.Sparkles, Palette.Accent, size = 15.dp)
+                            }
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                if (freeing) "Freeing RAM…" else "Free RAM",
+                                style = Type.BodyStrong.copy(fontSize = 13.sp, color = Color(0xFFE2E8F0)),
+                            )
+                        }
+                    }
+                    Text(
+                        freeResult ?: "Releases AI models, decoded frames and image caches. Use it if memory stays high after a task.",
+                        style = Type.Small.copy(fontSize = 11.sp, color = Color(0xFF98A3C7)),
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
                 } else {
                     Text(
                         "Sampling process memory…",
@@ -552,6 +618,27 @@ fun SystemActivityAndNerdStatsSheet(
             }
         }
     }
+}
+
+/**
+ * Gives back memory a module may still hold: the engine's AI models and decoded frames, the preview
+ * bitmaps, and the timeline / picker thumbnails, then asks the JVM to collect. Engine calls run on
+ * the command thread, after any edit in flight.
+ */
+private suspend fun freeAppRam(context: android.content.Context) {
+    withContext(io.github.artcraftandroid.capcraft.engine.Threads.commands) {
+        runCatching { io.github.artcraftandroid.capcraft.core.releaseAiModels() }
+        runCatching { io.github.artcraftandroid.capcraft.core.trimMemory() }
+    }
+    runCatching { PreviewCacheManager.getInstance(context).clearFrameCache() }
+    runCatching { io.github.artcraftandroid.capcraft.ui.editor.Thumbs.clear() }
+    runCatching { clearPickerThumbnails() }
+    withContext(Dispatchers.Default) {
+        Runtime.getRuntime().gc()
+        System.runFinalization()
+        Runtime.getRuntime().gc()
+    }
+    SimpulLogManager.event("memory", "free RAM requested from Nerd stats")
 }
 
 @Composable

@@ -225,6 +225,13 @@ impl Enhancers {
         self.gate.is_busy()
     }
 
+    /// Drops the model from memory; it loads again on next use.
+    pub fn release(&self) {
+        if let Ok(mut held) = self.model.lock() {
+            *held = None;
+        }
+    }
+
     /// Asks the running enhancement to stop after the frame in hand.
     pub fn cancel(&self) {
         self.gate.cancel();

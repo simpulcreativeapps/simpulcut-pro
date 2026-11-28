@@ -16,11 +16,28 @@ data class ReleaseEntry(
 
 /**
  * Structured in-app changelog registry covering every SimpulCut Pro Beta release from
- * `0.0.5-beta` through `0.2.1-beta`.
+ * `0.0.5-beta` through `0.3.0-beta`.
  */
 object ReleaseChangelog {
 
     val entries: List<ReleaseEntry> = listOf(
+        ReleaseEntry(
+            versionName = "0.3.0-beta",
+            versionCode = 30000,
+            date = "2026-11-28",
+            title = "Photo Editor, Templates, Describe Your Edit & Lighter on Memory",
+            highlights = listOf(
+                "A new Photo tab and a photo editor without a timeline: crop, adjust, smart lighting, remove background, retouch, filters, text and stickers, with pinch-zoom and press-and-hold to compare.",
+                "Save photos as JPEG, PNG or transparent PNG (after Remove BG), up to 4096 px.",
+                "Templates: turn any edit of up to 2 minutes into a template. Your videos and photos become empty slots; effects, text and timing stay. Share it with the community, anonymously or with your name.",
+                "Describe your edit: type what you want, in Indonesian or English, and an AI that runs on your phone plans the steps. You check the plan before anything changes. Choose Low, Mid, High or Ultra; SimpulCut recommends the one that fits your phone.",
+                "Uses less memory: AI models are released when you close a project, and only one heavy AI job runs at a time. This should stop the crashes some of you saw during Remove BG.",
+                "Light mode (Settings → Preferences) for phones with 4 GB of RAM or less: AI loads only when used and is released right after. It turns on by itself on those phones.",
+                "Manage storage in the Me tab: see how much space SimpulCut uses, and delete downloaded AI models, big projects or the cache.",
+                "The speed gauge next to the preview quality now moves whenever SimpulCut is loading or working, however short.",
+                "Free RAM button in Stats for Nerds, for when memory stays high after a task.",
+            ),
+        ),
         ReleaseEntry(
             versionName = "0.2.1-beta",
             versionCode = 21000,

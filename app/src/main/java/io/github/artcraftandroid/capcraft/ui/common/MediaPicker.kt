@@ -119,6 +119,9 @@ private val thumbs = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
     override fun sizeOf(key: String, value: Bitmap) = value.byteCount
 }
 
+/** Drops the picker's cached thumbnails (Nerd stats → Free RAM). */
+fun clearPickerThumbnails() = thumbs.evictAll()
+
 /** The leave the picker needs: all media, or (Android 14 on) the user's own choice of it. */
 private fun permissions(): Array<String> = when {
     Build.VERSION.SDK_INT >= 34 -> arrayOf(

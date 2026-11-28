@@ -151,6 +151,21 @@ object SimpulCrashCollector {
     private val _pendingCrashReport = MutableStateFlow<CrashReportRecord?>(null)
     val pendingCrashReport: StateFlow<CrashReportRecord?> = _pendingCrashReport.asStateFlow()
 
+    /**
+     * The engine's own record of a native crash: the `FATAL [thread] crash: SIGSEGV ... in
+     * <module>+offset` line its signal handler writes to `files/engine/logs`, from the newest logs.
+     */
+    private fun engineFatalLine(context: Context): String? = runCatching {
+        val logs = java.io.File(context.filesDir, "engine/logs")
+        logs.listFiles { f -> f.name.startsWith("concat-") && f.name.endsWith(".log") }
+            ?.sortedByDescending { it.name }
+            ?.take(3)
+            ?.firstNotNullOfOrNull { file ->
+                file.useLines { lines -> lines.filter { it.contains("FATAL [") && it.contains("crash:") }.lastOrNull() }
+            }
+            ?.take(400)
+    }.getOrNull()
+
     private fun formatTime(tsMs: Long): String =
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(tsMs))
 
@@ -269,6 +284,11 @@ object SimpulCrashCollector {
                             appendLine("Process Importance: ${info.importance}")
                             if (!info.description.isNullOrBlank()) {
                                 appendLine("System Description: $desc")
+                            }
+                            if (info.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
+                                engineFatalLine(app)?.let {
+                                    appendLine("Engine: ${SimpulLogManager.redactSensitivePaths(it)}")
+                                }
                             }
                         }.trimEnd()
 

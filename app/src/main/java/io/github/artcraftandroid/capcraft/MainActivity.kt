@@ -38,6 +38,8 @@ sealed interface Screen {
     data object Home : Screen
     /** The editor on a project; [incoming] are files to add to its main track first. */
     data class Editor(val path: String, val incoming: List<Uri> = emptyList(), val then: String? = null) : Screen
+    /** The photo editor (no timeline) on a photo project; it can hand the project to [Editor]. */
+    data class Photo(val path: String, val incoming: List<Uri> = emptyList(), val then: String? = null) : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -145,7 +147,20 @@ private fun App(shared: List<Uri>, consumeShared: () -> Unit) {
             Screen.Home -> HomeScreen(
                 shared = shared,
                 consumeShared = consumeShared,
-                open = { path, incoming, then -> screen = Screen.Editor(path, incoming, then) },
+                open = { path, incoming, then ->
+                    screen = if (io.github.artcraftandroid.capcraft.ui.editor.opensAsPhoto(path, incoming, then)) {
+                        Screen.Photo(path, incoming, then)
+                    } else {
+                        Screen.Editor(path, incoming, then)
+                    }
+                },
+            )
+            is Screen.Photo -> io.github.artcraftandroid.capcraft.ui.editor.PhotoEditorScreen(
+                path = s.path,
+                incoming = s.incoming,
+                then = s.then,
+                close = { screen = Screen.Home },
+                openFullEditor = { screen = Screen.Editor(s.path) },
             )
             is Screen.Editor -> EditorScreen(
                 path = s.path,

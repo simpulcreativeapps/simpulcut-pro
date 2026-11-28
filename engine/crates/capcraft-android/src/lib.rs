@@ -33,6 +33,7 @@ use concat_host::{AppDirs, Titles};
 
 #[cfg(target_os = "android")]
 pub mod android;
+pub mod assist;
 pub mod background;
 pub mod beats;
 pub mod body;
@@ -62,6 +63,7 @@ pub mod slowmo;
 pub mod speech;
 pub mod stabilize;
 pub mod subtitles;
+pub mod templates;
 pub mod text_tools;
 pub mod tracking;
 pub mod uvr_separation;
@@ -206,6 +208,69 @@ pub fn trim_memory() {
     if let Ok(context) = context() {
         context.monitor.clear();
     }
+    release_ai_models();
+}
+
+/// Drops the AI models (cutout, brush, enhance, voice) from memory. Each
+/// loads again from disk the next time it is used; a job running now keeps
+/// its own reference until it ends.
+#[uniffi::export]
+pub fn release_ai_models() {
+    if let Ok(cutouts) = cutout::cutouts() {
+        cutouts.release();
+    }
+    if let Ok(brushes) = cutout::brushes() {
+        brushes.release();
+    }
+    if let Ok(enhancers) = enhance::enhancers() {
+        enhancers.release();
+    }
+    speech::speech().release();
+    assist::release();
+}
+
+static LIGHT_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether light mode is on.
+pub(crate) fn light_mode() -> bool {
+    LIGHT_MODE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Light mode, for phones with little memory: AI models use two threads and
+/// are dropped after every job, and the frame cache is 128 MB. Off: four
+/// threads, models kept until the editor closes, and the cache a share of
+/// the phone's memory.
+#[uniffi::export]
+pub fn set_light_mode(on: bool) {
+    LIGHT_MODE.store(on, std::sync::atomic::Ordering::Relaxed);
+    concat_vision::runtime::set_max_threads(if on { 2 } else { 4 });
+    let pool = concat_host::scheduler().pool();
+    if on {
+        pool.set_budget(128 * 1024 * 1024);
+        release_ai_models();
+    } else {
+        pool.set_budget(concat_media::ReaderPool::frame_budget(
+            concat_host::memory::total(),
+        ));
+    }
+}
+
+/// One heavy AI job at a time across cutout, brush and enhance: two models
+/// in memory at once is what a phone with little RAM cannot hold. Dropping
+/// the guard ends the job, and in light mode drops the models too.
+pub(crate) struct HeavyJob(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
+
+impl Drop for HeavyJob {
+    fn drop(&mut self) {
+        if LIGHT_MODE.load(std::sync::atomic::Ordering::Relaxed) {
+            release_ai_models();
+        }
+    }
+}
+
+pub(crate) fn heavy_job() -> HeavyJob {
+    static GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    HeavyJob(GATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
 }
 
 /// Where an export named `name` is written before the app publishes it:

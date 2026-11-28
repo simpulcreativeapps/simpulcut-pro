@@ -177,6 +177,11 @@ pub fn list(config: &Path) -> Vec<TemplateInfo> {
     templates
 }
 
+/// One bundle in gallery form.
+pub fn info(root: &Path) -> Result<TemplateInfo, String> {
+    read_info(root)
+}
+
 /// Reads one bundle's manifest into gallery form.
 fn read_info(root: &Path) -> Result<TemplateInfo, String> {
     let manifest = root.join(MANIFEST);
@@ -275,6 +280,28 @@ pub fn instantiate(
     name: &str,
     fills: Vec<SlotFill>,
 ) -> Result<projects::ProjectInfo, String> {
+    build(template, location, name, fills, true)
+}
+
+/// Unpacks a template into a fresh project and leaves its slots as slots,
+/// for a host that copies the user's files into the new project first and
+/// fills the slots afterwards (`Command::FillSlot`), so the media lives in
+/// the project's own folder rather than wherever it was picked from.
+pub fn unpack(
+    template: &str,
+    location: &str,
+    name: &str,
+) -> Result<projects::ProjectInfo, String> {
+    build(template, location, name, Vec::new(), false)
+}
+
+fn build(
+    template: &str,
+    location: &str,
+    name: &str,
+    fills: Vec<SlotFill>,
+    require_all: bool,
+) -> Result<projects::ProjectInfo, String> {
     let bundle = PathBuf::from(template);
     let manifest = bundle.join(MANIFEST);
     let bytes = std::fs::read(&manifest)
@@ -288,7 +315,7 @@ pub fn instantiate(
         .iter()
         .filter(|slot| !fills.iter().any(|fill| fill.media_id == slot.media_id))
         .collect();
-    if !unfilled.is_empty() {
+    if require_all && !unfilled.is_empty() {
         return Err(format!("{} slot(s) still need a clip", unfilled.len()));
     }
 

@@ -19,7 +19,7 @@ use crate::session::MobileSession;
 use crate::speech::SpeechListener;
 use crate::{MobileError, context};
 
-fn enhancers() -> Result<&'static Enhancers, MobileError> {
+pub(crate) fn enhancers() -> Result<&'static Enhancers, MobileError> {
     static ONE: OnceLock<Enhancers> = OnceLock::new();
     let data = context()?.dirs.data.clone();
     Ok(ONE.get_or_init(|| Enhancers::new(&data)))
@@ -103,6 +103,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-enhance".to_owned())
             .spawn(move || {
+                let _heavy = crate::heavy_job();
                 let request = EnhanceRequest {
                     media_path: current.path,
                     still: current.still,

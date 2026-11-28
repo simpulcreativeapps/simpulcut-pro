@@ -295,6 +295,8 @@ fun HomeScreen(
     var about by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var donate by remember { mutableStateOf(false) }
+    var storage by remember { mutableStateOf(false) }
+    var storageRefresh by remember { mutableIntStateOf(0) }
     var support by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf(false) }
     var earlyAccess by remember { mutableStateOf(false) }
@@ -314,7 +316,7 @@ fun HomeScreen(
             support = true
         }
     }
-    /** 0 Edit, 1 Projects, 2 Me. */
+    /** 0 Edit, 1 Projects, 2 Me, 3 Photo (shown second in the bar). */
     var tab by remember { mutableIntStateOf(0) }
     var searching by remember { mutableStateOf(false) }
     /** Projects ticked in Select; null when not selecting. */
@@ -408,6 +410,8 @@ fun HomeScreen(
 
     var audioTools by remember { mutableStateOf(false) }
     var photoTools by remember { mutableStateOf(false) }
+    var templateCreate by remember { mutableStateOf(false) }
+    var templatePick by remember { mutableStateOf<TemplateEntry?>(null) }
     // Shoot and record: the phone's camera records into our cache, and what it records starts a project
     val homeContext = LocalContext.current
     // Kept as a path (not a Uri) so it survives the activity being recreated while the camera is open.
@@ -564,6 +568,17 @@ fun HomeScreen(
                         onSettings = { settings = true },
                         onDonate = { support = true },
                     )
+                    4 -> TemplatesTab(
+                        refreshKey = refresh,
+                        onPick = { templatePick = it },
+                        onCreate = { templateCreate = true },
+                    )
+                    3 -> PhotoTab(
+                        projects = projects.orEmpty(),
+                        colors = PhotoTabColors(Home.Background, Home.Ink, Home.OnInk, Home.Muted, Home.Tile, Home.Round),
+                        onStart = { uris, then -> startProject(uris, then) },
+                        onOpen = { edit(it.path, emptyList(), null) },
+                    )
                     1 -> ProjectsTab(
                         projects = projects,
                         searching = searching,
@@ -584,6 +599,8 @@ fun HomeScreen(
                     else -> MeTab(
                         onSettings = { settings = true },
                         onDonate = { donate = true },
+                        onStorage = { storage = true },
+                        storageRefresh = storageRefresh,
                         onSupport = { support = true },
                         onDiagnostics = { diagnostics = true },
                         onNerdStats = { nerdStats = true },
@@ -649,6 +666,20 @@ fun HomeScreen(
                 audioTools = false
                 shortcut(id, videoOnly = true)
             }
+        }
+        if (templateCreate) {
+            CreateTemplateSheet(projects.orEmpty(), onDismiss = { templateCreate = false }) { p ->
+                templateCreate = false
+                edit(p.path, emptyList(), "template")
+            }
+        }
+        templatePick?.let { entry ->
+            TemplateFlow(
+                entry,
+                onClose = { templatePick = null; refresh++ },
+                open = { path -> templatePick = null; edit(path, emptyList(), null) },
+                onMessage = { message = it },
+            )
         }
         if (photoTools) {
             ToolsSheet("Photo tools", PHOTO_TOOLS, onClose = { photoTools = false }) { id ->
@@ -798,6 +829,19 @@ fun HomeScreen(
         }
         if (licences) LicencesScreen(onBack = { licences = false })
         if (donate) DonateScreen(onBack = { donate = false }, onMessage = { message = it })
+        if (storage) {
+            StorageScreen(
+                colors = StorageColors(Home.Background, Home.Ink, Home.Muted, Home.Tile, Home.Hairline, Home.Field),
+                cacheSize = ::cacheSize,
+                clearCache = ::clearCaches,
+                onBack = {
+                    storage = false
+                    storageRefresh++
+                    refresh++
+                },
+                onMessage = { message = it },
+            )
+        }
         if (diagnostics) DiagnosticsScreen(onBack = { diagnostics = false }, onMessage = { message = it })
         if (nerdStats) {
             SystemActivityAndNerdStatsSheet(
@@ -1540,6 +1584,8 @@ private fun BottomBar(tab: Int, latest: ProjectSummary?, onTab: (Int) -> Unit) {
         Row(Modifier.fillMaxWidth().height(58.dp)) {
             listOf(
                 Triple("Edit", LucideIcons.Scissors, 0),
+                Triple("Templates", LucideIcons.LayoutTemplate, 4),
+                Triple("Photo", LucideIcons.Image, 3),
                 Triple("Projects", LucideIcons.Folder, 1),
                 Triple("Me", LucideIcons.UserRound, 2),
             ).forEach { (label, icon, i) ->
@@ -1561,7 +1607,12 @@ private fun BottomBar(tab: Int, latest: ProjectSummary?, onTab: (Int) -> Unit) {
                         else -> Glyph(icon, if (on) Home.Ink else Home.Muted, size = 23.dp)
                     }
                     Spacer(Modifier.height(3.dp))
-                    Text(label, style = ink(11f, if (on) FontWeight.SemiBold else FontWeight.Normal, if (on) Home.Ink else Home.Muted))
+                    Text(
+                        label,
+                        style = ink(11f, if (on) FontWeight.SemiBold else FontWeight.Normal, if (on) Home.Ink else Home.Muted),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }
@@ -1584,6 +1635,8 @@ private fun MeTab(
     onDonate: () -> Unit,
     onSupport: () -> Unit,
     onDiagnostics: () -> Unit,
+    onStorage: () -> Unit = {},
+    storageRefresh: Int = 0,
     onNerdStats: () -> Unit = {},
     onEarlyAccess: () -> Unit = {},
     onFeatureRequest: () -> Unit = {},
@@ -1636,6 +1689,13 @@ private fun MeTab(
                 io.github.artcraftandroid.capcraft.diag.SimpulLogManager.trace("HomeScreen", "MeTab.onDonate") { "open DonateScreen" }
                 onDonate()
             })
+
+            // 3b. Manage storage: SimpulCut's share of the phone's storage; opens the Storage screen.
+            MeStorageCard(
+                colors = StorageColors(Home.Background, Home.Ink, Home.Muted, Home.Tile, Home.Hairline, Home.Field),
+                refreshKey = storageRefresh,
+                onOpen = onStorage,
+            )
 
             // 4. Request a feature (with live status) + Report a bug. Settings live behind the gear icon.
             MeFeedbackCard(
@@ -2294,6 +2354,32 @@ private fun SettingsScreen(
 
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Home.Hairline))
 
+                // Light mode: less memory for phones with little RAM.
+                val lightOn = io.github.artcraftandroid.capcraft.engine.LightMode.state.value
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            io.github.artcraftandroid.capcraft.engine.LightMode.set(context, !lightOn)
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Glyph(LucideIcons.Leaf, Palette.Accent, size = 18.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Light mode", style = ink(15f, FontWeight.SemiBold))
+                        Text(
+                            "Uses less RAM. AI tools load when used and are released after, so they start a little slower.",
+                            style = ink(11.5f, color = Home.Muted),
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    SimpulTogglePill(on = lightOn)
+                }
+
+                Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Home.Hairline))
+
                 // Row 3: Clear cache
                 Row(
                     Modifier
@@ -2758,7 +2844,7 @@ private fun DonateScreen(onBack: () -> Unit, onMessage: (String) -> Unit) {
 }
 
 /** How much the engine could make again if it were deleted (see [clearCaches]). */
-private fun cacheSize(context: android.content.Context): Long {
+internal fun cacheSize(context: android.content.Context): Long {
     fun sizeOf(f: java.io.File): Long = if (f.isDirectory) f.listFiles().orEmpty().sumOf { sizeOf(it) } else f.length()
     val app = context.cacheDir.listFiles().orEmpty().filter { it.name != "exports" }.sumOf { sizeOf(it) }
     val projects = java.io.File(context.filesDir, "projects").listFiles().orEmpty().sumOf { p ->
@@ -2771,7 +2857,7 @@ private fun cacheSize(context: android.content.Context): Long {
 private fun kept(f: java.io.File): Boolean = listOf("reverse-", "enhance-", "stabilize-").any { f.name.startsWith(it) } && !f.name.contains(".part.")
 
 /** Deletes what the engine can make again: the app's cache and each project's cache folder. */
-private fun clearCaches(context: android.content.Context): Long {
+internal fun clearCaches(context: android.content.Context): Long {
     fun sizeOf(f: java.io.File): Long = if (f.isDirectory) f.listFiles().orEmpty().sumOf { sizeOf(it) } else f.length()
     var freed = 0L
     context.cacheDir.listFiles().orEmpty().filter { it.name != "exports" }.forEach { freed += sizeOf(it); it.deleteRecursively() }

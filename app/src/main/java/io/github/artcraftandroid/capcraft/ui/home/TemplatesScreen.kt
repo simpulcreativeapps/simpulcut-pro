@@ -1,0 +1,787 @@
+package io.github.artcraftandroid.capcraft.ui.home
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.artcraftandroid.capcraft.core.ProjectSummary
+import io.github.artcraftandroid.capcraft.core.TemplateFill
+import io.github.artcraftandroid.capcraft.core.TemplateSummary
+import io.github.artcraftandroid.capcraft.core.deleteProject
+import io.github.artcraftandroid.capcraft.core.deleteTemplate
+import io.github.artcraftandroid.capcraft.core.fillTemplate
+import io.github.artcraftandroid.capcraft.core.importTemplateJson
+import io.github.artcraftandroid.capcraft.core.listTemplates
+import io.github.artcraftandroid.capcraft.core.unpackTemplate
+import io.github.artcraftandroid.capcraft.engine.Media
+import io.github.artcraftandroid.capcraft.engine.Threads
+import io.github.artcraftandroid.capcraft.engine.templates.CommunityTemplate
+import io.github.artcraftandroid.capcraft.engine.templates.TemplateCommunity
+import io.github.artcraftandroid.capcraft.engine.userMessage
+import io.github.artcraftandroid.capcraft.ui.Glyph
+import io.github.artcraftandroid.capcraft.ui.LucideIcons
+import io.github.artcraftandroid.capcraft.ui.common.ConfirmDialog
+import io.github.artcraftandroid.capcraft.ui.common.MediaKinds
+import io.github.artcraftandroid.capcraft.ui.common.MediaPick
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The solid colours slots are drawn in, so a template shows its rhythm without anyone's footage. */
+private val SlotColors = listOf(Color(0xFF00CAE0), Color(0xFF7C5CFF), Color(0xFFFF8A3D), Color(0xFF3DDC84), Color(0xFFFF5C8A))
+private val MusicColor = Color(0xFF5B6275)
+private const val ROW_LIMIT = 10
+
+private fun clock(s: Double): String {
+    val total = s.toInt().coerceAtLeast(0)
+    return "%d:%02d".format(total / 60, total % 60)
+}
+
+@Composable
+private fun txt(size: Float, weight: FontWeight = FontWeight.Normal, color: Color = CurrentSimpulSurfacePalette.ink) =
+    TextStyle(color = color, fontSize = size.sp, fontWeight = weight)
+
+/** A template to show: one of the person's own, or one shared by the community. */
+sealed interface TemplateEntry {
+    data class Mine(val template: TemplateSummary) : TemplateEntry
+    data class Community(val template: CommunityTemplate) : TemplateEntry
+}
+
+/** A slot as the strip draws it. */
+private class StripSlot(val audio: Boolean, val seconds: Double)
+
+private fun TemplateSummary.strip() = slots.map { StripSlot(it.kind == "audio", it.seconds) }
+private fun CommunityTemplate.strip() = List(slots.coerceAtLeast(1)) { StripSlot(false, 1.0) }
+
+private fun TemplateSummary.line(): String {
+    val clips = slots.count { it.kind != "audio" }
+    val music = slots.any { it.kind == "audio" }
+    return "$clips ${if (clips == 1) "clip" else "clips"}${if (music) " + music" else ""} · ${clock(seconds)}"
+}
+
+private fun CommunityTemplate.line() = "$slots ${if (slots == 1) "slot" else "slots"} · ${clock(seconds)}"
+
+// ── Templates tab ──
+
+/**
+ * Home's Templates tab: the person's own templates (Create first) and the community's, as a grid of
+ * portrait cards on Home's own surface. Tapping a card hands it to [onPick] (Home shows its detail
+ * sheet over everything); Create asks Home for the recent-projects sheet. [refreshKey] reloads.
+ */
+@Composable
+fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () -> Unit) {
+    val s = CurrentSimpulSurfacePalette
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val mine by produceState<List<TemplateSummary>?>(null, refreshKey) {
+        value = withContext(Threads.thumbnails) { runCatching { listTemplates() }.getOrDefault(emptyList()) }
+    }
+    var community by remember { mutableStateOf<List<CommunityTemplate>?>(null) }
+    var communityError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(tab, refreshKey) {
+        if (tab == 1) {
+            communityError = null
+            TemplateCommunity.list()
+                .onSuccess { community = it }
+                .onFailure { communityError = "Community templates need an internet connection."; if (community == null) community = emptyList() }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(s.background).statusBarsPadding()) {
+        Text(
+            "Templates",
+            style = txt(22f, FontWeight.Bold),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+        )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("My templates", "Community").forEachIndexed { i, label ->
+                Box(
+                    Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp))
+                        .background(if (tab == i) s.ink else s.tile)
+                        .clickable { tab = i }
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(label, style = txt(14f, FontWeight.Medium, if (tab == i) s.onInk else s.ink)) }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (tab == 0) {
+                val list = mine
+                Grid {
+                    item(key = "create") { CreateCard(onCreate) }
+                    when {
+                        list == null -> items(2) { LoadingCard() }
+                        list.isEmpty() -> item(key = "hint") { HintCard() }
+                        else -> items(list, key = { it.path }) { t ->
+                            GridCard(t.name, t.line(), t.poster, t.strip(), if (t.community) t.author ?: "Anonymous" else null) {
+                                onPick(TemplateEntry.Mine(t))
+                            }
+                        }
+                    }
+                }
+            } else {
+                val list = community
+                when {
+                    list == null -> Grid { items(3) { LoadingCard() } }
+                    list.isEmpty() -> Empty(communityError ?: "No community templates yet. Share one of yours to be the first.")
+                    else -> Grid {
+                        items(list, key = { it.id }) { c ->
+                            GridCard(c.name, c.line(), null, c.strip(), c.author.ifBlank { "Anonymous" }) { onPick(TemplateEntry.Community(c)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val CardArt = Modifier.fillMaxWidth().aspectRatio(0.62f)
+
+@Composable
+private fun CreateCard(onClick: () -> Unit) {
+    val s = CurrentSimpulSurfacePalette
+    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+        Box(
+            CardArt.clip(RoundedCornerShape(12.dp)).background(s.tile).border(1.dp, s.hairline, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(10.dp)) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(s.accent), contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.Plus, s.onAccent, size = 22.dp)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("Turn a project into a template", style = txt(12f, color = s.muted), maxLines = 3)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text("Create", style = txt(13f, FontWeight.Medium), maxLines = 1)
+    }
+}
+
+@Composable
+private fun HintCard() {
+    val s = CurrentSimpulSurfacePalette
+    Box(CardArt.clip(RoundedCornerShape(12.dp)).background(s.tile).padding(12.dp), contentAlignment = Alignment.Center) {
+        Text(
+            "A template keeps a video's effects, text, music and timing. Fill it with new clips in one go.",
+            style = txt(12f, color = s.muted),
+        )
+    }
+}
+
+@Composable
+private fun LoadingCard() {
+    val s = CurrentSimpulSurfacePalette
+    Box(CardArt.clip(RoundedCornerShape(12.dp)).background(s.tile), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(Modifier.size(20.dp), color = s.accent, strokeWidth = 2.dp)
+    }
+}
+
+
+/** Pick which project becomes a template; it opens in the editor with the Save as template dialog. */
+@Composable
+fun CreateTemplateSheet(projects: List<ProjectSummary>, onDismiss: () -> Unit, onPick: (ProjectSummary) -> Unit) {
+    val s = CurrentSimpulSurfacePalette
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.fillMaxSize().background(Color(0x66000000)).clickable(onClick = onDismiss),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(s.sheet)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .navigationBarsPadding().padding(vertical = 16.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).clip(CircleShape).background(s.grabber))
+            Spacer(Modifier.height(14.dp))
+            Text("Create a template", style = txt(17f, FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp))
+            Text(
+                "Pick a project. Its videos and photos become empty slots; text, music, effects and timing stay.",
+                style = txt(13f, color = s.muted),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            if (projects.isEmpty()) {
+                Text(
+                    "No projects yet. Edit a video first, then come back to turn it into a template.",
+                    style = txt(14f),
+                    modifier = Modifier.padding(16.dp),
+                )
+            } else {
+                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                    projects.take(12).forEach { p ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onPick(p) }.padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val cover = Poster(p.cover)
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(s.tile), contentAlignment = Alignment.Center) {
+                                if (cover != null) Image(cover.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                else Glyph(LucideIcons.Clapperboard, s.muted, size = 20.dp)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(p.name.ifBlank { "Untitled" }, style = txt(15f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(clock(p.durationUs / 1_000_000.0), style = txt(12f, color = s.muted))
+                            }
+                            Glyph(LucideIcons.ChevronRight, s.muted, size = 18.dp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+
+@Composable
+private fun Grid(content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun GridCard(name: String, line: String, poster: String?, strip: List<StripSlot>, author: String?, onClick: () -> Unit) {
+    val s = CurrentSimpulSurfacePalette
+    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+        Art(poster, strip, Modifier.fillMaxWidth().aspectRatio(0.62f).clip(RoundedCornerShape(12.dp)))
+        Spacer(Modifier.height(6.dp))
+        Text(name, style = txt(13f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(line, style = txt(11f, color = s.muted), maxLines = 1)
+        if (author != null) Text("by $author", style = txt(11f, color = s.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun Loading() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(Modifier.size(32.dp), color = CurrentSimpulSurfacePalette.accent, strokeWidth = 3.dp)
+    }
+}
+
+@Composable
+private fun Empty(text: String) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = txt(14f, color = CurrentSimpulSurfacePalette.muted))
+    }
+}
+
+@Composable
+private fun BusyOverlay(text: String) {
+    val s = CurrentSimpulSurfacePalette
+    Box(
+        Modifier.fillMaxSize().background(Color(0x88000000))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.clip(RoundedCornerShape(16.dp)).background(s.sheet).padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CircularProgressIndicator(Modifier.size(32.dp), color = s.accent, strokeWidth = 3.dp)
+            Spacer(Modifier.height(12.dp))
+            Text(text, style = txt(14f))
+        }
+    }
+}
+
+// ── Art ──
+
+/** The poster when there is one, else the slots as solid blocks along the template's length. */
+@Composable
+private fun Art(poster: String?, strip: List<StripSlot>, modifier: Modifier) {
+    val art = Poster(poster)
+    Box(modifier) {
+        if (art != null) {
+            Image(art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            SlotStrip(strip, Modifier.fillMaxSize(), vertical = true)
+            Box(Modifier.align(Alignment.Center)) { Glyph(LucideIcons.LayoutTemplate, Color.White, size = 26.dp) }
+        }
+    }
+}
+
+/**
+ * The slots as solid blocks: across for a strip, stacked for a portrait card. Music, when there is
+ * a music slot, is a grey band along the bottom.
+ */
+@Composable
+private fun SlotStrip(slots: List<StripSlot>, modifier: Modifier, vertical: Boolean = false) {
+    val visual = slots.filter { !it.audio }
+    val music = slots.any { it.audio }
+    Column(modifier.background(CurrentSimpulSurfacePalette.tile)) {
+        val blocks: @Composable (Modifier) -> Unit = { m ->
+            if (visual.isEmpty()) {
+                Box(m.fillMaxSize().background(SlotColors[0].copy(alpha = 0.6f)))
+            } else if (vertical) {
+                Column(m) {
+                    visual.forEachIndexed { i, s ->
+                        Box(
+                            Modifier.weight(s.seconds.coerceAtLeast(0.2).toFloat()).fillMaxWidth()
+                                .padding(bottom = if (i < visual.size - 1) 2.dp else 0.dp)
+                                .background(SlotColors[i % SlotColors.size].copy(alpha = 0.8f)),
+                        )
+                    }
+                }
+            } else {
+                Row(m) {
+                    visual.forEachIndexed { i, s ->
+                        Box(
+                            Modifier.weight(s.seconds.coerceAtLeast(0.2).toFloat()).fillMaxHeight()
+                                .padding(end = if (i < visual.size - 1) 2.dp else 0.dp)
+                                .background(SlotColors[i % SlotColors.size].copy(alpha = 0.8f)),
+                        )
+                    }
+                }
+            }
+        }
+        blocks(Modifier.fillMaxWidth().weight(1f))
+        if (music) Box(Modifier.fillMaxWidth().height(10.dp).background(MusicColor))
+    }
+}
+
+@Composable
+private fun Poster(path: String?): Bitmap? {
+    val bitmap by produceState<Bitmap?>(null, path) {
+        value = if (path == null) null else withContext(Dispatchers.IO) {
+            runCatching { BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = 2 }) }.getOrNull()
+        }
+    }
+    return bitmap
+}
+
+// ── Detail and use ──
+
+/**
+ * A template opened from Home's row or the full list: its detail sheet (preview, Use template, share,
+ * delete), then the per-slot picker. A community template is kept on the phone when it is used.
+ */
+@Composable
+fun TemplateFlow(entry: TemplateEntry, onClose: () -> Unit, open: (path: String) -> Unit, onMessage: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var filling by remember { mutableStateOf<TemplateSummary?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    Box(Modifier.fillMaxSize()) {
+        val f = filling
+        if (f != null) {
+            FillSlots(
+                f,
+                onDismiss = onClose,
+                onDone = { path -> onClose(); open(path) },
+                onMessage = onMessage,
+            )
+        } else {
+            when (entry) {
+                is TemplateEntry.Mine -> MineDetail(
+                    entry.template,
+                    onDismiss = onClose,
+                    onUse = { filling = entry.template },
+                    onDelete = {
+                        scope.launch {
+                            runCatching { withContext(Threads.commands) { deleteTemplate(entry.template.path) } }
+                                .onSuccess { onMessage("Template deleted") }
+                                .onFailure { onMessage(it.userMessage) }
+                            onClose()
+                        }
+                    },
+                    onMessage = onMessage,
+                )
+                is TemplateEntry.Community -> CommunityDetail(
+                    entry.template,
+                    onDismiss = onClose,
+                ) {
+                    busy = "Getting the template…"
+                    scope.launch {
+                        val c = entry.template
+                        runCatching {
+                            withContext(Threads.commands) { importTemplateJson(c.json, c.id.toString(), c.author.ifBlank { null }) }
+                        }.onSuccess { filling = it }
+                            .onFailure { onMessage(it.userMessage) }
+                        busy = null
+                    }
+                }
+            }
+        }
+        busy?.let { BusyOverlay(it) }
+    }
+}
+
+@Composable
+private fun DetailSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val s = CurrentSimpulSurfacePalette
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.fillMaxSize().background(Color(0x66000000)).clickable(onClick = onDismiss),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(s.sheet)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .navigationBarsPadding().padding(16.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).clip(CircleShape).background(s.grabber))
+            Spacer(Modifier.height(14.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun DetailHeader(name: String, line: String, poster: String?, strip: List<StripSlot>) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Art(poster, strip, Modifier.width(72.dp).aspectRatio(0.62f).clip(RoundedCornerShape(10.dp)))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = txt(18f, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text(line, style = txt(13f, color = CurrentSimpulSurfacePalette.muted))
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    SlotStrip(strip, Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(6.dp)))
+    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun MineDetail(
+    t: TemplateSummary,
+    onDismiss: () -> Unit,
+    onUse: () -> Unit,
+    onDelete: () -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val hash by produceState<String?>(null, t.path) { value = withContext(Threads.thumbnails) { TemplateCommunity.hashOf(t.path) } }
+    var shared by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    var askShare by remember { mutableStateOf(false) }
+    var askDelete by remember { mutableStateOf(false) }
+    val alreadyShared = shared || TemplateCommunity.isShared(context, hash)
+
+    DetailSheet(onDismiss) {
+        DetailHeader(t.name, t.line() + if (t.community) " · by ${t.author ?: "Anonymous"}" else "", t.poster, t.strip())
+        SheetButton("Use template", LucideIcons.Clapperboard, accent = true, onClick = onUse)
+        if (!t.community) {
+            when {
+                sharing -> Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = CurrentSimpulSurfacePalette.accent, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Sharing to the community…", style = txt(14f))
+                }
+                alreadyShared -> SheetButton("Shared to the community", LucideIcons.Check, enabled = false) {}
+                hash == null -> SheetButton("Can't be shared (over 2 minutes or too large)", LucideIcons.Info, enabled = false) {}
+                else -> SheetButton("Share to the community", LucideIcons.Share2) { askShare = true }
+            }
+        }
+        SheetButton("Delete template", LucideIcons.Trash2, danger = true) { askDelete = true }
+    }
+
+    if (askShare) {
+        ShareDialog(onDismiss = { askShare = false }) { author ->
+            askShare = false
+            sharing = true
+            scope.launch {
+                TemplateCommunity.share(context, t.path, author)
+                    .onSuccess { shared = true; onMessage("Shared. Thank you!") }
+                    .onFailure { onMessage(it.userMessage) }
+                sharing = false
+            }
+        }
+    }
+    if (askDelete) {
+        ConfirmDialog(
+            text = "Delete \"${t.name}\"? Projects made from it are kept.",
+            confirm = "Delete",
+            destructive = true,
+            onDismiss = { askDelete = false },
+        ) { askDelete = false; onDelete() }
+    }
+}
+
+@Composable
+private fun CommunityDetail(c: CommunityTemplate, onDismiss: () -> Unit, onUse: () -> Unit) {
+    DetailSheet(onDismiss) {
+        DetailHeader(c.name, "${c.line()} · by ${c.author.ifBlank { "Anonymous" }}", null, c.strip())
+        Text(
+            "Shared by the community without any videos, photos or music. You pick your own for each slot.",
+            style = txt(13f, color = CurrentSimpulSurfacePalette.muted),
+        )
+        Spacer(Modifier.height(12.dp))
+        SheetButton("Use template", LucideIcons.Clapperboard, accent = true, onClick = onUse)
+    }
+}
+
+@Composable
+private fun SheetButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: Boolean = false,
+    danger: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val s = CurrentSimpulSurfacePalette
+    val color = when {
+        !enabled -> s.muted
+        danger -> Color(0xFFE5484D)
+        accent -> s.onAccent
+        else -> s.ink
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (accent) s.accent else s.tile)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Glyph(icon, color, size = 20.dp)
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = txt(15f, FontWeight.Medium, color))
+    }
+}
+
+/** Share once: anonymously or under a name the user types (letters and digits, 40 at most). */
+@Composable
+private fun ShareDialog(onDismiss: () -> Unit, onShare: (author: String?) -> Unit) {
+    var named by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    val white = Color.White
+    ConfirmDialog(
+        text = "Share to the community",
+        confirm = "Share",
+        onDismiss = onDismiss,
+        content = {
+            Column {
+                Text(
+                    "Others can use your template's effects, text and timing. No videos, photos or music are sent: " +
+                        "they stay empty slots, and people pick their own song. Each template is shared once.",
+                    style = TextStyle(color = Color(0xFFA3A3A3), fontSize = 12.sp),
+                )
+                Spacer(Modifier.height(12.dp))
+                listOf(false to "Anonymous", true to "Use a name").forEach { (value, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable { named = value },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.size(18.dp).clip(CircleShape)
+                                .background(if (named == value) Color(0xFF00CAE0) else Color(0xFF3A3A3A)),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(label, style = TextStyle(color = white, fontSize = 14.sp))
+                    }
+                }
+                if (named) {
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A2A))
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                    ) {
+                        if (name.isEmpty()) Text("Your name", style = TextStyle(color = Color(0xFF8A8A8A), fontSize = 14.sp))
+                        BasicTextField(
+                            value = name,
+                            onValueChange = { v ->
+                                val c = TemplateCommunity.cleanName(v.replace("\n", " "))
+                                name = if (v.endsWith(" ") && c.isNotEmpty() && c.length < 40) "$c " else c
+                            },
+                            singleLine = true,
+                            textStyle = TextStyle(color = white, fontSize = 14.sp),
+                            cursorBrush = SolidColor(Color(0xFF00CAE0)),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        },
+    ) { onShare(if (named) TemplateCommunity.cleanName(name).ifBlank { null } else null) }
+}
+
+/**
+ * One file per slot, in timeline order: videos or photos from the app's picker, songs from the
+ * system's file picker. Then a new project is made, the files are copied into it, the slots filled.
+ */
+@Composable
+private fun FillSlots(
+    t: TemplateSummary,
+    onDismiss: () -> Unit,
+    onDone: (String) -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    val s = CurrentSimpulSurfacePalette
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picked = remember(t.path) { mutableStateListOf<Uri?>().apply { repeat(t.slots.size) { add(null) } } }
+    var audioFor by remember { mutableIntStateOf(-1) }
+    var working by remember { mutableStateOf(false) }
+    BackHandler(enabled = !working, onBack = onDismiss)
+    val song = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && audioFor in picked.indices) picked[audioFor] = uri
+        audioFor = -1
+    }
+    fun pick(i: Int) {
+        if (t.slots[i].kind == "audio") {
+            audioFor = i
+            song.launch(arrayOf("audio/*"))
+        } else {
+            MediaPick.open(kinds = MediaKinds.BOTH, multiple = false) { uris -> uris.firstOrNull()?.let { picked[i] = it } }
+        }
+    }
+    fun make() {
+        if (working || picked.any { it == null }) return
+        working = true
+        scope.launch {
+            var projectPath: String? = null
+            runCatching {
+                withContext(Threads.commands) {
+                    val project = unpackTemplate(t.path, t.name)
+                    projectPath = project.path
+                    val fills = t.slots.mapIndexed { i, slot ->
+                        val file = Media.importUri(context, project.path, picked[i]!!)
+                        TemplateFill(slot.mediaId, file.absolutePath)
+                    }
+                    fillTemplate(project.path, fills).path
+                }
+            }.onSuccess { onDone(it) }
+                .onFailure { error ->
+                    projectPath?.let { p -> withContext(Threads.commands) { runCatching { deleteProject(p) } } }
+                    onMessage(error.userMessage)
+                    working = false
+                }
+        }
+    }
+
+    Box(
+        Modifier.fillMaxSize().background(s.background)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+    ) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = !working, onClick = onDismiss), contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.X, s.ink, size = 22.dp, description = "Close")
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(t.name, style = txt(17f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Pick a file for each slot", style = txt(12f, color = s.muted))
+                }
+            }
+            SlotStrip(t.strip(), Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(32.dp).clip(RoundedCornerShape(6.dp)))
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                var visualIndex = 0
+                t.slots.forEachIndexed { i, slot ->
+                    val audio = slot.kind == "audio"
+                    val color = if (audio) MusicColor else SlotColors[(visualIndex++) % SlotColors.size]
+                    val done = picked[i] != null
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 64.dp).clip(RoundedCornerShape(14.dp)).background(s.tile)
+                            .clickable(enabled = !working) { pick(i) }.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(color), contentAlignment = Alignment.Center) {
+                            Glyph(
+                                when {
+                                    done -> LucideIcons.Check
+                                    audio -> LucideIcons.Music
+                                    else -> LucideIcons.Plus
+                                },
+                                Color.White,
+                                size = 20.dp,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(slot.name, style = txt(15f, FontWeight.Medium))
+                            Text(
+                                when {
+                                    done -> "Picked · tap to change"
+                                    audio -> "Pick a song · ${"%.1f".format(slot.seconds)} s"
+                                    else -> "Pick a video or photo · ${"%.1f".format(slot.seconds)} s"
+                                },
+                                style = txt(12f, color = s.muted),
+                            )
+                        }
+                    }
+                }
+            }
+            val ready = picked.none { it == null }
+            Box(
+                Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp))
+                    .background(if (ready && !working) s.accent else s.tile)
+                    .clickable(enabled = ready && !working) { make() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (ready) "Make video" else "${picked.count { it == null }} slot(s) left",
+                    style = txt(15f, FontWeight.SemiBold, if (ready && !working) s.onAccent else s.muted),
+                )
+            }
+        }
+        if (working) BusyOverlay("Making your project…")
+    }
+}

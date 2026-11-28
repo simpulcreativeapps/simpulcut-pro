@@ -18,6 +18,7 @@ workspace = true
 [dependencies]
 concat-core.workspace = true
 concat-project.workspace = true
+concat-assist.workspace = true
 concat-media.workspace = true
 concat-export.workspace = true
 concat-effects.workspace = true

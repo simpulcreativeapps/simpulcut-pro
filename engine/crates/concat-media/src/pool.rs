@@ -730,6 +730,14 @@ impl ReaderPool {
     /// Unknown memory gets the 512 MB the pool always had.
     pub fn frame_budget(total_memory: Option<u64>) -> usize {
         const MB: u64 = 1024 * 1024;
+        // A phone shares its memory with the system and every other app, and
+        // Android kills the biggest app first: a thirty-second, 128 to 512 MB.
+        #[cfg(target_os = "android")]
+        let bytes = match total_memory {
+            Some(total) => (total / 32).clamp(128 * MB, 512 * MB),
+            None => 256 * MB,
+        };
+        #[cfg(not(target_os = "android"))]
         let bytes = match total_memory {
             Some(total) => (total / 16).clamp(256 * MB, 1024 * MB),
             None => 512 * MB,
@@ -1391,6 +1399,20 @@ impl ReaderPool {
             touched: std::time::Instant::now(),
         });
         Ok(opened)
+    }
+
+    /// Sets the frame cache to `cache_bytes` (a quarter for treated frames,
+    /// as in [`ReaderPool::new`]), dropping the frames it holds now. For the
+    /// app's light mode, which wants a smaller cache than the machine's share.
+    pub fn set_budget(&self, cache_bytes: usize) {
+        let cache_bytes = cache_bytes.max(16 * 1024 * 1024);
+        let treated = cache_bytes / 4;
+        if let Ok(mut cache) = self.sources.lock() {
+            *cache = FrameCache::new(cache_bytes - treated);
+        }
+        if let Ok(mut cache) = self.treated.lock() {
+            *cache = FrameCache::new(treated);
+        }
     }
 
     /// Drops every warm reader, cached frame and adopted proxy - for when

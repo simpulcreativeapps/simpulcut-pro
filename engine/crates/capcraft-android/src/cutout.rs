@@ -26,7 +26,7 @@ pub(crate) fn cutouts() -> Result<&'static Cutouts, MobileError> {
 }
 
 /// The brush model's service, loaded once.
-fn brushes() -> Result<&'static Brushes, MobileError> {
+pub(crate) fn brushes() -> Result<&'static Brushes, MobileError> {
     static ONE: OnceLock<Brushes> = OnceLock::new();
     let data = context()?.dirs.data.clone();
     Ok(ONE.get_or_init(|| Brushes::new(&data)))
@@ -150,6 +150,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-brush".to_owned())
             .spawn(move || {
+                let _heavy = crate::heavy_job();
                 for request in &requests {
                     let mut report = |progress: Progress| reported(listener.as_ref(), progress);
                     if let Err(message) = brushes.read(request, &mut report) {
@@ -194,6 +195,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-cutout".to_owned())
             .spawn(move || {
+                let _heavy = crate::heavy_job();
                 for request in &requests {
                     let mut report = |progress: Progress| reported(listener.as_ref(), progress);
                     if let Err(message) = cutouts.analyse(request, &mut report) {

@@ -216,6 +216,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
         if (vm.fullscreen) FullscreenPreview(vm)
         if (vm.exportSheet) ExportSheet(vm, onExport = ::export)
         if (vm.previewScaleSheet) PreviewScaleSheet(vm)
+        if (SaveTemplateRequest.open) SaveTemplateDialog(vm) { SaveTemplateRequest.open = false }
         if (toolsMenuSheet) {
             ToolsDropdownSheet(
                 vm = vm,
@@ -341,7 +342,12 @@ private fun TopBar(
                 .padding(horizontal = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Glyph(LucideIcons.Gauge, Palette.Accent, size = 14.dp, description = "Preview quality")
+            val engineBusy by io.github.artcraftandroid.capcraft.engine.Busy.state.collectAsState()
+            io.github.artcraftandroid.capcraft.ui.common.LoadingGauge(
+                busy = engineBusy || activeTasks.isNotEmpty(),
+                color = Palette.Accent,
+                size = 14.dp,
+            )
             Spacer(Modifier.width(4.dp))
             Text(
                 activeScale.badge,
@@ -479,6 +485,17 @@ private fun ToolsDropdownSheet(
                 highlight = activeTasks.isNotEmpty(),
             ) {
                 onOpenNerdStats()
+            }
+
+            ToolsDropdownRow(
+                icon = LucideIcons.LayoutTemplate,
+                title = "Save as template",
+                subtitle = "Keep this edit's effects, timing and music; videos and photos become empty slots",
+                badge = null,
+            ) {
+                onDismiss()
+                vm.stop()
+                SaveTemplateRequest.open = true
             }
 
             ToolsDropdownRow(

@@ -95,6 +95,16 @@ impl Cutouts {
         self.gate.is_busy()
     }
 
+    /// Drops the downloaded models from memory (a running analysis keeps its
+    /// own reference until it ends); they load again on next use.
+    pub fn release(&self) {
+        for slot in [&self.person, &self.object] {
+            if let Ok(mut held) = slot.lock() {
+                *held = None;
+            }
+        }
+    }
+
     /// Asks the running analysis to stop after the frame in hand.
     pub fn cancel(&self) {
         self.gate.cancel();

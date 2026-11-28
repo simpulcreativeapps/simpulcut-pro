@@ -7,6 +7,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.3.0-beta] — 2026-11-28 (`versionCode = 30000`)
+
+### Added
+- **Photo editor without a timeline** (simpul-bugs #11): a new Photo tab (navbar Edit · Photo · Projects · Me) and a full-screen photo editor with a two-level toolbar (categories Filters / Retouch / Edit / Elements / AI, round tool buttons above), pinch-zoom, undo/redo, press-and-hold compare and a hand-over to the video editor. Photo projects reopen in it.
+- **PNG and transparent PNG export** for photos (transparent after Remove BG), up to 4096 px on the long side, plus JPEG.
+- **Templates** (simpul-bugs #6): "Save as template" in the editor's Tools turns an edit of up to 2 minutes into a template (videos and photos become empty slots; music, text, stickers, effects and timing are kept). A Templates gallery with My templates and Community, a slot-by-slot picker, and sharing to the community once per template, anonymously or with a name. Shared templates carry no media, paths or file names; the music becomes a slot. Uploads go through simpul-lapor (signed, proof of work, 3 per day per install, deduplicated).
+- **Describe your edit**: an on-device assistant (Qwen3, Apache-2.0, int4, ONNX Runtime) that turns a request in Indonesian or English into a list of editor steps from a fixed whitelist (split, speed, volume, mute, fade, adjust, opacity, flip, delete, text). The plan is shown first and applied as one undo step. Four downloadable tiers (Low 0.6B, Mid 1.7B, High 4B, Ultra 8B) with the best fit preselected and a warning on tiers too heavy for the phone.
+- **Light mode** (simpul-bugs #12, instead of a separate Lite app): Settings → Preferences. AI models use two threads and are released after each job, the frame cache is 128 MB. On by default on low-RAM devices and phones with 4 GB or less.
+- **Manage storage** in the Me tab: a bar of the phone's storage (other apps, SimpulCut, free) with a health status, and a Storage screen to delete downloaded modules, projects and the cache.
+- **Free RAM** in Stats for Nerds.
+- **Loading gauge**: the preview-quality chip's gauge needle sweeps whenever any engine command, thumbnail job or background task runs.
+
+### Changed / Fixed
+- **Memory**: AI models (cutout, brush, enhance, voice, assistant) are released when the editor closes, on memory pressure and on Free RAM; only one heavy AI job runs at a time; ONNX sessions load straight from the file (no second copy in memory), use at most 4 threads and no CPU arena or memory pattern; the engine's frame cache on phones is 1/32 of RAM (128–512 MB) instead of 1/16 (256 MB–1 GB). Likely cause of the Signal 11 crashes during Remove BG.
+- Native crash reports now include the engine's own `FATAL … SIGSEGV … in <module>+offset` line.
+- Stats for Nerds reads the app's memory directly (the system's figure is cached for minutes).
+
+---
+
 ## [0.2.1-beta] — 2026-11-28 (`versionCode = 21000`)
 
 ### Fixed

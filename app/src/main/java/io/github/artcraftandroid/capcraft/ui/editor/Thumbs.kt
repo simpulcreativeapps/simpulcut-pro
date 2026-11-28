@@ -26,6 +26,13 @@ object Thumbs {
     private val waves = LruCache<String, FloatArray>(256)
     private val pending = ConcurrentHashMap.newKeySet<String>()
 
+    /** Drops the cached filmstrips and waveforms; they are made again when the timeline needs them. */
+    fun clear() {
+        strips.evictAll()
+        waves.evictAll()
+        version.intValue++
+    }
+
     /** A strip of [count] frames of [path] between two source times, [height] pixels tall. */
     fun strip(path: String, fromUs: Long, toUs: Long, count: Int, height: Int): Bitmap? {
         val key = "s|$path|$fromUs|$toUs|$count|$height"

@@ -10,13 +10,13 @@ import kotlinx.coroutines.Dispatchers
 /** The threads engine calls run on. Never call the engine from the main thread. */
 object Threads {
     /** Edits run one at a time, in the order the UI issued them. */
-    val commands: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+    val commands: CoroutineDispatcher = Busy.counting(Dispatchers.IO.limitedParallelism(1))
 
     /** The preview: one picture at a time, the newest wins. */
     val preview: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 
     /** Timeline filmstrips, waveforms and covers. */
-    val thumbnails: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(2)
+    val thumbnails: CoroutineDispatcher = Busy.counting(Dispatchers.IO.limitedParallelism(2))
 }
 
 /** A message for the user from anything the engine (or the system) threw. */

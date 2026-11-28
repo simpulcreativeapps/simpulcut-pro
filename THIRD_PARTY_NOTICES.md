@@ -108,6 +108,18 @@ This document contains legal notices, copyright statements, license terms, and r
 - **License**: MPL-2.0
 - **Usage**: Generates thread-safe Kotlin-to-Rust native bindings between the Android application layer and `libcapcraft_android.so`.
 
+### Qwen3 language models (Describe your edit)
+- **Copyright**: Copyright (c) Alibaba Cloud (Qwen Team)
+- **Model cards**: [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B), [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B), [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B), [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B); ONNX int4 exports by [onnx-community](https://huggingface.co/onnx-community)
+- **License**: Apache-2.0
+- **Usage**: Not bundled. Downloaded on first use (pinned revision, SHA-256 checked) and run on the phone by ONNX Runtime to turn a typed request into a list of editor steps.
+
+### Hugging Face tokenizers
+- **Copyright**: Copyright (c) Hugging Face Inc.
+- **Repository**: [https://github.com/huggingface/tokenizers](https://github.com/huggingface/tokenizers)
+- **License**: Apache-2.0
+- **Usage**: Reads the Qwen3 models' `tokenizer.json` (pure-Rust build, no Oniguruma).
+
 ### Symphonia, rubato, and rustfft
 - **Repositories**: [https://github.com/pdeljanov/Symphonia](https://github.com/pdeljanov/Symphonia) · [https://github.com/HEnquist/rubato](https://github.com/HEnquist/rubato) · [https://github.com/ejmahler/RustFFT](https://github.com/ejmahler/RustFFT)
 - **Licenses**: MPL-2.0 (`Symphonia`), MIT (`rubato`, `rustfft`)

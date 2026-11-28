@@ -25,6 +25,7 @@ class CapCraftApplication : Application() {
         SimpulCrashCollector.install(this)
         SimpulLogManager.trace("CapCraftApplication", "onCreate") { "init PreviewCacheManager & NotificationFramework" }
         runCatching { PreviewCacheManager.getInstance(this) }
+        io.github.artcraftandroid.capcraft.engine.LightMode.load(this)
         SimpulNotificationFramework.registerChannels(this)
         io.github.artcraftandroid.capcraft.engine.update.UpdateCheckJob.schedule(this)
     }
@@ -49,6 +50,7 @@ class CapCraftApplication : Application() {
                 }
                 init(filesDir.absolutePath, cacheDir.absolutePath)
                 NativeContext.start(this@CapCraftApplication)
+                io.github.artcraftandroid.capcraft.engine.LightMode.applyToEngine()
                 engineLoaded = true
                 SimpulLogManager.event("engine", "engine initialised")
             }.onFailure { SimpulLogManager.e("engine", "engine start failed", it) }
@@ -64,6 +66,9 @@ class CapCraftApplication : Application() {
         runCatching { PreviewCacheManager.getInstance(this).onTrimMemory(level) }
         if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && engineLoaded) {
             scope.launch { runCatching { trimMemory() } }
+        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && engineLoaded) {
+            // Still on screen but memory is short: drop the AI models, keep the frames.
+            scope.launch { runCatching { io.github.artcraftandroid.capcraft.core.releaseAiModels() } }
         }
     }
 }

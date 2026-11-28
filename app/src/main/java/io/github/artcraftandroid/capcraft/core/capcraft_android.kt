@@ -841,6 +841,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_models_folder(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_release_ai_models(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_set_light_mode(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_trim_memory(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_akun_sign(
@@ -848,6 +852,18 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_func_akun_verify_reply(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_update_verify_manifest(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_assist_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_assist_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_assist_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_assist_models(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_assist_recommended(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_assist_release(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_detect_beats(
     ): Int
@@ -955,6 +971,22 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_stabilize(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_delete_template(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_export_template_json(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_fill_template(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_import_template_json(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_list_templates(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_save_as_template(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_template_json_hash(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_unpack_template(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_tracking(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_isolate_voice(
@@ -966,6 +998,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_exportlistener_on_failed(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_playbacklistener_on_error(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_assist_apply(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_assist_plan(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_background(
     ): Int
@@ -1200,6 +1236,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_constructor_mobilesession_open(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    external fun uniffi_capcraft_android_fn_method_mobilesession_assist_apply(`ptr`: Long,`token`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_assist_plan(`ptr`: Long,`modelId`: RustBuffer.ByValue,`request`: RustBuffer.ByValue,`selected`: RustBuffer.ByValue,`playheadUs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_background(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_clip_background(`ptr`: Long,`clipId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1406,6 +1446,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_func_models_folder(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_release_ai_models(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_set_light_mode(`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_func_trim_memory(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_akun_sign(`seed`: RustBuffer.ByValue,`path`: RustBuffer.ByValue,`time`: Long,`body`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1414,6 +1458,18 @@ internal object UniffiLib {
     ): Byte
     external fun uniffi_capcraft_android_fn_func_update_verify_manifest(`body`: RustBuffer.ByValue,`sig`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
+    external fun uniffi_capcraft_android_fn_func_assist_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_assist_delete(`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_assist_download(`id`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_assist_models(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_assist_recommended(`totalRamMb`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_assist_release(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_func_detect_beats(`path`: RustBuffer.ByValue,`project`: RustBuffer.ByValue,`fromUs`: Long,`toUs`: Long,`dense`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_simpulsync_align_files(`referencePath`: RustBuffer.ByValue,`targetPath`: RustBuffer.ByValue,`project`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1520,6 +1576,22 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_stabilize(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_delete_template(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_export_template_json(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_fill_template(`projectPath`: RustBuffer.ByValue,`fills`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_import_template_json(`json`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,`author`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_list_templates(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_save_as_template(`session`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_template_json_hash(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_unpack_template(`path`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_tracking(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_cancel_isolate_voice(uniffi_out_err: UniffiRustCallStatus, 
@@ -1655,6 +1727,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_models_folder() and 0xFFFF) != 54610) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_release_ai_models() and 0xFFFF) != 46482) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_set_light_mode() and 0xFFFF) != 2946) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_trim_memory() and 0xFFFF) != 17920) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1665,6 +1743,24 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_update_verify_manifest() and 0xFFFF) != 39559) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_cancel() and 0xFFFF) != 12088) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_delete() and 0xFFFF) != 12195) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_download() and 0xFFFF) != 8535) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_models() and 0xFFFF) != 21178) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_recommended() and 0xFFFF) != 41630) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_release() and 0xFFFF) != 13195) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_detect_beats() and 0xFFFF) != 11618) {
@@ -1826,6 +1922,30 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_stabilize() and 0xFFFF) != 50366) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_delete_template() and 0xFFFF) != 21733) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_export_template_json() and 0xFFFF) != 54409) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_fill_template() and 0xFFFF) != 43647) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_import_template_json() and 0xFFFF) != 17269) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_list_templates() and 0xFFFF) != 11254) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_save_as_template() and 0xFFFF) != 65003) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_template_json_hash() and 0xFFFF) != 2545) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_unpack_template() and 0xFFFF) != 4317) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_tracking() and 0xFFFF) != 27666) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1842,6 +1962,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_playbacklistener_on_error() and 0xFFFF) != 4579) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_assist_apply() and 0xFFFF) != 11018) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_assist_plan() and 0xFFFF) != 53839) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_background() and 0xFFFF) != 34392) {
@@ -3064,6 +3190,19 @@ public object FfiConverterTypeExportListener: FfiConverter<ExportListener, Long>
 public interface MobileSessionInterface {
     
     /**
+     * Applies the plan `token` names, as one undo step.
+     */
+    fun `assistApply`(`token`: kotlin.ULong): TimelineView
+    
+    /**
+     * Writes a plan for `request` with model `model_id` (downloaded first).
+     * Blocks for as long as the model takes, up to a minute and a half:
+     * call it off the main thread. `selected` is the selected clip's id or
+     * empty; `playhead_us` the playhead.
+     */
+    fun `assistPlan`(`modelId`: kotlin.String, `request`: kotlin.String, `selected`: kotlin.String, `playheadUs`: kotlin.Long): AssistPlan
+    
+    /**
      * The project's canvas background as stored (the JSON `set_background`
      * takes), or empty.
      */
@@ -3707,6 +3846,48 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
             UniffiLib.uniffi_capcraft_android_fn_clone_mobilesession(handle, status)
         }
     }
+
+    
+    /**
+     * Applies the plan `token` names, as one undo step.
+     */
+    @Throws(MobileException::class)override fun `assistApply`(`token`: kotlin.ULong): TimelineView {
+            return FfiConverterTypeTimelineView.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_assist_apply(
+        it,
+        
+        FfiConverterULong.lower(`token`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Writes a plan for `request` with model `model_id` (downloaded first).
+     * Blocks for as long as the model takes, up to a minute and a half:
+     * call it off the main thread. `selected` is the selected clip's id or
+     * empty; `playhead_us` the playhead.
+     */
+    @Throws(MobileException::class)override fun `assistPlan`(`modelId`: kotlin.String, `request`: kotlin.String, `selected`: kotlin.String, `playheadUs`: kotlin.Long): AssistPlan {
+            return FfiConverterTypeAssistPlan.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_assist_plan(
+        it,
+        
+        FfiConverterString.lower(`modelId`),
+        FfiConverterString.lower(`request`),
+        FfiConverterString.lower(`selected`),
+        FfiConverterLong.lower(`playheadUs`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -6887,6 +7068,164 @@ public object FfiConverterTypeTranscriptListener: FfiConverter<TranscriptListene
 
 
 /**
+ * One model the person can choose.
+ */
+data class AssistModel (
+    /**
+     * "low", "mid", "high" or "ultra".
+     */
+    var `id`: kotlin.String
+    , 
+    /**
+     * "Low", "Mid", "High", "Ultra".
+     */
+    var `label`: kotlin.String
+    , 
+    /**
+     * The model behind it, e.g. "Qwen3 0.6B (int4)".
+     */
+    var `model`: kotlin.String
+    , 
+    /**
+     * Download size in bytes.
+     */
+    var `bytes`: kotlin.ULong
+    , 
+    /**
+     * Memory it takes while it runs, in MB.
+     */
+    var `ramMb`: kotlin.ULong
+    , 
+    /**
+     * The least total RAM, as Android reports it, a phone should have for it.
+     */
+    var `minDeviceRamMb`: kotlin.ULong
+    , 
+    /**
+     * Every file is on the phone.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * Where its licence is stated.
+     */
+    var `licenseUrl`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAssistModel: FfiConverterRustBuffer<AssistModel> {
+    override fun read(buf: ByteBuffer): AssistModel {
+        return AssistModel(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AssistModel) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`model`) +
+            FfiConverterULong.allocationSize(value.`bytes`) +
+            FfiConverterULong.allocationSize(value.`ramMb`) +
+            FfiConverterULong.allocationSize(value.`minDeviceRamMb`) +
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterString.allocationSize(value.`licenseUrl`)
+    )
+
+    override fun write(value: AssistModel, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`model`, buf)
+            FfiConverterULong.write(value.`bytes`, buf)
+            FfiConverterULong.write(value.`ramMb`, buf)
+            FfiConverterULong.write(value.`minDeviceRamMb`, buf)
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterString.write(value.`licenseUrl`, buf)
+    }
+}
+
+
+
+/**
+ * A plan, as the sheet shows it before anything changes.
+ */
+data class AssistPlan (
+    /**
+     * What applies it: [`MobileSession::assist_apply`].
+     */
+    var `token`: kotlin.ULong
+    , 
+    /**
+     * The steps in words, in the request's language.
+     */
+    var `steps`: List<kotlin.String>
+    , 
+    /**
+     * What the model asked for that was not understood or not allowed.
+     */
+    var `skipped`: List<kotlin.String>
+    , 
+    /**
+     * The request read as Indonesian.
+     */
+    var `indonesian`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAssistPlan: FfiConverterRustBuffer<AssistPlan> {
+    override fun read(buf: ByteBuffer): AssistPlan {
+        return AssistPlan(
+            FfiConverterULong.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AssistPlan) = (
+            FfiConverterULong.allocationSize(value.`token`) +
+            FfiConverterSequenceString.allocationSize(value.`steps`) +
+            FfiConverterSequenceString.allocationSize(value.`skipped`) +
+            FfiConverterBoolean.allocationSize(value.`indonesian`)
+    )
+
+    override fun write(value: AssistPlan, buf: ByteBuffer) {
+            FfiConverterULong.write(value.`token`, buf)
+            FfiConverterSequenceString.write(value.`steps`, buf)
+            FfiConverterSequenceString.write(value.`skipped`, buf)
+            FfiConverterBoolean.write(value.`indonesian`, buf)
+    }
+}
+
+
+
+/**
  * Where a picture or title sits on the frame at one instant. Positions and
  * sizes are fractions of the frame's width and height.
  */
@@ -8169,6 +8508,219 @@ public object FfiConverterTypeSpeechModel: FfiConverterRustBuffer<SpeechModel> {
 
 
 /**
+ * A file picked for one slot, already copied into the project.
+ */
+data class TemplateFill (
+    /**
+     * Which slot.
+     */
+    var `mediaId`: kotlin.String
+    , 
+    /**
+     * The file, inside the project's folder.
+     */
+    var `path`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTemplateFill: FfiConverterRustBuffer<TemplateFill> {
+    override fun read(buf: ByteBuffer): TemplateFill {
+        return TemplateFill(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TemplateFill) = (
+            FfiConverterString.allocationSize(value.`mediaId`) +
+            FfiConverterString.allocationSize(value.`path`)
+    )
+
+    override fun write(value: TemplateFill, buf: ByteBuffer) {
+            FfiConverterString.write(value.`mediaId`, buf)
+            FfiConverterString.write(value.`path`, buf)
+    }
+}
+
+
+
+/**
+ * One slot of a template.
+ */
+data class TemplateSlot (
+    /**
+     * The placeholder media's id.
+     */
+    var `mediaId`: kotlin.String
+    , 
+    /**
+     * Its label ("Klip 1", "Musik").
+     */
+    var `name`: kotlin.String
+    , 
+    /**
+     * "video", "image" or "audio": what to pick for it.
+     */
+    var `kind`: kotlin.String
+    , 
+    /**
+     * Timeline seconds it covers.
+     */
+    var `seconds`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTemplateSlot: FfiConverterRustBuffer<TemplateSlot> {
+    override fun read(buf: ByteBuffer): TemplateSlot {
+        return TemplateSlot(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TemplateSlot) = (
+            FfiConverterString.allocationSize(value.`mediaId`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`kind`) +
+            FfiConverterDouble.allocationSize(value.`seconds`)
+    )
+
+    override fun write(value: TemplateSlot, buf: ByteBuffer) {
+            FfiConverterString.write(value.`mediaId`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`kind`, buf)
+            FfiConverterDouble.write(value.`seconds`, buf)
+    }
+}
+
+
+
+/**
+ * One template, as the gallery lists it.
+ */
+data class TemplateSummary (
+    /**
+     * The bundle folder.
+     */
+    var `path`: kotlin.String
+    , 
+    /**
+     * The template's name.
+     */
+    var `name`: kotlin.String
+    , 
+    /**
+     * Frame width.
+     */
+    var `width`: kotlin.UInt
+    , 
+    /**
+     * Frame height.
+     */
+    var `height`: kotlin.UInt
+    , 
+    /**
+     * Length, in seconds.
+     */
+    var `seconds`: kotlin.Double
+    , 
+    /**
+     * The slots to fill, in timeline order.
+     */
+    var `slots`: List<TemplateSlot>
+    , 
+    /**
+     * The poster picture, when the bundle has one.
+     */
+    var `poster`: kotlin.String?
+    , 
+    /**
+     * Downloaded from the community rather than made on this phone.
+     */
+    var `community`: kotlin.Boolean
+    , 
+    /**
+     * Who shared it ("Anonim" when they did not say), for a community one.
+     */
+    var `author`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTemplateSummary: FfiConverterRustBuffer<TemplateSummary> {
+    override fun read(buf: ByteBuffer): TemplateSummary {
+        return TemplateSummary(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceTypeTemplateSlot.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TemplateSummary) = (
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterUInt.allocationSize(value.`width`) +
+            FfiConverterUInt.allocationSize(value.`height`) +
+            FfiConverterDouble.allocationSize(value.`seconds`) +
+            FfiConverterSequenceTypeTemplateSlot.allocationSize(value.`slots`) +
+            FfiConverterOptionalString.allocationSize(value.`poster`) +
+            FfiConverterBoolean.allocationSize(value.`community`) +
+            FfiConverterOptionalString.allocationSize(value.`author`)
+    )
+
+    override fun write(value: TemplateSummary, buf: ByteBuffer) {
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterUInt.write(value.`width`, buf)
+            FfiConverterUInt.write(value.`height`, buf)
+            FfiConverterDouble.write(value.`seconds`, buf)
+            FfiConverterSequenceTypeTemplateSlot.write(value.`slots`, buf)
+            FfiConverterOptionalString.write(value.`poster`, buf)
+            FfiConverterBoolean.write(value.`community`, buf)
+            FfiConverterOptionalString.write(value.`author`, buf)
+    }
+}
+
+
+
+/**
  * The open timeline, as the editor draws it.
  */
 data class TimelineView (
@@ -8755,6 +9307,34 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeAssistModel: FfiConverterRustBuffer<List<AssistModel>> {
+    override fun read(buf: ByteBuffer): List<AssistModel> {
+        val len = buf.getInt()
+        return List<AssistModel>(len) {
+            FfiConverterTypeAssistModel.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AssistModel>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAssistModel.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AssistModel>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAssistModel.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeClipBox: FfiConverterRustBuffer<List<ClipBox>> {
     override fun read(buf: ByteBuffer): List<ClipBox> {
         val len = buf.getInt()
@@ -8979,6 +9559,90 @@ public object FfiConverterSequenceTypeSpeechModel: FfiConverterRustBuffer<List<S
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeTemplateFill: FfiConverterRustBuffer<List<TemplateFill>> {
+    override fun read(buf: ByteBuffer): List<TemplateFill> {
+        val len = buf.getInt()
+        return List<TemplateFill>(len) {
+            FfiConverterTypeTemplateFill.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TemplateFill>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTemplateFill.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TemplateFill>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTemplateFill.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTemplateSlot: FfiConverterRustBuffer<List<TemplateSlot>> {
+    override fun read(buf: ByteBuffer): List<TemplateSlot> {
+        val len = buf.getInt()
+        return List<TemplateSlot>(len) {
+            FfiConverterTypeTemplateSlot.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TemplateSlot>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTemplateSlot.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TemplateSlot>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTemplateSlot.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTemplateSummary: FfiConverterRustBuffer<List<TemplateSummary>> {
+    override fun read(buf: ByteBuffer): List<TemplateSummary> {
+        val len = buf.getInt()
+        return List<TemplateSummary>(len) {
+            FfiConverterTypeTemplateSummary.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TemplateSummary>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTemplateSummary.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TemplateSummary>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTemplateSummary.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeTranscriptLine: FfiConverterRustBuffer<List<TranscriptLine>> {
     override fun read(buf: ByteBuffer): List<TranscriptLine> {
         val len = buf.getInt()
@@ -9089,6 +9753,36 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
     
 
         /**
+         * Drops the AI models (cutout, brush, enhance, voice) from memory. Each
+         * loads again from disk the next time it is used; a job running now keeps
+         * its own reference until it ends.
+         */ fun `releaseAiModels`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_release_ai_models(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Light mode, for phones with little memory: AI models use two threads and
+         * are dropped after every job, and the frame cache is 128 MB. Off: four
+         * threads, models kept until the editor closes, and the cache a share of
+         * the phone's memory.
+         */ fun `setLightMode`(`on`: kotlin.Boolean)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_set_light_mode(
+    
+        
+        FfiConverterBoolean.lower(`on`),_status)
+}
+    
+    
+
+        /**
          * Gives back memory kept for later - decoded frames, readers - for when the
          * editor closes or the system asks the app to use less.
          */ fun `trimMemory`()
@@ -9153,6 +9847,88 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
 }
     )
     }
+    
+
+        /**
+         * Stops a download or a plan being written.
+         */ fun `assistCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_assist_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Deletes model `id` from the phone.
+         */
+    @Throws(MobileException::class) fun `assistDelete`(`id`: kotlin.String)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_assist_delete(
+    
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    
+    
+
+        /**
+         * Downloads model `id` on a thread of its own, reporting through
+         * `listener` (stage "download"); resumes a download cut short, and checks
+         * every file's SHA-256.
+         */
+    @Throws(MobileException::class) fun `assistDownload`(`id`: kotlin.String, `listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_assist_download(
+    
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The four models, Low to Ultra.
+         */ fun `assistModels`(): List<AssistModel> {
+            return FfiConverterSequenceTypeAssistModel.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_assist_models(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * The model to suggest for a phone with `total_ram_mb` of RAM.
+         */ fun `assistRecommended`(`totalRamMb`: kotlin.ULong): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_assist_recommended(
+    
+        
+        FfiConverterULong.lower(`totalRamMb`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Drops the loaded model from memory, unless a plan is being written.
+         */ fun `assistRelease`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_assist_release(
+    
+        _status)
+}
+    
     
 
         /**
@@ -9970,6 +10746,133 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         _status)
 }
     
+    
+
+        /**
+         * Removes one template.
+         */
+    @Throws(MobileException::class) fun `deleteTemplate`(`path`: kotlin.String)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_delete_template(
+    
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    
+    
+
+        /**
+         * The template in `path` as the JSON the community gets.
+         */
+    @Throws(MobileException::class) fun `exportTemplateJson`(`path`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_export_template_json(
+    
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Fills the slots of a project made by [`unpack_template`] with files that
+         * are already inside it. Every slot must get one.
+         */
+    @Throws(MobileException::class) fun `fillTemplate`(`projectPath`: kotlin.String, `fills`: List<TemplateFill>): ProjectSummary {
+            return FfiConverterTypeProjectSummary.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_fill_template(
+    
+        
+        FfiConverterString.lower(`projectPath`),
+        FfiConverterSequenceTypeTemplateFill.lower(`fills`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Keeps a template downloaded from the community on this phone. `id` is
+         * its number in the community list; downloading the same one again returns
+         * the copy already kept.
+         */
+    @Throws(MobileException::class) fun `importTemplateJson`(`json`: kotlin.String, `id`: kotlin.String, `author`: kotlin.String?): TemplateSummary {
+            return FfiConverterTypeTemplateSummary.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_import_template_json(
+    
+        
+        FfiConverterString.lower(`json`),
+        FfiConverterString.lower(`id`),
+        FfiConverterOptionalString.lower(`author`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Every template on this phone, by name.
+         */
+    @Throws(MobileException::class) fun `listTemplates`(): List<TemplateSummary> {
+            return FfiConverterSequenceTypeTemplateSummary.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_list_templates(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Saves the open project as a template named `name`: its videos and photos
+         * become slots, its music and stickers stay as they are.
+         */
+    @Throws(MobileException::class) fun `saveAsTemplate`(`session`: MobileSession, `name`: kotlin.String): TemplateSummary {
+            return FfiConverterTypeTemplateSummary.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_save_as_template(
+    
+        
+        FfiConverterTypeMobileSession.lower(`session`),
+        FfiConverterString.lower(`name`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The SHA-256 of a shared template, hex: how an upload is remembered.
+         */ fun `templateJsonHash`(`json`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_template_json_hash(
+    
+        
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Makes a new project from a template, its slots still empty: the app then
+         * copies the picked files into the project and calls [`fill_template`].
+         */
+    @Throws(MobileException::class) fun `unpackTemplate`(`path`: kotlin.String, `name`: kotlin.String): ProjectSummary {
+            return FfiConverterTypeProjectSummary.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_unpack_template(
+    
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`name`),_status)
+}
+    )
+    }
     
 
         /**

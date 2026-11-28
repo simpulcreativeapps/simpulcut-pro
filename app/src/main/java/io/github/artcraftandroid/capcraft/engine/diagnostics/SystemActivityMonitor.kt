@@ -281,7 +281,12 @@ object SystemActivityMonitor {
         val sysMem = ActivityManager.MemoryInfo()
         runCatching { am?.getMemoryInfo(sysMem) }
 
+        // Our own process measured directly: ActivityManager.getProcessMemoryInfo is rate-limited
+        // for apps (Android 10+ hands back the same cached figure for minutes), so a reading after
+        // Free RAM showed no change.
         val pInfo: Debug.MemoryInfo? = runCatching {
+            Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }
+        }.getOrNull() ?: runCatching {
             am?.getProcessMemoryInfo(intArrayOf(Process.myPid()))?.firstOrNull()
         }.getOrNull()
 

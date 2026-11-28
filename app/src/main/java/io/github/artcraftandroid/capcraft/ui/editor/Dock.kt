@@ -253,6 +253,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     } else {
         null
     },
+    Tool("describe", "Describe edit", LucideIcons.WandSparkles) { vm.panel = Panel.DescribeEdit },
     Tool("edit", "Edit", LucideIcons.Scissors) {
         vm.mainClipAtPlayhead()?.let { vm.select(it.id) } ?: run { vm.message = "Add a clip first" }
     },

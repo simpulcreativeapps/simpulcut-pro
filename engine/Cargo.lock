@@ -407,6 +407,7 @@ version = "0.2.8"
 dependencies = [
  "android_logger",
  "base64 0.22.1",
+ "concat-assist",
  "concat-core",
  "concat-effects",
  "concat-export",
@@ -629,6 +630,18 @@ dependencies = [
  "ryu",
  "serde",
  "static_assertions",
+]
+
+[[package]]
+name = "concat-assist"
+version = "0.2.8"
+dependencies = [
+ "concat-vision",
+ "log",
+ "ort",
+ "serde",
+ "serde_json",
+ "tokenizers",
 ]
 
 [[package]]

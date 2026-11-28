@@ -1064,6 +1064,13 @@ impl Speech {
     pub fn is_busy(&self) -> bool {
         self.gate.is_busy()
     }
+
+    /// Drops the loaded voice model when no synthesis holds it.
+    pub fn release(&self) {
+        if let Ok(mut held) = self.engine.try_lock() {
+            *held = None;
+        }
+    }
 }
 
 /// What Pocket TTS listens to a voice at: the rate of its own codec, and

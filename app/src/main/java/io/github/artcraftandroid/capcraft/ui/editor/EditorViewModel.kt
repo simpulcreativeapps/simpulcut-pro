@@ -67,6 +67,8 @@ sealed interface Panel {
     data object Voiceover : Panel
     data object SoundFx : Panel
     data object Transcript : Panel
+    /** Describe your edit: a request in words, turned into steps by the on-phone model. */
+    data object DescribeEdit : Panel
     data object Draw : Panel
     data object Tracking : Panel
     data object Enhance : Panel
@@ -382,6 +384,9 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         }
     }
 
+    /** The photo editor's Auto fix: Smart lighting on the photo, as the Photo tools' own does. */
+    fun autoFixPhoto() = lightUp()
+
     /**
      * Smart lighting: the photo's light worked out from it as Auto adjust works it out - its
      * exposure, contrast and ends - and set on its Adjust, its colour left as it is.
@@ -566,6 +571,8 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 message = "Stop on the frame you want, then Export"
             }
             "record" -> panel = Panel.Voiceover
+            // Home's Templates > Create: this project opens with its Save as template dialog
+            "template" -> SaveTemplateRequest.open = true
             "simpulsync" -> runSimpulSync()
             "premiere_export" -> exportPremiereXml(getApplication())
         }
@@ -1209,6 +1216,8 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             } else {
                 runCatching { session?.save() }
             }
+            // Give back the decoded frames, readers and AI models this project used.
+            runCatching { io.github.artcraftandroid.capcraft.core.trimMemory() }
         }
     }
 

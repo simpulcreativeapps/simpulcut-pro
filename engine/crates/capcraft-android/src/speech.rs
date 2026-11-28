@@ -24,7 +24,7 @@ fn transcriber() -> &'static Transcriber {
     ONE.get_or_init(Transcriber::new)
 }
 
-fn speech() -> &'static Speech {
+pub(crate) fn speech() -> &'static Speech {
     static ONE: OnceLock<Speech> = OnceLock::new();
     ONE.get_or_init(Speech::new)
 }
