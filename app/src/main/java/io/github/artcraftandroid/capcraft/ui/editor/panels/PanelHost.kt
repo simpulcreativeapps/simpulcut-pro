@@ -928,9 +928,9 @@ fun SwitchRow(label: String, about: String, on: Boolean, onToggle: () -> Unit) {
             checked = on,
             onCheckedChange = { onToggle() },
             colors = androidx.compose.material3.SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = Palette.Panel,
                 checkedTrackColor = Palette.AccentInk,
-                uncheckedThumbColor = Color.White,
+                uncheckedThumbColor = Palette.TextSecondary,
                 uncheckedTrackColor = Palette.on(Palette.Field, Palette.Track),
                 uncheckedBorderColor = Color.Transparent,
             ),
@@ -1199,8 +1199,8 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
                     ) {
                         TransitionGlyph(p.id, playing = true, from = from, to = to, modifier = Modifier.fillMaxSize())
                         if (p.id in kept) {
-                            Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-                                Glyph(LucideIcons.Bookmark, Color.White, size = 11.dp)
+                            Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(CircleShape).background(Palette.Scrim), contentAlignment = Alignment.Center) {
+                                Glyph(LucideIcons.Bookmark, Palette.OnStage, size = 11.dp)
                             }
                         }
                     }
@@ -1212,7 +1212,7 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
                         .align(Alignment.BottomStart)
                         .padding(12.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xF2333333))
+                        .background(Palette.Inverse)
                         .clickable {
                             applyTo(chosen, duration, true)
                             vm.offerUndo("Applied to every transition")
@@ -1220,9 +1220,9 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
                         .padding(horizontal = 14.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Layers, Palette.Text, size = 16.dp)
+                    Glyph(LucideIcons.Layers, Palette.OnInverse, size = 16.dp)
                     Spacer(Modifier.width(6.dp))
-                    Text("Apply to all", style = Type.Body.copy(color = Palette.Text))
+                    Text("Apply to all", style = Type.Body.copy(color = Palette.OnInverse))
                 }
             }
         }

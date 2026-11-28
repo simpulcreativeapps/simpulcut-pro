@@ -457,8 +457,8 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
                 ) {
                     AnimGlyph(a, playing = true, picture = picture, modifier = Modifier.fillMaxSize())
                     if (keyOf(a) in keptSet) {
-                        Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-                            Glyph(LucideIcons.Bookmark, Color.White, size = 11.dp)
+                        Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(CircleShape).background(Palette.Scrim), contentAlignment = Alignment.Center) {
+                            Glyph(LucideIcons.Bookmark, Palette.OnStage, size = 11.dp)
                         }
                     }
                 }

@@ -356,7 +356,7 @@ private fun Empty(text: String) {
 private fun BusyOverlay(text: String) {
     val s = CurrentSimpulSurfacePalette
     Box(
-        Modifier.fillMaxSize().background(Color(0x88000000))
+        Modifier.fillMaxSize().background(Palette.Scrim)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         contentAlignment = Alignment.Center,
     ) {
@@ -652,7 +652,7 @@ private fun SheetButton(
     val s = CurrentSimpulSurfacePalette
     val color = when {
         !enabled -> s.muted
-        danger -> Color(0xFFE5484D)
+        danger -> Palette.Danger
         accent -> s.onAccent
         else -> s.ink
     }

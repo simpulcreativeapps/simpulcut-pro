@@ -2286,7 +2286,7 @@ private fun SettingsScreen(
         SettingHit("theme", "App theme", listOf("tema", "theme", "dark mode", "mode gelap", "light", "terang", "warna aplikasi", "expressive")) { themeExpanded = true },
         SettingHit("language", "Language", listOf("bahasa", "language", "idioma", "english", "indonesia")) { languageExpanded = true },
         SettingHit("scale", "Preview quality (Editor)", listOf("kualitas preview", "preview", "resolusi", "lag", "patah patah", "smooth")) { scaleExpanded = true },
-        SettingHit("light", "Light mode", listOf("mode ringan", "hemat", "ram", "memori", "lemot", "lambat", "baterai", "light mode")) {},
+        SettingHit("light", "Lite mode", listOf("mode ringan", "light mode", "hemat", "ram", "memori", "lemot", "lambat", "baterai", "light mode")) {},
         SettingHit("cache", "Clear cache", listOf("hapus cache", "cache", "penyimpanan", "storage", "ruang", "bersihkan")) {},
         SettingHit("updates", "App updates", listOf("update", "pembaruan", "versi baru", "upgrade", "perbarui")) { updatesExpanded = true },
         SettingHit("feature", "Request a Feature", listOf("saran", "fitur baru", "request", "ide", "feedback", "masukan")) { onFeatureRequest() },
