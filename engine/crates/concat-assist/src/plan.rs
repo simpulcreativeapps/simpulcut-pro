@@ -256,6 +256,29 @@ pub fn prompt(context: &Context, request: &str) -> String {
     format!("{}{}", prompt_prefix(), prompt_rest(context, request))
 }
 
+/// The clip "the music" / "musik" / "lagu" means: an audio clip labelled as
+/// music or song if there is one, else the longest audio clip (a short sound
+/// effect placed earlier is not the music).
+pub fn music_clip(context: &Context) -> Option<&ClipInfo> {
+    let audio = || context.clips.iter().filter(|clip| clip.kind == "audio");
+    let labelled = |clip: &&ClipInfo| {
+        let label = clip.label.to_lowercase();
+        ["music", "musik", "lagu", "song", "backsound", "bgm"].iter().any(|word| label.contains(word))
+    };
+    // the longest of those labelled as music, else the longest audio clip
+    audio()
+        .filter(labelled)
+        .max_by(|a, b| a.duration.total_cmp(&b.duration))
+        .or_else(|| audio().max_by(|a, b| a.duration.total_cmp(&b.duration)))
+}
+
+/// Whether any of `words` appears in `text` as a whole word: "second" in
+/// "the second clip", not in "3 seconds".
+fn has_word(text: &str, words: &[&str]) -> bool {
+    text.split(|ch: char| !ch.is_alphanumeric())
+        .any(|token| words.contains(&token))
+}
+
 /// "klip 2", "clip 3": the clip numbers a request names.
 fn request_clip_numbers(text: &str) -> Vec<usize> {
     let words: Vec<&str> = text.split(|ch: char| !ch.is_alphanumeric()).filter(|word| !word.is_empty()).collect();
@@ -344,7 +367,7 @@ pub fn hints(request: &str, context: &Context) -> String {
     }
     let mut line = format!("tools {}", out.join(", "));
     if has(&["musik", "music", "lagu", "song", "backsound"]) {
-        if let Some(index) = context.clips.iter().position(|clip| clip.kind == "audio") {
+        if let Some(index) = music_clip(context).and_then(|music| context.clips.iter().position(|clip| clip.id == music.id)) {
             line.push_str(&format!("; the music is clip {}", index + 1));
         }
     }
@@ -353,7 +376,7 @@ pub fn hints(request: &str, context: &Context) -> String {
         (&["kedua", "second"][..], 2),
         (&["ketiga", "third"][..], 3),
     ] {
-        if has(words) && number <= context.clips.len() {
+        if has_word(&text, words) && number <= context.clips.len() {
             line.push_str(&format!("; {} = clip {number}", words[0]));
         }
     }
@@ -723,7 +746,7 @@ pub fn guide(request: &str) -> Guide {
         (&["kedua", "second"][..], 2),
         (&["ketiga", "third"][..], 3),
     ] {
-        if has(words) && !g.named.contains(&n) {
+        if has_word(&text, words) && !g.named.contains(&n) {
             g.named.push(n);
         }
     }
@@ -871,12 +894,27 @@ pub fn parse_for(generated: &str, context: &Context, request: &str) -> Plan {
         plan.steps.clear();
         return plan;
     }
-    let audio: Vec<&str> = context.clips.iter().filter(|clip| clip.kind == "audio").map(|clip| clip.id.as_str()).collect();
+    let music = music_clip(context).map(|clip| clip.id.clone());
     let number_of = |id: &str| context.clips.iter().position(|clip| clip.id == id).map(|index| index + 1);
     let named_ok = |id: &str| {
+        if g.music && g.named.is_empty() {
+            // "the music" and no clip number: only the music clip
+            return music.as_deref() == Some(id);
+        }
         g.named.is_empty()
             || number_of(id).is_some_and(|n| g.named.contains(&n))
-            || (g.music && audio.contains(&id))
+            || (g.music && music.as_deref() == Some(id))
+    };
+    // A sound step the model aimed at another clip, when the words mean the music.
+    let retarget = |id: String| -> String {
+        if g.music && g.named.is_empty() {
+            if let Some(music) = &music {
+                if context.clips.iter().any(|clip| clip.id == id && clip.kind != "audio") {
+                    return music.clone();
+                }
+            }
+        }
+        id
     };
     let base = if g.little { 15.0 } else if g.very { 60.0 } else { 30.0 };
     let mut kept = Vec::new();
@@ -911,6 +949,7 @@ pub fn parse_for(generated: &str, context: &Context, request: &str) -> Plan {
                 Step::Speed { clip_id, factor }
             }
             Step::Volume { clip_id, percent } => {
+                let clip_id = retarget(clip_id);
                 if !named_ok(&clip_id) {
                     continue;
                 }
@@ -923,12 +962,14 @@ pub fn parse_for(generated: &str, context: &Context, request: &str) -> Plan {
                 Step::Volume { clip_id, percent }
             }
             Step::Mute { clip_id, on } => {
+                let clip_id = retarget(clip_id);
                 if !named_ok(&clip_id) {
                     continue;
                 }
                 Step::Mute { clip_id, on }
             }
             Step::Fade { clip_id, fade_in, fade_out } => {
+                let clip_id = retarget(clip_id);
                 if !named_ok(&clip_id) {
                     continue;
                 }
@@ -1023,7 +1064,7 @@ pub fn parse_for(generated: &str, context: &Context, request: &str) -> Plan {
 /// meant, else every clip on the main track for a look, else none.
 pub fn from_words(g: &Guide, context: &Context) -> Vec<Step> {
     let clip_id = |n: usize| context.clips.get(n.wrapping_sub(1)).map(|clip| clip.id.clone());
-    let music: Vec<String> = context.clips.iter().filter(|clip| clip.kind == "audio").map(|clip| clip.id.clone()).collect();
+    let music: Vec<String> = music_clip(context).map(|clip| vec![clip.id.clone()]).unwrap_or_default();
     let main_pictures: Vec<String> = context
         .clips
         .iter()
@@ -1163,7 +1204,15 @@ pub fn quick(request: &str, context: &Context) -> Option<Plan> {
         return None;
     }
     let g = guide(request);
-    if g.tools.is_empty() || g.tools.contains(&"sfx") {
+    if g.tools.is_empty() {
+        // Nothing in the words is a tool this assistant has: the model's plan
+        // would be thrown away anyway, so say so now instead of after a minute.
+        return Some(Plan {
+            steps: Vec::new(),
+            skipped: vec!["the request names nothing this assistant can do".to_owned()],
+        });
+    }
+    if g.tools.contains(&"sfx") {
         return None;
     }
     let steps = from_words(&g, context);
@@ -1592,12 +1641,15 @@ mod tests {
         assert_eq!(plan.steps, vec![Step::AddText { text: "Selamat Datang".into(), start: 0.0, duration: 3.0 }]);
         let plan = quick("bikin video kedua jalan lebih cepat 3 kali", &c).expect("plain");
         assert_eq!(plan.steps, vec![Step::Speed { clip_id: "c2".into(), factor: 3.0 }]);
+        // "seconds" is not "second": the music fades, not clip 2
+        assert!(guide("fade the music in over 3 seconds").named.is_empty());
         let plan = quick("flip clip 2 vertically", &c).expect("plain");
         assert_eq!(plan.steps, vec![Step::Flip { clip_id: "c2".into(), horizontal: false }]);
         // a title with no place, a judgement or an exception go to the model
         assert!(quick("tambahkan judul Halo", &c).is_none());
         assert!(quick("percepat semua kecuali klip 2", &c).is_none());
-        assert!(quick("buat lebih keren", &c).is_none());
+        // nothing nameable: answered at once, with no steps
+        assert!(quick("buat lebih keren", &c).is_some_and(|plan| plan.steps.is_empty()));
         // a tool named without its clip or amount too
         assert!(quick("percepat videonya", &c).is_none());
     }
