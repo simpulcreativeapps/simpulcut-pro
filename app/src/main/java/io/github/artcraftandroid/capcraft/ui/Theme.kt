@@ -410,6 +410,20 @@ object Type {
     val Small: TextStyle get() = TextStyle(color = Palette.TextSecondary, fontSize = 12.sp)
     val Tiny: TextStyle get() = TextStyle(color = Palette.TextSecondary, fontSize = 10.sp)
     val DockLabel: TextStyle get() = TextStyle(color = Palette.Text, fontSize = 10.sp)
+
+    // Roles of the shared sheet kit (riset/redesign-ux.md 3.1): whole-number sizes, no alpha on text.
+    /** A sheet's header title. */
+    val SheetTitle: TextStyle get() = Title
+    /** A section's small heading inside a sheet. */
+    val Section: TextStyle get() = Small.copy(fontWeight = FontWeight.SemiBold)
+    /** Button, chip and segment labels. */
+    val Label: TextStyle get() = BodyStrong
+    /** One-line explanations under a control. */
+    val Support: TextStyle get() = Small
+    /** Numbers: slider values, percent, times. */
+    val Value: TextStyle get() = Small.copy(color = Palette.Text, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+    /** The small "AI" over a tool that runs an on-device model. */
+    val AiBadge: TextStyle get() = Tiny.copy(fontSize = 9.sp, color = Palette.TextSecondary, letterSpacing = 0.6.sp)
 }
 
 @Composable

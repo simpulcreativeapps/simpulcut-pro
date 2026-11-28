@@ -639,24 +639,15 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
     val shadow = remember(vm.timeline?.revision, targetId) {
         targetId?.let { vm.clipJson(it)?.optJSONObject("cutout")?.optString("shadow") }.orEmpty()
     }
-    val title = if (change) "Change background" else listOf("Color", "Image", "Blur").getOrElse(tab) { "Background" }
-    PanelFrame(title, vm, height = if (change) (if (cutout) 280.dp else 230.dp) else 170.dp, left = {
-        Row(Modifier.clickable(onClick = ::applyToAll).padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Glyph(LucideIcons.Layers, Palette.DockText, size = 18.dp)
-            Spacer(Modifier.width(6.dp))
-            Text("Apply to all", style = Type.Body.copy(color = Palette.DockText))
-        }
-    }) {
+    val title = if (change) "Background" else listOf("Color", "Image", "Blur").getOrElse(tab) { "Background" }
+    PanelFrame(title, vm, height = if (change) 320.dp else 240.dp) {
         if (change) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BgPage.entries.forEach { p ->
-                    BgChip(p.label, selected = page == p) {
-                        page = p
-                        if (p == BgPage.TRANSPARENT) set(null)
-                    }
+                    BgChip(p.label, selected = page == p) { page = p }
                 }
             }
         }
@@ -666,7 +657,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
         ) {
             when (page) {
                 BgPage.TRANSPARENT -> {
-                    BgTile(selected = current == null || kind == "none", onClick = { set(null) }) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 22.dp) }
+                    BgTile(selected = current == null || kind == "none", onClick = { set(null) }) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 22.dp, description = "No background") }
                     Text(
                         if (cutout) "Nothing behind the subject. Save it as a transparent PNG." else "Nothing behind the picture.",
                         style = Type.Small.copy(color = Palette.TextSecondary),
@@ -760,23 +751,27 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
             }
         }
         if (change && cutout && targetId != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("Shadow", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.width(64.dp))
-                listOf("" to "None", "drop" to "Drop", "floor" to "Floor").forEach { (id, label) ->
-                    BgChip(label, selected = shadow == id) { vm.edit { setCutoutShadow(targetId, id.ifEmpty { "none" }) } }
-                }
+            Column(Modifier.fillMaxWidth().padding(horizontal = io.github.artcraftandroid.capcraft.ui.common.kit.Space.l)) {
+                Text("Shadow", style = Type.Section)
+                val shadows = listOf("" to "None", "drop" to "Drop", "floor" to "Floor")
+                io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(
+                    shadows.map { it.second },
+                    shadows.indexOfFirst { it.first == shadow }.coerceAtLeast(0),
+                    { i -> vm.edit { setCutoutShadow(targetId, shadows[i].first.ifEmpty { "none" }) } },
+                )
             }
+        }
+        io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Apply to all clips", { applyToAll(); vm.message = "Applied to every clip. Undo takes it back." })
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Done", { vm.panel = null }, Modifier.width(120.dp))
         }
     }
 }
 
 /** The pages of the background sheet, in Change background's order. */
 private enum class BgPage(val label: String) {
-    TRANSPARENT("Transparent"),
+    TRANSPARENT("None"),
     COLOR("Color"),
     GRADIENT("Gradient"),
     BLUR("Blur"),
@@ -799,12 +794,7 @@ private val GRADIENTS = listOf(
 /** A small pill: a page of the sheet, or a choice. */
 @Composable
 private fun BgChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (selected) Palette.OnInverse else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (selected) Palette.Inverse else Palette.Field)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
-    )
+    io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(listOf(io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption(label, label)), if (selected) setOf(label) else emptySet(), multi = false, onToggle = { onClick() }, scroll = false)
 }
 
 /** A background choice: a square, ringed when chosen. */
@@ -812,7 +802,7 @@ private fun BgChip(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun BgTile(selected: Boolean, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     Box(
         Modifier.padding(end = 14.dp).size(width = 58.dp, height = 58.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Field)
-            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier)
+            .then(if (selected) Modifier.border(2.dp, Palette.AccentInk, RoundedCornerShape(6.dp)) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
         content = content,

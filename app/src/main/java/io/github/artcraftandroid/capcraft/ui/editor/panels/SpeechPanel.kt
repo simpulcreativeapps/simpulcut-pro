@@ -1,5 +1,22 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar
+import io.github.artcraftandroid.capcraft.ui.common.kit.CheckRow
+import io.github.artcraftandroid.capcraft.ui.common.kit.DoneLine
+import io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton
+import io.github.artcraftandroid.capcraft.ui.common.kit.Radius
+import io.github.artcraftandroid.capcraft.ui.common.kit.ResultBar
+import io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel
+import io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow
+import io.github.artcraftandroid.capcraft.ui.common.kit.Space
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewModelScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,6 +79,8 @@ private sealed interface Job {
 /** The panel's job as the editor keeps it, so captions or speech still land if the sheet closes. */
 private class SpeechJobHolder {
     var job by mutableStateOf<Job>(Job.Idle)
+    /** The last job finished with a result, for the sheet to say so (once). */
+    var lastDone = false
 }
 
 private val speechJobs = java.util.WeakHashMap<EditorViewModel, MutableMap<Boolean, SpeechJobHolder>>()
@@ -148,8 +167,8 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                     held.job = Job.Idle
                     if (result != null) {
                         vm.applyView(result)
-                        if (vm.panel is io.github.artcraftandroid.capcraft.ui.editor.Panel.Speech || vm.panel == io.github.artcraftandroid.capcraft.ui.editor.Panel.Captions) vm.panel = null
-                        vm.message = if (captions) "Captions added" else "Speech added"
+                        held.lastDone = true
+                        vm.message = if (captions) "Captions added" else "Voice added"
                     } else {
                         refresh++
                     }
@@ -165,134 +184,198 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
         }
     }
 
-    val chosen = models.getOrNull(model)
     val typed = !captions && clipId == null
-    PanelFrame(if (captions) "Auto captions" else if (typed) "Text to audio" else "Text to speech", vm, tall = true) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+    // Text to speech: the voices on offer follow the language; a family's model is downloaded once.
+    var language by remember { mutableIntStateOf(0) } // 0 Auto, 1 Indonesian, 2 English
+    var done by remember { mutableStateOf(false) }
+    val families = models.filter { m -> captions || when (language) { 1 -> m.family == "supertonic"; else -> true } }
+    val shownVoices = if (captions) emptyList() else voiceList.filter { v ->
+        families.any { it.family == v.family } && (language != 1 || v.family == "supertonic")
+    }.take(40)
+    val chosenVoice = shownVoices.firstOrNull { it.id == voice }
+    val chosen = if (captions) models.getOrNull(model) else models.firstOrNull { it.family == chosenVoice?.family }
+        ?: families.firstOrNull()
+    val running = job as? Job.Running
+    val hasSpeech = !captions && clipId != null && remember(vm.timeline?.revision, clipId) {
+        runCatching { org.json.JSONObject(vm.clip(clipId)?.json ?: "{}").has("capcraftSpeech") }.getOrDefault(false)
+    }
+
+    fun start() {
+        val target = chosen ?: return
+        if (!target.downloaded) {
+            job = Job.Running("Downloading", 0f)
+            runCatching { AndroidModelDownloader.downloadSpeechModelAsync(target.id, target.family, listener) }
+                .onFailure { job = Job.Idle; vm.message = it.userMessage }
+            return
+        }
+        val s = vm.session ?: return
+        if (captions) {
+            job = Job.Running("Reading the sound", 0f)
+            editorScope.launch(Threads.commands) {
+                runCatching { s.autoCaptions(target.id, replace && existing > 0, listener) }
+                    .onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
+            }
+            return
+        }
+        val v = chosenVoice?.id ?: return
+        if (typed && words.isBlank()) return
+        job = Job.Running("Making the voice", 0f)
+        done = false
+        val at = vm.playhead
+        editorScope.launch(Threads.commands) {
+            runCatching {
+                val tracked = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("tts", "Text to speech", listener) { runCatching { io.github.artcraftandroid.capcraft.core.cancelSpeech() } }
+                runCatching { if (clipId == null) s.speakText(words, at, target.id, v, tracked) else s.textToSpeech(clipId, target.id, v, tracked) }
+                    .onFailure { io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("tts", "Failed") }.getOrThrow()
+            }.onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
+        }
+    }
+
+    PanelFrame(if (captions) "Auto captions" else "Text to speech", vm, height = 340.dp) {
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.l).padding(top = Space.s, bottom = Space.m)) {
             if (typed) {
+                SectionLabel("Words")
                 androidx.compose.foundation.text.BasicTextField(
                     value = words,
                     onValueChange = { words = io.github.artcraftandroid.capcraft.ui.common.SafeInput.clean(it, 600) },
-                    textStyle = Type.Body.copy(color = Palette.Text),
+                    textStyle = Type.Body,
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(Palette.AccentInk),
                     decorationBox = { inner ->
                         Box {
-                            if (words.isEmpty()) Text("Type the words to be read aloud", style = Type.Body.copy(color = Palette.TextSecondary))
+                            if (words.isEmpty()) Text("Type the words to be read aloud", style = Type.Body.copy(color = Palette.TextTertiary))
                             inner()
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Field).padding(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).clip(RoundedCornerShape(Radius.control)).background(Palette.Field).padding(Space.m),
                 )
-                Spacer(Modifier.height(12.dp))
+                Text("${words.length} / 600", style = Type.Support, modifier = Modifier.align(Alignment.End).padding(top = Space.xs))
             }
-            Text(if (captions) "Spoken language" else "Voice model", style = Type.Small)
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                models.forEachIndexed { i, m ->
-                    val label = when (m.id) {
-                        "tiny" -> "Auto (fast)"
-                        "base" -> "Auto"
-                        "base.en" -> "English"
-                        else -> m.label
-                    }
-                    Chip("$label · ${mb(m.sizeBytes)}${if (m.downloaded) "" else " ↓"}", i == model) { model = i }
-                }
-            }
-            if (!captions) {
-                Spacer(Modifier.height(12.dp))
-                Text("Voice", style = Type.Small)
-                Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    voiceList.filter { chosen == null || it.family == chosen.family }.take(40).forEach { v ->
-                        Chip(voiceLabel(v.name), voice == v.id) { voice = v.id }
+            if (captions) {
+                SectionLabel("Spoken language")
+                SegmentedRow(
+                    options = models.map { m -> when (m.id) { "tiny" -> "Auto (fast)"; "base" -> "Auto"; "base.en" -> "English"; else -> m.label } },
+                    selected = model.coerceIn(0, (models.size - 1).coerceAtLeast(0)),
+                    onSelect = { model = it },
+                )
+                if (existing > 0) CheckRow("Replace the current captions", replace, { replace = it })
+            } else {
+                SectionLabel("Language")
+                SegmentedRow(listOf("Auto", "Indonesian", "English"), language, { language = it; voice = null })
+                SectionLabel("Voice")
+                if (shownVoices.isEmpty()) {
+                    Text("No voices for this language yet.", style = Type.Support)
+                } else {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                        shownVoices.forEach { v -> VoiceCard(v, v.id == (chosenVoice?.id ?: -1)) { voice = v.id } }
                     }
                 }
             }
-            if (captions && existing > 0) {
-                Spacer(Modifier.height(8.dp))
-                CheckChip("Clear current captions", replace) { replace = !replace }
+            val m = chosen
+            if (m != null && !m.downloaded && running == null) {
+                Spacer(Modifier.height(Space.m))
+                VoicePackCard(m, captions) { start() }
             }
-            Spacer(Modifier.height(16.dp))
-            when (val j = job) {
-                is Job.Running -> {
-                    val smooth = rememberSmoothProgress(
-                        targetProgress = j.fraction,
-                        active = true,
-                        stageKey = j.label,
-                    )
-                    Text("${j.label} ${(smooth * 100f).toInt()}%", style = Type.Small)
-                    Spacer(Modifier.height(6.dp))
-                    SmoothAnimatedProgressBar(
-                        progress = j.fraction,
-                        height = 5.dp,
-                        cornerRadius = 3.dp,
-                        trackColor = Palette.Disabled,
-                        fillColor = Palette.AccentInk,
-                        stageKey = j.label,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text("Cancel", style = Type.BodyStrong, modifier = Modifier.clickable { runCatching { AndroidModelDownloader.cancel() }; job = Job.Idle })
-                }
-                Job.Idle -> {
-                    val m = chosen
-                    val ready = m?.downloaded == true
-                    val label = when {
-                        m == null -> "…"
-                        !ready -> "Download (${mb(m.sizeBytes)})"
-                        captions -> "Generate"
-                        else -> "Generate"
-                    }
-                    Box(
-                        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp))
-                            .background(if (m == null || (!captions && ready && voice == null)) Palette.Card else Palette.Accent)
-                            .clickable(enabled = m != null) {
-                                val target = m ?: return@clickable
-                                if (!target.downloaded) {
-                                    job = Job.Running("Downloading", 0f)
-                                    runCatching { AndroidModelDownloader.downloadSpeechModelAsync(target.id, target.family, listener) }
-                                        .onFailure { job = Job.Idle; vm.message = it.userMessage }
-                                    return@clickable
-                                }
-                                val s = vm.session ?: return@clickable
-                                if (captions) {
-                                    job = Job.Running("Reading the sound", 0f)
-                                    editorScope.launch(Threads.commands) {
-                                        runCatching { s.autoCaptions(target.id, replace && existing > 0, listener) }
-                                            .onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
-                                    }
-                                } else {
-                                    val v = voice ?: return@clickable
-                                    if (typed && words.isBlank()) return@clickable
-                                    job = Job.Running("Generating", 0f)
-                                    val at = vm.playhead
-                                    editorScope.launch(Threads.commands) {
-                                        runCatching {
-                                            val tracked = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("tts", "Text to speech", listener) { runCatching { io.github.artcraftandroid.capcraft.core.cancelSpeech() } }
-                                            runCatching { if (clipId == null) s.speakText(words, at, target.id, v, tracked) else s.textToSpeech(clipId, target.id, v, tracked) }
-                                                .onFailure { io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("tts", "Failed") }.getOrThrow()
-                                        }.onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
-                                    }
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(label, style = Type.BodyStrong.copy(color = if (m == null) Palette.TextSecondary else Palette.OnAccent)) }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Runs on this phone. The model is downloaded once.",
-                        style = Type.Tiny,
+            if (done && running == null) {
+                Spacer(Modifier.height(Space.s))
+                DoneLine(if (captions) "Captions added." else "Voice added at the playhead. Undo takes it back.")
+            }
+        }
+        // the one action, always in sight
+        if (running != null) {
+            Column(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Hairline))
+                Box(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m)) {
+                    WorkProgress(
+                        if (running.label == "Downloading") "Downloading voices" else running.label,
+                        running.fraction.takeIf { it > 0f },
+                        onCancel = { runCatching { AndroidModelDownloader.cancel() }; runCatching { io.github.artcraftandroid.capcraft.core.cancelSpeech() }; job = Job.Idle },
+                        detail = if (running.label == "Downloading") null else "You can close this; it keeps going.",
                     )
                 }
+            }
+        } else if (done && !captions) {
+            ActionBar { ResultBar(onUndo = { vm.step(back = true); done = false }, onDone = { vm.panel = null }) }
+        } else {
+            val ready = chosen?.downloaded == true
+            ActionBar {
+                PrimaryButton(
+                    when {
+                        captions -> "Add captions"
+                        hasSpeech -> "Replace voice"
+                        else -> "Add voice"
+                    },
+                    { start() },
+                    Modifier.weight(1f),
+                    enabled = ready && (captions || (chosenVoice != null && (!typed || words.isNotBlank()))),
+                )
             }
         }
     }
+    LaunchedEffect(job) { if (job == Job.Idle && held.lastDone) { done = true; held.lastDone = false } }
 }
 
+/** A voice to choose: its friendly name and what it sounds like. */
 @Composable
-private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(if (selected) Palette.Inverse else Palette.Card).clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-    ) { Text(label, style = Type.Small.copy(color = if (selected) Palette.OnInverse else Palette.Text)) }
+private fun VoiceCard(v: Voice, selected: Boolean, onClick: () -> Unit) {
+    val (name, hint) = voiceNameAndHint(v)
+    Column(
+        Modifier.width(112.dp).heightIn(min = 64.dp).clip(RoundedCornerShape(Radius.card))
+            .background(if (selected) Palette.Accent else Palette.Card)
+            .then(if (selected) Modifier else Modifier.border(1.dp, Palette.Hairline, RoundedCornerShape(Radius.card)))
+            .semantics { this.selected = selected; role = Role.RadioButton }
+            .clickable(onClick = onClick).padding(Space.m),
+    ) {
+        Text(name, style = Type.Label.copy(color = if (selected) Palette.OnAccent else Palette.Text), maxLines = 1)
+        Text(hint, style = Type.Support.copy(color = if (selected) Palette.OnAccent else Palette.TextSecondary), maxLines = 2)
+    }
+}
+
+/** The download for a set of voices, in plain words. */
+@Composable
+private fun VoicePackCard(m: SpeechModel, captions: Boolean, onDownload: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(Palette.Card)
+            .border(1.dp, Palette.Hairline, RoundedCornerShape(Radius.card)).padding(Space.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(packTitle(m, captions), style = Type.BodyStrong)
+            Text("${mb(m.sizeBytes)}, one-time download. Runs on this phone.", style = Type.Support)
+        }
+        Spacer(Modifier.width(Space.s))
+        PrimaryButton("Download", onDownload)
+    }
+}
+
+/** A model family's name without model jargon. */
+private fun packTitle(m: SpeechModel, captions: Boolean): String = when {
+    captions -> "Speech recognition"
+    m.family == "supertonic" -> "Natural voices (ID/EN)"
+    m.family == "kokoro" -> "English voices"
+    m.family == "pocket" -> "Expressive English voices"
+    else -> "Voices"
+}
+
+/** "Ayu" and "female, warm" for a voice, from the engine's own name for it. */
+private fun voiceNameAndHint(v: Voice): Pair<String, String> {
+    if (v.family == "supertonic") {
+        val tag = Regex("([MF])(\\d)").find(v.name.uppercase())
+        if (tag != null) {
+            val male = tag.groupValues[1] == "M"
+            val n = tag.groupValues[2].toInt().coerceIn(1, 5) - 1
+            val names = if (male) listOf("Ari", "Bima", "Dimas", "Raka", "Yoga") else listOf("Ayu", "Sari", "Dewi", "Nia", "Putri")
+            val tones = listOf("warm", "clear", "deep", "bright", "calm")
+            return names[n] to "${if (male) "male" else "female"}, ${tones[n]}"
+        }
+    }
+    val parts = v.name.split('_')
+    if (parts.size >= 2 && parts.first().length == 2) {
+        val name = parts.last().replaceFirstChar { it.uppercase() }
+        val accent = when (parts.first()[0]) { 'a' -> "US"; 'b' -> "UK"; else -> parts.first()[0].uppercase() }
+        val gender = when (parts.first()[1]) { 'f' -> "female"; 'm' -> "male"; else -> "" }
+        return name to listOf(gender, accent).filter { it.isNotEmpty() }.joinToString(", ")
+    }
+    return voiceLabel(v.name) to (if (v.family == "pocket") "expressive" else "voice")
 }
 
 /** A voice's name as people read it: "af_heart" is Heart (US), "bm_george" George (UK). */

@@ -69,7 +69,7 @@ private const val ENHANCE_CLEAN = 30.0
 private class QualityTool(val key: String, val label: String, val icon: ImageVector)
 
 private val TOOLS = listOf(
-    QualityTool("enhance", "Auto enhance", LucideIcons.WandSparkles),
+    QualityTool("enhance", "Auto enhance", LucideIcons.SunMedium),
     QualityTool("hd", "Enhance quality", MaterialIcons.Hd),
     QualityTool("noise", "Reduce image noise", MaterialIcons.Grain),
     QualityTool("auto", "Auto adjust", LucideIcons.Palette),

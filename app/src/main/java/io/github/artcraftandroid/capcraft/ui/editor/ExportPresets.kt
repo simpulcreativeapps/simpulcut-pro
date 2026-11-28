@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -201,19 +202,21 @@ fun ExportPresetRow(vm: EditorViewModel) {
                 val on = vm.exportPreset == p
                 Column(
                     Modifier.clip(RoundedCornerShape(10.dp))
-                        .background(if (on) Palette.Accent.copy(alpha = 0.18f) else Palette.Card)
-                        .border(if (on) 1.5.dp else 1.dp, if (on) Palette.AccentInk else Palette.Field, RoundedCornerShape(10.dp))
+                        .background(if (on) Palette.Accent else Palette.Card)
+                        .border(1.dp, if (on) Palette.Accent else Palette.Hairline, RoundedCornerShape(10.dp))
                         .clickable { applyExportPreset(vm, p) }
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
                         p.label,
-                        style = Type.BodyStrong.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = if (on) Palette.AccentInk else Palette.Text),
+                        style = Type.Label.copy(color = if (on) Palette.OnAccent else Palette.Text),
                     )
                     Text(
                         if (p.aspectW == 0) "As shot" else "${p.aspectW}:${p.aspectH}",
-                        style = Type.Tiny.copy(fontSize = 10.5.sp, color = Palette.TextSecondary),
+                        style = Type.Support.copy(color = if (on) Palette.OnAccent else Palette.TextSecondary),
                     )
                 }
             }

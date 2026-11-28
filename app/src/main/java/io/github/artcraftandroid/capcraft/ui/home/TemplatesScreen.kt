@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.home
 
+import io.github.artcraftandroid.capcraft.ui.Palette
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -263,7 +264,7 @@ fun CreateTemplateSheet(projects: List<ProjectSummary>, onDismiss: () -> Unit, o
     val s = CurrentSimpulSurfacePalette
     BackHandler(onBack = onDismiss)
     Box(
-        Modifier.fillMaxSize().background(Color(0x66000000)).clickable(onClick = onDismiss),
+        Modifier.fillMaxSize().background(Palette.Scrim).clickable(onClick = onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
@@ -517,7 +518,7 @@ private fun DetailSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) 
     val s = CurrentSimpulSurfacePalette
     BackHandler(onBack = onDismiss)
     Box(
-        Modifier.fillMaxSize().background(Color(0x66000000)).clickable(onClick = onDismiss),
+        Modifier.fillMaxSize().background(Palette.Scrim).clickable(onClick = onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
@@ -673,7 +674,7 @@ private fun SheetButton(
 private fun ShareDialog(onDismiss: () -> Unit, onShare: (author: String?) -> Unit) {
     var named by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    val white = Color.White
+    val white = Palette.Text
     ConfirmDialog(
         text = "Share to the community",
         confirm = "Share",
@@ -683,7 +684,7 @@ private fun ShareDialog(onDismiss: () -> Unit, onShare: (author: String?) -> Uni
                 Text(
                     "Other people will be able to use this template's look, text and timing. Your videos, photos and " +
                         "music are never sent. You can share each template once.",
-                    style = TextStyle(color = Color(0xFFA3A3A3), fontSize = 12.sp),
+                    style = TextStyle(color = Palette.TextSecondary, fontSize = 12.sp),
                 )
                 Spacer(Modifier.height(12.dp))
                 listOf(false to "Share without a name", true to "Show my name").forEach { (value, label) ->
@@ -692,9 +693,13 @@ private fun ShareDialog(onDismiss: () -> Unit, onShare: (author: String?) -> Uni
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
-                            Modifier.size(18.dp).clip(CircleShape)
-                                .background(if (named == value) Color(0xFF00CAE0) else Color(0xFF3A3A3A)),
-                        )
+                            Modifier.size(20.dp).clip(CircleShape)
+                                .then(
+                                    if (named == value) Modifier.background(Palette.Accent)
+                                    else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) { if (named == value) Box(Modifier.size(8.dp).clip(CircleShape).background(Palette.OnAccent)) }
                         Spacer(Modifier.width(10.dp))
                         Text(label, style = TextStyle(color = white, fontSize = 14.sp))
                     }
@@ -702,10 +707,10 @@ private fun ShareDialog(onDismiss: () -> Unit, onShare: (author: String?) -> Uni
                 if (named) {
                     Spacer(Modifier.height(6.dp))
                     Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A2A))
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Field)
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                     ) {
-                        if (name.isEmpty()) Text("Your name", style = TextStyle(color = Color(0xFF8A8A8A), fontSize = 14.sp))
+                        if (name.isEmpty()) Text("Your name", style = TextStyle(color = Palette.TextTertiary, fontSize = 14.sp))
                         BasicTextField(
                             value = name,
                             onValueChange = { v ->
@@ -714,7 +719,7 @@ private fun ShareDialog(onDismiss: () -> Unit, onShare: (author: String?) -> Uni
                             },
                             singleLine = true,
                             textStyle = TextStyle(color = white, fontSize = 14.sp),
-                            cursorBrush = SolidColor(Color(0xFF00CAE0)),
+                            cursorBrush = SolidColor(Palette.AccentInk),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }

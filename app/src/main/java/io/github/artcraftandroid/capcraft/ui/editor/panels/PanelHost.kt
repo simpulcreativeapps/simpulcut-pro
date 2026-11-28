@@ -183,47 +183,49 @@ fun PanelFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tallHeight = vm.timelineHeight + EditorMetrics.DockHeight
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    // three sheet sizes only (riset/redesign-ux.md 3.2): short ones compact, the rest medium, libraries tall
     val target = when {
         // the top of the preview stays in sight over the sheet
         towering -> maxOf(tallHeight, vm.areaHeight + EditorMetrics.DockHeight - 235.dp)
         tall -> tallHeight
-        else -> height
+        else -> io.github.artcraftandroid.capcraft.ui.common.kit.sheetHeight(
+            io.github.artcraftandroid.capcraft.ui.common.kit.sizeFor(height), screen, tallHeight,
+        )
     }
     val full = androidx.compose.animation.core.animateDpAsState(target, label = "sheet").value
+    val headerHeight = 56.dp
+    // the header on top, the same in every sheet: [title or tabs] [minimize] [done]
     val bar: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().height(50.dp).padding(horizontal = if (header != null) 0.dp else 12.dp),
+            Modifier.fillMaxWidth().height(headerHeight).padding(start = if (header != null) 0.dp else 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (header != null) {
-                Box(Modifier.weight(1f)) { header() }
-            } else {
-                Box(Modifier.weight(1f)) { left?.invoke() }
-                Text(title, style = Type.BodyStrong.copy(fontSize = 16.sp, color = Palette.DockText))
-            }
-            Box(Modifier.then(if (header != null) Modifier.padding(end = 12.dp) else Modifier.weight(1f)), contentAlignment = Alignment.CenterEnd) {
-                if (onMinimizeTask != null) {
-                    io.github.artcraftandroid.capcraft.ui.common.TaskSheetHeaderActions(
-                        isRunning = isRunningTask,
-                        onMinimize = onMinimizeTask,
-                        onCloseOrCancel = {
-                            if (isRunningTask && onCancelTask != null) {
-                                onCancelTask()
-                            } else {
-                                onDone()
-                            }
-                        },
-                    )
+            Box(Modifier.weight(1f)) {
+                if (header != null) {
+                    header()
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // put away, not closed: it comes back as it was from the chip over the dock
-                        Box(Modifier.size(40.dp).clickable { vm.minimizePanel(title) }, contentAlignment = Alignment.Center) {
-                            Glyph(LucideIcons.ChevronDown, Palette.DockText, size = 24.dp, description = "Minimize")
-                        }
-                        Box(Modifier.size(44.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
-                            Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Done")
-                        }
+                        left?.invoke()
+                        Text(title, style = Type.SheetTitle.copy(color = Palette.DockText), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
+                }
+            }
+            if (onMinimizeTask != null && isRunningTask) {
+                // a running job: minimize keeps it going; the X stops it
+                Box(Modifier.size(48.dp).clickable(onClick = onMinimizeTask), contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.ChevronDown, Palette.DockText, size = 24.dp, description = "Minimize")
+                }
+                Box(Modifier.size(48.dp).clickable { if (onCancelTask != null) onCancelTask() else onDone() }, contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.X, Palette.DockText, size = 24.dp, description = "Cancel")
+                }
+            } else {
+                // put away, not closed: it comes back as it was from the chip over the dock
+                Box(Modifier.size(48.dp).clickable { onMinimizeTask?.invoke() ?: vm.minimizePanel(title) }, contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.ChevronDown, Palette.DockText, size = 24.dp, description = "Minimize")
+                }
+                Box(Modifier.size(48.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.Check, Palette.DockText, size = 24.dp, description = "Done")
                 }
             }
         }
@@ -231,22 +233,15 @@ fun PanelFrame(
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             .background(Palette.DockSelected)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        if (titleOnTop) {
-            bar()
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Timeline))
-            Column(Modifier.fillMaxWidth().height(full - 51.dp)) { content() }
-        } else {
-            // a hairline sets the title bar apart from what it closes
-            Column(Modifier.fillMaxWidth().height(full - 50.5.dp)) { content() }
-            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Palette.DockBack))
-            bar()
-        }
+        bar()
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Hairline))
+        Column(Modifier.fillMaxWidth().height(full - headerHeight - 1.dp)) { content() }
     }
 }
 
@@ -300,7 +295,7 @@ private fun SpeedRuler(position: Float, onChange: (Float) -> Unit, onDone: () ->
                 val major = marks.any { abs(it - f) < 0.5f / ticks }
                 val h = if (major) 12.dp.toPx() else 6.dp.toPx()
                 drawLine(
-                    Color(if (major) 0xFFB0B0B0 else 0xFF6E6E6E),
+                    (if (major) Palette.TextSecondary else Palette.TextTertiary),
                     Offset(pad + span * f, cy - h / 2),
                     Offset(pad + span * f, cy + h / 2),
                     1.dp.toPx(),
@@ -578,7 +573,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
         }
     }
     // a ramp keeps the sound sensible too: the same pitch choice sits in the curve sheet's bar
-    PanelFrame(if (curve) "Curve" else "Speed", vm, height = if (sound) 200.dp else if (curve) 260.dp else 230.dp, left = if (!clip.audible || sound) null else pitch) {
+    PanelFrame(if (curve) "Curve" else "Speed", vm, height = if (curve) 330.dp else 240.dp, left = if (!clip.audible || sound) null else pitch) {
         if (tab == 0) {
             var speed by remember(clip.id) { mutableFloatStateOf(clip.speed.toFloat()) }
             val sourceUs = (clip.durationUs * clip.speed).toLong()
@@ -589,7 +584,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                 // the lengths before and after, heading the sheet
                 Row(Modifier.padding(start = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Duration:  %.1fs".format(sourceUs / 1e6), style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
-                    Text("  →  ", style = Type.Small.copy(fontSize = 14.sp, color = Palette.on(Color(0xFFFFC94D), Palette.Warning)))
+                    Text("  →  ", style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
                     Text("%.1fs".format(sourceUs / 1e6 / speed), style = Type.Small.copy(fontSize = 14.sp, color = Palette.Text))
                 }
                 Spacer(Modifier.height(18.dp))
@@ -672,12 +667,8 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 10.dp)) {
                     CURVES.forEach { c ->
                         val selected = isChosen(c)
-                        ChoiceTile(if (selected && c.points != null) "Edit" else c.name, selected, onClick = {
-                            // a second tap on the chosen curve opens it for editing
-                            if (selected && c.points != null) {
-                                editing = true
-                                return@ChoiceTile
-                            }
+                        ChoiceTile(c.name, selected, onClick = {
+                            if (selected) return@ChoiceTile
                             applyRamp(c)
                             if (c.name == "Custom") editing = true
                         }) {
@@ -690,41 +681,32 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                     }
                 }
                 val chosenCurve = CURVES.firstOrNull { isChosen(it) }
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-                    chosenCurve?.hint?.takeIf { it.isNotBlank() }?.let { Text(it, style = Type.Small.copy(color = Palette.TextSecondary)) }
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = io.github.artcraftandroid.capcraft.ui.common.kit.Space.l)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(chosenCurve?.hint.orEmpty(), style = Type.Support, modifier = Modifier.weight(1f))
+                        if (current != null) io.github.artcraftandroid.capcraft.ui.common.kit.KitTextButton("Edit curve", { editing = true })
+                    }
                     if (music != null) {
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Sync to beat", style = Type.Small.copy(color = Palette.Text))
-                                Text(
-                                    if (syncing) "Slow-downs and snaps land on the music's beats" else "Ramps keep their own timing",
-                                    style = Type.Small.copy(fontSize = 11.sp, color = Palette.TextSecondary),
-                                )
-                            }
-                            Text(
-                                if (syncing) "On" else "Off",
-                                style = Type.Small.copy(color = if (syncing) Palette.OnAccent else Palette.Text),
-                                modifier = Modifier.clip(RoundedCornerShape(14.dp))
-                                    .background(if (syncing) Palette.Accent else Palette.Raised)
-                                    .clickable {
-                                        BeatSync.on[clip.id] = !syncing
-                                        // the chosen ramp follows the switch at once
-                                        chosenCurve?.takeIf { it.points != null && it.name != "Custom" }?.let { c ->
-                                            if (!syncing) applyRamp(c, sync = true) else {
-                                                vm.command(JSONObject().put("op", "setClipSpeedCurve").put("clipId", clip.id).put("curve", ramps.toJson(c.points!!)))
-                                                BeatSync.placed.remove(clip.id)
-                                            }
-                                        }
+                        io.github.artcraftandroid.capcraft.ui.common.kit.ToggleRow(
+                            "Sync to beat",
+                            syncing,
+                            { want ->
+                                BeatSync.on[clip.id] = want
+                                // the chosen ramp follows the switch at once
+                                chosenCurve?.takeIf { it.points != null && it.name != "Custom" }?.let { c ->
+                                    if (want) applyRamp(c, sync = true) else {
+                                        vm.command(JSONObject().put("op", "setClipSpeedCurve").put("clipId", clip.id).put("curve", ramps.toJson(c.points!!)))
+                                        BeatSync.placed.remove(clip.id)
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                            )
-                        }
+                                }
+                            },
+                            support = "Slow-downs and snaps land on the music's beats.",
+                        )
                     }
                     if (music != null && syncing) {
                         io.github.artcraftandroid.capcraft.ui.common.PackRow(
                             io.github.artcraftandroid.capcraft.ui.common.Packs.beats,
-                            Modifier.padding(top = 8.dp),
-                            installedText = "On: beats come from the beat model",
+                            installedText = "Beats come from the beat model",
                         )
                     }
                     val slow = current != null && ramps.wantsSmoothing(current) && clip.kind == "video"
@@ -732,36 +714,14 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                         val running = RampSmoothing.progress[clip.id]
                         val on = RampSmoothing.isWanted(clip.id)
                         if (running != null) {
-                            WorkProgress("Smooth slow motion: drawing the frames between", running, Modifier.padding(top = 8.dp), onCancel = { RampSmoothing.cancel() })
-                        } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Smooth slow motion", style = Type.Small.copy(color = Palette.Text))
-                                Text(
-                                    when {
-                                        running != null -> "Drawing the frames between…"
-                                        on && RampSmoothing.isSmoothed(vm, clip.path) -> "On: the slow part plays smoothly"
-                                        on -> "Draws the frames the slow part lacks. Takes a little while."
-                                        else -> "Off: the slow part repeats frames"
-                                    },
-                                    style = Type.Small.copy(fontSize = 11.sp, color = Palette.TextSecondary),
-                                )
-                            }
-                            if (running != null) {
-                                Text(
-                                    "Cancel",
-                                    style = Type.Small.copy(color = Palette.Text),
-                                    modifier = Modifier.clickable { RampSmoothing.cancel() }.padding(8.dp),
-                                )
-                            } else {
-                                Text(
-                                    if (on) "On" else "Off",
-                                    style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-                                    modifier = Modifier.clip(RoundedCornerShape(14.dp))
-                                        .background(if (on) Palette.Accent else Palette.Raised)
-                                        .clickable { RampSmoothing.setWanted(vm, clip.id, !on, slow) }
-                                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                                )
-                            }
+                            WorkProgress("Smoothing slow motion", running, Modifier.padding(vertical = io.github.artcraftandroid.capcraft.ui.common.kit.Space.s), onCancel = { RampSmoothing.cancel() })
+                        } else {
+                            io.github.artcraftandroid.capcraft.ui.common.kit.ToggleRow(
+                                "Smooth slow motion",
+                                on,
+                                { RampSmoothing.setWanted(vm, clip.id, it, slow) },
+                                support = if (on && RampSmoothing.isSmoothed(vm, clip.path)) "On: the slow part plays smoothly." else "Draws the frames the slow part lacks. Takes a little while.",
+                            )
                         }
                     }
                 }

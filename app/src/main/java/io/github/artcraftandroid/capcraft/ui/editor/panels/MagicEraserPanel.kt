@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.common.kit.SheetBodyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -126,87 +127,70 @@ fun MagicEraserPanel(vm: EditorViewModel) {
     val hqPack = Packs.eraserHq
     val installed = remember(pack.changes) { pack.isInstalled() }
     val hqInstalled = remember(hqPack.changes) { hqPack.isInstalled() }
-    PanelFrame("Magic Eraser", vm, height = 270.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    val selection = selectState(vm)
+    val hasSelection = selection.clipId == clip.id && selection.mask != null
+    val erased = remember(vm.timeline?.revision, clip.id) {
+        runCatching { org.json.JSONObject(clip.json).has("capcraftErased") }.getOrDefault(false)
+    }
+    PanelFrame("Magic Eraser", vm, height = 320.dp) {
+        val running = st.running
+        SheetBodyColumn {
             if (!installed) {
                 PackRow(pack)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Paint over what you want gone, or pick it with Select object, and it is taken out with what was behind it filled in.",
-                    style = Type.Small.copy(color = Palette.TextSecondary),
-                )
-                return@Column
+                io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info, "Paint over what you want gone, or pick it with Select object. What was behind it is filled in.")
+                return@SheetBodyColumn
             }
-            val running = st.running
-            if (running != null) {
-                WorkProgress(st.stage, running, onCancel = { runCatching { cancelErase() } })
-                return@Column
-            }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Toggle("Brush", !st.useSelection) { st.useSelection = false }
-                Toggle("Selected object", st.useSelection) { st.useSelection = true }
-                if (still && hqInstalled) Toggle("HQ", st.hq) { st.hq = !st.hq }
-            }
-            Spacer(Modifier.height(8.dp))
+            io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Brush", "Selection"), if (st.useSelection) 1 else 0, { st.useSelection = it == 1 }, enabled = running == null)
+            Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.m))
             if (st.useSelection) {
-                Text(
-                    if (still) "Erases what Select object picked on this photo." else "Erases what Select object picked and followed through the clip.",
-                    style = Type.Small.copy(color = Palette.TextSecondary),
-                )
-                Spacer(Modifier.height(6.dp))
-                Toggle("Open Select object", false) { vm.panel = Panel.SelectObject }
+                if (hasSelection) {
+                    io.github.artcraftandroid.capcraft.ui.common.kit.DoneLine(if (still) "The object picked with Select object will be erased." else "The object picked and followed with Select object will be erased.")
+                } else {
+                    io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info, "Nothing selected yet.", action = "Select object" to { vm.panel = Panel.SelectObject })
+                }
             } else {
                 // the brush paints on the big preview above
-                Text("Paint over what you want gone, on the preview.", style = Type.Small.copy(color = Palette.TextSecondary))
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    MonitorToolRow {
-                        MonitorToolButton(LucideIcons.Undo2, "Undo", enabled = st.strokes.isNotEmpty()) {
-                            if (st.strokes.isNotEmpty()) st.strokes.removeAt(st.strokes.lastIndex)
-                        }
-                        MonitorToolButton(LucideIcons.Paintbrush, "Clear", enabled = st.strokes.isNotEmpty()) { st.strokes.clear() }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Brush size", style = Type.Tiny.copy(color = Palette.TextSecondary))
-                        Slider(
-                            value = st.radius,
-                            onValueChange = { st.radius = it },
-                            valueRange = 0.01f..0.12f,
-                            colors = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent),
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            val ready = st.useSelection || st.strokes.isNotEmpty()
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    if (still) "Erase" else "Erase from clip",
-                    style = Type.Small.copy(color = if (ready) Palette.OnAccent else Palette.TextSecondary),
-                    modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (ready) Palette.Accent else Palette.Field)
-                        .clickable(enabled = ready) { startErase(vm, st, clip.id, still) }.padding(horizontal = 18.dp, vertical = 9.dp),
+                io.github.artcraftandroid.capcraft.ui.common.kit.ToolIconRow(
+                    adding = null,
+                    onMode = {},
+                    onUndo = { if (st.strokes.isNotEmpty()) st.strokes.removeAt(st.strokes.lastIndex) },
+                    undoEnabled = st.strokes.isNotEmpty(),
+                    onClear = { st.strokes.clear() },
+                    clearEnabled = st.strokes.isNotEmpty(),
                 )
-                Toggle("Restore original", false) {
-                    runCatching { vm.session?.restoreErased(clip.id) }
-                        .onSuccess { v -> v?.let { vm.applyView(it) }; vm.message = "The original is back" }
-                        .onFailure { vm.message = it.userMessage }
+                io.github.artcraftandroid.capcraft.ui.common.kit.SliderRow(
+                    "Brush size",
+                    st.radius,
+                    0.01f..0.12f,
+                    { v -> "${(v * 400).toInt()}" },
+                    { st.radius = it },
+                )
+                if (st.strokes.isEmpty()) Text("Paint over what you want gone, on the preview.", style = Type.Support)
+            }
+            if (still) {
+                if (hqInstalled) {
+                    io.github.artcraftandroid.capcraft.ui.common.kit.ToggleRow("High quality", st.hq, { st.hq = it }, support = "Better fills on big areas. Slower.")
+                } else {
+                    Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
+                    PackRow(hqPack)
                 }
             }
-            if (still && !hqInstalled) {
-                Spacer(Modifier.height(8.dp))
-                PackRow(hqPack)
+        }
+        if (!installed) return@PanelFrame
+        io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            if (running != null) {
+                WorkProgress(st.stage, running, Modifier.weight(1f), onCancel = { runCatching { cancelErase() } })
+            } else {
+                if (erased) {
+                    io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Restore original", {
+                        runCatching { vm.session?.restoreErased(clip.id) }
+                            .onSuccess { v -> v?.let { vm.applyView(it) }; vm.message = "The original is back" }
+                            .onFailure { vm.message = it.userMessage }
+                    })
+                }
+                val ready = if (st.useSelection) hasSelection else st.strokes.isNotEmpty()
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(if (still) "Erase" else "Erase from clip", { startErase(vm, st, clip.id, still) }, Modifier.weight(1f), enabled = ready)
             }
         }
     }
-}
-
-@Composable
-private fun Toggle(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-    )
 }

@@ -139,7 +139,7 @@ fun UpdateStatusBanner(modifier: Modifier = Modifier) {
         ) {
             when (val st = state) {
                 is UpdateCheckState.UpdateAvailable -> {
-                    Header(LucideIcons.Sparkles, "SimpulCut Pro ${st.release.versionName} is available", "${mb(st.release.sizeBytes)} MB · official signed update") {
+                    Header(LucideIcons.Lightbulb, "SimpulCut Pro ${st.release.versionName} is available", "${mb(st.release.sizeBytes)} MB · official signed update") {
                         dismissed = st
                         // closed for this version, however often the check runs again
                         UpdateBannerHold.closedVersions.value = UpdateBannerHold.closedVersions.value + st.release.versionCode

@@ -140,7 +140,7 @@ private fun stepIcon(step: String): ImageVector {
         t.startsWith("hapus") || t.startsWith("delete") -> LucideIcons.Trash2
         "teks" in t || "text" in t -> LucideIcons.Type
         t.startsWith("atur") || t.startsWith("set ") -> LucideIcons.SlidersHorizontal
-        else -> LucideIcons.Sparkles
+        else -> LucideIcons.Lightbulb
     }
 }
 
@@ -394,7 +394,8 @@ fun DescribeEditPanel(vm: EditorViewModel) {
         mutableStateOf(java.util.Locale.getDefault().language.let { it == "in" || it == "id" })
     }
     plan?.let { lastIndonesian = it.indonesian }
-    val id = lastIndonesian
+    // the app speaks English (owner rule); the plan itself may still be in the request's language
+    val id = false
 
     // Seconds the model has been working, for the status line; and the same job in the editor's
     // list of running tasks, with its Cancel.
@@ -505,7 +506,7 @@ fun DescribeEditPanel(vm: EditorViewModel) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Glyph(
-                        LucideIcons.WandSparkles,
+                        LucideIcons.ChevronRight,
                         if (canSend) Palette.OnAccent else Palette.TextSecondary,
                         size = 22.dp,
                         description = if (id) "Kirim" else "Send",
@@ -720,7 +721,7 @@ private fun TextAction(label: String, onClick: () -> Unit) {
 /** The plan as a check-list: one card per step, what could not be done in one quiet line, then Apply. */
 @Composable
 private fun PlanCards(p: AssistPlan, onApply: () -> Unit, onDismiss: () -> Unit) {
-    val id = p.indonesian
+    val id = false
     if (p.steps.isEmpty()) {
         Card {
             Text(if (id) "Aku belum bisa melakukan itu" else "I can't do that one yet", style = Type.BodyStrong)

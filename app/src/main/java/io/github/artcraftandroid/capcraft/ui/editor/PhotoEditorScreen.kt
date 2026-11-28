@@ -117,12 +117,7 @@ private val PHOTO_AI_TOOLS = setOf("enhance", "retouch", "removebg", "changebg",
 internal fun AiMark(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     Text(
         "AI",
-        style = Type.DockLabel.copy(
-            color = color.copy(alpha = 0.55f),
-            fontSize = 8.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
-            letterSpacing = 0.6.sp,
-        ),
+        style = Type.AiBadge.copy(color = if (color == Palette.Disabled) Palette.Disabled else Palette.TextSecondary),
         modifier = modifier,
     )
 }
@@ -135,14 +130,14 @@ private val PHOTO_CATEGORIES = listOf(
         "filters", "Filters", LucideIcons.Blend,
         listOf(
             PhotoTool("filter", "Filters", LucideIcons.Blend),
-            PhotoTool("enhance", "Enhance", LucideIcons.Sparkles),
+            PhotoTool("enhance", "Enhance", LucideIcons.SunMedium),
         ),
     ),
     PhotoCategory(
         "retouch", "Retouch", LucideIcons.Smile,
         listOf(
             PhotoTool("retouch", "Retouch", LucideIcons.Smile),
-            PhotoTool("autofix", "Auto fix", LucideIcons.WandSparkles),
+            PhotoTool("autofix", "Auto fix", LucideIcons.Contrast),
         ),
     ),
     PhotoCategory(
@@ -168,16 +163,16 @@ private val PHOTO_CATEGORIES = listOf(
         ),
     ),
     PhotoCategory(
-        "ai", "AI", LucideIcons.WandSparkles,
+        "ai", "AI", LucideIcons.Lightbulb,
         listOf(
             PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
             PhotoTool("changebg", "Change background", LucideIcons.Replace),
             PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
             PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
             PhotoTool("depthzoom", "3D Zoom", LucideIcons.ZoomIn),
-            PhotoTool("autofix", "Auto fix", LucideIcons.WandSparkles),
+            PhotoTool("autofix", "Auto fix", LucideIcons.Contrast),
             PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
-            PhotoTool("enhance", "Enhance", LucideIcons.Sparkles),
+            PhotoTool("enhance", "Enhance", LucideIcons.SunMedium),
             PhotoTool("retouch", "Retouch", LucideIcons.Smile),
         ),
     ),
@@ -602,13 +597,13 @@ private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -
     val allTools = PHOTO_CATEGORIES.flatMap { it.tools }.distinctBy { it.id }
     val favouriteTools = kept.mapNotNull { id -> allTools.firstOrNull { it.id == id } }
     // the tools a person keeps make a group of their own, first
-    val categories = (if (favouriteTools.isNotEmpty()) listOf(PhotoCategory("favourites", "Favourites", LucideIcons.Star, favouriteTools)) else emptyList()) +
+    val categories = (if (favouriteTools.isNotEmpty()) listOf(PhotoCategory("favourites", "Favorites", LucideIcons.Bookmark, favouriteTools)) else emptyList()) +
         PHOTO_CATEGORIES
     val current = categories.firstOrNull { it.id == category } ?: PHOTO_CATEGORIES[2]
     var hint by remember { mutableStateOf<String?>(null) }
     fun keep(t: PhotoTool) {
         val on = ToolFavourites.toggle(context, ToolFavourites.PHOTO, t.id)
-        hint = if (on) "“${t.label}” added to Favourites" else "“${t.label}” removed from Favourites"
+        hint = if (on) "“${t.label}” added to favorites" else "“${t.label}” removed from favorites"
     }
     LaunchedEffect(hint) {
         if (hint != null) {
@@ -640,10 +635,7 @@ private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -
                             if (t.ai) AiMark(if (enabled) Palette.Text else Palette.Disabled, Modifier.align(Alignment.TopCenter).padding(top = 5.dp))
                         }
                         if (favourite) {
-                            Box(
-                                Modifier.align(Alignment.TopEnd).size(16.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Accent),
-                                contentAlignment = Alignment.Center,
-                            ) { Glyph(LucideIcons.Star, Palette.OnAccent, size = 10.dp) }
+                            Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(8.dp).clip(RoundedCornerShape(4.dp)).background(Palette.AccentInk))
                         }
                     }
                     Spacer(Modifier.height(6.dp))

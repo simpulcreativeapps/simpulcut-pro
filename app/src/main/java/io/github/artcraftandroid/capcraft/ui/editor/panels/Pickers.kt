@@ -529,7 +529,7 @@ private val KNOBS = listOf(
 private class SmartTool(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val colourOnly: Boolean)
 
 private val SMART = listOf(
-    SmartTool("Auto adjust", LucideIcons.WandSparkles, colourOnly = false),
+    SmartTool("Auto adjust", LucideIcons.SlidersHorizontal, colourOnly = false),
     SmartTool("Color correction", LucideIcons.Leaf, colourOnly = true),
 )
 
@@ -997,7 +997,7 @@ private fun knobIcon(key: String) = when (key) {
     "tint" -> LucideIcons.Palette
     "fade" -> LucideIcons.Blend
     "vignette" -> LucideIcons.Aperture
-    "grain" -> LucideIcons.Sparkles
+    "grain" -> LucideIcons.CircleDashed
     else -> LucideIcons.Circle
 }
 

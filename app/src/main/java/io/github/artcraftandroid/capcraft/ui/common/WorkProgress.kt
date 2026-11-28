@@ -39,30 +39,32 @@ fun WorkProgress(
     modifier: Modifier = Modifier,
     onCancel: (() -> Unit)? = null,
     cancelLabel: String = "Cancel",
+    /** A second line: time elapsed and left, or "You can close this; it keeps going." */
+    detail: String? = null,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label,
-                style = Type.Small.copy(color = Palette.Text),
-                maxLines = 2,
+                style = Type.Body,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             percentOf(fraction)?.let {
                 Spacer(Modifier.width(8.dp))
-                Text(it, style = Type.Small.copy(color = Palette.Text, fontWeight = FontWeight.SemiBold))
+                Text(it, style = Type.Value)
             }
             if (onCancel != null) {
                 Spacer(Modifier.width(4.dp))
-                Text(
-                    cancelLabel,
-                    style = Type.Small.copy(color = Palette.AccentInk, fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onCancel)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                )
+                // a 48 dp target, as every control
+                androidx.compose.foundation.layout.Box(
+                    Modifier.height(48.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onCancel).padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(cancelLabel, style = Type.Label.copy(color = Palette.AccentInk)) }
             }
         }
-        Spacer(Modifier.height(6.dp))
+        if (onCancel == null) Spacer(Modifier.height(6.dp))
         val bar = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
         if (fraction != null) {
             val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(250), label = "work-progress")
@@ -83,6 +85,10 @@ fun WorkProgress(
                 strokeCap = StrokeCap.Round,
                 gapSize = 0.dp,
             )
+        }
+        if (detail != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(detail, style = Type.Support, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }

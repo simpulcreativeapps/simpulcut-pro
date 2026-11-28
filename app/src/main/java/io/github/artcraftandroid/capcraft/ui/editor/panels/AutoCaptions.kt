@@ -637,7 +637,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 16.dp, modifier = Modifier.padding(top = 2.dp))
+                Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 16.dp, modifier = Modifier.padding(top = 2.dp))
                 Spacer(Modifier.width(9.dp))
                 Text(
                     "On-device AI & Hardware Acceleration: Whisper speech recognition & voice separation run 100% locally on your phone's CPU/GPU. Speed depends on device specs & video duration. If generation ever takes abnormally long, use Copy / Export Log below to report.",

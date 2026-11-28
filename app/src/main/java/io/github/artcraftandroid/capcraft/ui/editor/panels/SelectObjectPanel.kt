@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.common.kit.SheetBodyColumn
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
@@ -163,76 +164,61 @@ fun SelectObjectPanel(vm: EditorViewModel) {
     }
     val pack = Packs.select
     val installed = remember(pack.changes) { pack.isInstalled() }
-    // short: the picture to tap on is the big preview above, not a copy in here
-    PanelFrame("Select object", vm, height = 250.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    // compact: the picture to tap on is the big preview above, not a copy in here
+    PanelFrame("Select object", vm, height = 240.dp) {
+        val ready = st.mask != null && !st.reading
+        val following = st.following
+        SheetBodyColumn {
             if (!installed) {
                 PackRow(pack)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Tap a thing on the preview to pick it, tap again to add or take away parts. Then follow it through the clip and use it to cut out, erase or blur.",
-                    style = Type.Small.copy(color = Palette.TextSecondary),
+                io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(
+                    io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info,
+                    "Tap a thing on the preview to pick it, then cut it out, erase it or change what is behind it.",
                 )
-                return@Column
+                return@SheetBodyColumn
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    when {
-                        st.reading -> "Reading the selection…"
-                        st.keep -> "Tap the thing you want on the preview. Tap more to add parts."
-                        else -> "Tap the parts on the preview that are not part of it."
-                    },
-                    style = Type.Small.copy(color = Palette.TextSecondary),
-                    modifier = Modifier.weight(1f),
-                )
-                if (st.reading) CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-            }
-            Spacer(Modifier.height(10.dp))
-            MonitorToolRow {
-                MonitorToolButton(
-                    if (st.keep) LucideIcons.Plus else LucideIcons.Minus,
-                    if (st.keep) "Adding" else "Taking away",
-                    on = true,
-                ) { st.keep = !st.keep }
-                MonitorToolButton(LucideIcons.Undo2, "Undo tap", enabled = st.clicks.isNotEmpty()) {
+            io.github.artcraftandroid.capcraft.ui.common.kit.ToolIconRow(
+                adding = st.keep,
+                onMode = { st.keep = it },
+                onUndo = {
                     if (st.clicks.isNotEmpty()) {
                         st.clicks.removeAt(st.clicks.lastIndex)
                         readSelectionAt(vm, st, clip)
                     }
-                }
-                MonitorToolButton(LucideIcons.Paintbrush, "Clear", enabled = st.clicks.isNotEmpty()) {
+                },
+                undoEnabled = st.clicks.isNotEmpty(),
+                onClear = {
                     st.clicks.clear()
                     st.mask = null
                     st.maskAt = null
-                }
+                },
+                clearEnabled = st.clicks.isNotEmpty(),
+            )
+            Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
+            when {
+                st.reading -> Text("Selecting\u2026", style = io.github.artcraftandroid.capcraft.ui.Type.Support)
+                st.followed && following == null -> io.github.artcraftandroid.capcraft.ui.common.kit.DoneLine("Followed through the clip")
+                st.mask != null -> Text("${st.clicks.size} ${if (st.clicks.size == 1) "tap" else "taps"} \u00b7 Selected", style = io.github.artcraftandroid.capcraft.ui.Type.Support)
+                st.keep -> Text("Tap the object on the preview to select it.", style = io.github.artcraftandroid.capcraft.ui.Type.Support)
+                else -> Text("Tap the parts on the preview that are not part of it.", style = io.github.artcraftandroid.capcraft.ui.Type.Support)
             }
-            Spacer(Modifier.height(12.dp))
-            val ready = st.mask != null && !st.reading
-            val following = st.following
-            if (following != null) {
-                WorkProgress("Following the object", following, onCancel = { runCatching { selectCancel() } })
-            } else {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (clip.kind == "video") {
-                        Action(if (st.followed) "Followed ✓" else "Follow through clip", enabled = ready) { follow(vm, st) }
-                    }
-                    Action("Cut out", enabled = ready) { useAsCutout(vm, clip.id) }
-                    Action("Change background", enabled = ready) {
-                        useAsCutout(vm, clip.id)
-                        vm.panel = Panel.Background(0)
-                    }
+        }
+        if (!installed) return@PanelFrame
+        if (following != null) {
+            io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+                WorkProgress("Following the object", following, Modifier.weight(1f), onCancel = { runCatching { selectCancel() } })
+            }
+        } else {
+            io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+                if (clip.kind == "video" && !st.followed) {
+                    io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Follow through clip", { follow(vm, st) }, enabled = ready)
                 }
+                io.github.artcraftandroid.capcraft.ui.common.kit.KitTextButton("Change background", {
+                    useAsCutout(vm, clip.id)
+                    vm.panel = Panel.Background(0)
+                }, enabled = ready)
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Cut out", { useAsCutout(vm, clip.id) }, Modifier.weight(1f), enabled = ready)
             }
         }
     }
-}
-
-@Composable
-private fun Action(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = if (enabled) Palette.OnAccent else Palette.TextSecondary),
-        modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (enabled) Palette.Accent else Palette.Field)
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
-    )
 }

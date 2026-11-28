@@ -328,7 +328,7 @@ fun Timeline(vm: EditorViewModel, modifier: Modifier) {
     val volumeOn = rememberVectorPainter(LucideIcons.Volume2)
     val volumeOff = rememberVectorPainter(LucideIcons.VolumeX)
     val textIcon = rememberVectorPainter(LucideIcons.Type)
-    val effectIcon = rememberVectorPainter(LucideIcons.Sparkles)
+    val effectIcon = rememberVectorPainter(LucideIcons.Shapes)
     val filterIcon = rememberVectorPainter(LucideIcons.Blend)
     val musicIcon = rememberVectorPainter(LucideIcons.Music)
     val pencilIcon = rememberVectorPainter(LucideIcons.Pencil)
@@ -337,7 +337,7 @@ fun Timeline(vm: EditorViewModel, modifier: Modifier) {
     val hintNote = rememberVectorPainter(LucideIcons.Music2)
     val hintText = rememberVectorPainter(LucideIcons.Type)
     val hintOverlay = rememberVectorPainter(LucideIcons.PictureInPicture2)
-    val hintEffect = rememberVectorPainter(LucideIcons.Star)
+    val hintEffect = rememberVectorPainter(LucideIcons.Shapes)
     val hintFilter = rememberVectorPainter(LucideIcons.Blend)
 
     val timeline = vm.timeline

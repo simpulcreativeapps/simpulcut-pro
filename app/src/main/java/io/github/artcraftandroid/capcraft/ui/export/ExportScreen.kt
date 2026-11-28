@@ -580,7 +580,7 @@ private fun ExportSupportCommunityCard(context: Context) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Glyph(LucideIcons.Star, Palette.AccentInk, size = 14.dp)
+                Glyph(LucideIcons.Info, Palette.AccentInk, size = 14.dp)
                 Spacer(Modifier.width(5.dp))
                 Text(
                     "Star on GitHub",
@@ -599,7 +599,7 @@ private fun ExportSupportCommunityCard(context: Context) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 14.dp)
+                Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 14.dp)
                 Spacer(Modifier.width(5.dp))
                 Text(
                     "Follow @simpulproject.id",

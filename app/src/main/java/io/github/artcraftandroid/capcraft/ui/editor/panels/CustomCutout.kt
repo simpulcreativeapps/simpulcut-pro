@@ -71,9 +71,9 @@ object CutoutBrush {
 
 /** The four brushes, in the reference's order: by the name the engine keeps, what the tile says, its icon. */
 private val BRUSHES = listOf(
-    Triple("smartBrush", "Smart brush", LucideIcons.WandSparkles),
+    Triple("smartBrush", "Smart brush", LucideIcons.Paintbrush),
     Triple("brush", "Brush", LucideIcons.Paintbrush),
-    Triple("smartEraser", "Smart eraser", LucideIcons.Sparkles),
+    Triple("smartEraser", "Smart eraser", LucideIcons.Eraser),
     Triple("eraser", "Eraser", LucideIcons.Eraser),
 )
 

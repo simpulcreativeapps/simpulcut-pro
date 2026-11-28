@@ -75,8 +75,7 @@ fun AutoCutPanel(vm: EditorViewModel) {
     PanelFrame(
         title = "AutoCut",
         vm = vm,
-        tall = true,
-        titleOnTop = true,
+        height = 360.dp,
         isRunningTask = running,
         onMinimizeTask = {
             if (running) SystemActivityMonitor.setTaskMinimized(AUTOCUT_TASK, true)
@@ -90,14 +89,39 @@ fun AutoCutPanel(vm: EditorViewModel) {
     ) {
         Column(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = io.github.artcraftandroid.capcraft.ui.common.kit.Space.l, vertical = io.github.artcraftandroid.capcraft.ui.common.kit.Space.m),
         ) {
             when (st.phase) {
                 CutPhase.Choose -> Choices(vm, st)
                 CutPhase.Running -> Progress(vm, st)
                 CutPhase.Done -> Summary(vm, st)
+            }
+        }
+        io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            when (st.phase) {
+                CutPhase.Choose -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Generate", { startAutoCut(vm, st) }, Modifier.weight(1f), enabled = autoCutBlocked(vm, st) == null)
+                CutPhase.Running -> {
+                    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000L) } }
+                    val elapsed = ((now - st.startedAt) / 1000L).coerceAtLeast(0L)
+                    val eta = if (st.fraction > 0.05f) (elapsed * (1f - st.fraction) / st.fraction).toLong() else null
+                    io.github.artcraftandroid.capcraft.ui.common.WorkProgress(
+                        st.stage.ifBlank { "Starting" },
+                        st.fraction,
+                        Modifier.weight(1f),
+                        onCancel = { cancelAutoCut(vm, st) },
+                        detail = "${clock(elapsed)} elapsed" + (eta?.let { " \u00b7 about ${clock(it)} left" } ?: ""),
+                    )
+                }
+                CutPhase.Done -> {
+                    val canUndo = st.result != null && vm.timeline === st.result
+                    io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Undo", { undoAutoCut(vm, st) }, enabled = canUndo)
+                    io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Try again", { startAutoCut(vm, st, again = true) })
+                    io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Done", { st.phase = CutPhase.Choose; vm.panel = null }, Modifier.weight(1f))
+                }
             }
         }
     }
@@ -132,14 +156,9 @@ private fun ColumnScope.Choices(vm: EditorViewModel, st: AutoCutState) {
     }
 
     Spacer(Modifier.height(16.dp))
-    val hint = when {
-        sources.isEmpty() -> "Add some videos or photos first."
-        st.style == CutStyle.BEAT && music == null -> "Beat sync needs music. Add a song, or pick another style."
-        else -> null
-    }
+    val hint = autoCutBlocked(vm, st)
     if (hint != null) {
-        Text(hint, style = Type.Small.copy(color = Palette.Warning))
-        Spacer(Modifier.height(8.dp))
+        io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info, hint)
     } else {
         val what = if (sources.size == 1) "1 clip" else "${sources.size} clips"
         Text(
@@ -148,7 +167,6 @@ private fun ColumnScope.Choices(vm: EditorViewModel, st: AutoCutState) {
         )
         Spacer(Modifier.height(8.dp))
     }
-    BigButton("Generate", LucideIcons.Sparkles, enabled = hint == null) { startAutoCut(vm, st) }
 }
 
 @Composable
@@ -248,51 +266,11 @@ private fun AiPackRow(st: AutoCutState, pack: AutoCutAiPack) {
 
 @Composable
 private fun ColumnScope.Progress(vm: EditorViewModel, st: AutoCutState) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(1000L)
-        }
-    }
-    val smooth = rememberSmoothProgress(targetProgress = st.fraction, active = true, stageKey = st.stage)
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Card)
-            .border(1.dp, Palette.AccentInk.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-            .padding(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Glyph(LucideIcons.Clapperboard, Palette.AccentInk, size = 18.dp)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                st.stage.ifBlank { "Starting…" },
-                style = Type.BodyStrong,
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-            )
-            Text(
-                "${(smooth * 100f).toInt()}%",
-                style = Type.BodyStrong.copy(color = Palette.AccentInk, fontFamily = FontFamily.Monospace),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        SmoothAnimatedProgressBar(progress = st.fraction, height = 6.dp, cornerRadius = 3.dp, stageKey = st.stage)
-        Spacer(Modifier.height(8.dp))
-        val elapsed = ((now - st.startedAt) / 1000L).coerceAtLeast(0L)
-        val eta = if (st.fraction > 0.05f) (elapsed * (1f - st.fraction) / st.fraction).toLong() else null
-        Text(
-            "${clock(elapsed)} elapsed" + (eta?.let { " · about ${clock(it)} left" } ?: ""),
-            style = Type.Tiny.copy(fontFamily = FontFamily.Monospace),
-        )
-    }
-    Spacer(Modifier.height(10.dp))
     Text(
-        "${st.style.label} · ${if (st.targetSec == 0) "Auto length" else "${st.targetSec} s"}. " +
+        "${st.style.label} \u00b7 ${if (st.targetSec == 0) "Auto length" else "${st.targetSec} s"}. " +
             "You can close this; the cut lands when it is ready.",
-        style = Type.Small,
+        style = Type.Support,
     )
-    Spacer(Modifier.height(14.dp))
-    BigButton("Cancel", LucideIcons.X, enabled = true, quiet = true) { cancelAutoCut(vm, st) }
 }
 
 @Composable
@@ -318,19 +296,6 @@ private fun ColumnScope.Summary(vm: EditorViewModel, st: AutoCutState) {
             Text(note, style = Type.Small)
         }
     }
-    Spacer(Modifier.height(16.dp))
-    BigButton("Try another version", LucideIcons.Shuffle, enabled = true) { startAutoCut(vm, st, again = true) }
-    Spacer(Modifier.height(10.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        val canUndo = st.result != null && vm.timeline === st.result
-        BigButton("Undo", LucideIcons.Undo2, enabled = canUndo, quiet = true, modifier = Modifier.weight(1f)) {
-            undoAutoCut(vm, st)
-        }
-        BigButton("Done", LucideIcons.Check, enabled = true, quiet = true, modifier = Modifier.weight(1f)) {
-            st.phase = CutPhase.Choose
-            vm.panel = null
-        }
-    }
 }
 
 private fun clock(sec: Long): String = "%d:%02d".format(sec / 60, sec % 60)
@@ -344,7 +309,7 @@ private fun Heading(text: String) {
 @Composable
 private fun StyleCard(style: CutStyle, selected: Boolean, onClick: () -> Unit) {
     val icon = when (style) {
-        CutStyle.HIGHLIGHT -> LucideIcons.Sparkles
+        CutStyle.HIGHLIGHT -> LucideIcons.Film
         CutStyle.BEAT -> LucideIcons.Music2
         CutStyle.STORY -> LucideIcons.Speech
         CutStyle.CINEMATIC -> LucideIcons.Film
@@ -415,7 +380,7 @@ private fun Pill(
 @Composable
 private fun BigButton(
     label: String,
-    icon: ImageVector,
+    icon: ImageVector?,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     quiet: Boolean = false,
@@ -442,8 +407,10 @@ private fun BigButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Glyph(icon, ink, size = 17.dp)
-        Spacer(Modifier.width(8.dp))
+        if (icon != null) {
+            Glyph(icon, ink, size = 17.dp)
+            Spacer(Modifier.width(8.dp))
+        }
         Text(label, style = Type.BodyStrong.copy(color = ink))
     }
 }
@@ -457,5 +424,17 @@ private fun downloadStoppedText(error: String): String {
         "No internet connection. Tap Download to try again; it carries on where it stopped."
     } else {
         "Download stopped. Tap Download to try again; it carries on where it stopped."
+    }
+}
+
+/** Why AutoCut can't start yet, in plain words, or null when it can. */
+@Composable
+private fun autoCutBlocked(vm: EditorViewModel, st: AutoCutState): String? {
+    val sources = cutSources(vm)
+    val music = musicFor(vm, st.music)
+    return when {
+        sources.isEmpty() -> "Add some videos or photos first."
+        st.style == CutStyle.BEAT && music == null -> "Beat sync needs music. Add a song, or pick another style."
+        else -> null
     }
 }

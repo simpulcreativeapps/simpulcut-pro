@@ -138,7 +138,7 @@ private val ANIMATED = listOf(
 private val MOTIONS = listOf("Bounce", "Zoom pulse", "Wobble", "Sway", "Jump", "Spin", "Breathe")
 
 private val SHELVES = listOf(
-    Shelf("Animated", "\u2728", ANIMATED),
+    Shelf("Animated", null, ANIMATED),
     Shelf("Shapes", null, listOf(
         Sticker("rectangle square box", figure = "square"),
         Sticker("circle ellipse oval round", figure = "circle"),
@@ -370,7 +370,7 @@ fun StickersPanel(vm: EditorViewModel) {
                 } else if (s.emoji != null) {
                     Text(s.emoji, fontSize = 40.sp)
                 } else if (s.figure != null) {
-                    FigureGlyph(s.figure)
+                    Box(Modifier.fillMaxSize().background(Palette.Stage)) { FigureGlyph(s.figure) }
                 } else {
                     val picture by produceState<Bitmap?>(ShapeTiles.get(s.key), s.key) {
                         // a reused tile may still hold another shape's picture: always this one's

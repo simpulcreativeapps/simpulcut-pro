@@ -123,6 +123,8 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
             Spacer(Modifier.width(4.dp))
         }
         val latest by rememberUpdatedState(points)
+        // axis words in the theme's secondary text colour, readable in Light, Dark and Expressive
+        val axisInk = io.github.artcraftandroid.capcraft.ui.Palette.TextSecondary.let { android.graphics.Color.argb((it.alpha * 255).toInt(), (it.red * 255).toInt(), (it.green * 255).toInt(), (it.blue * 255).toInt()) }
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -183,7 +185,7 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
                 drawLine(Palette.Text.copy(alpha = 0.2f), Offset(0f, y(s)), Offset(w, y(s)), 1.dp.toPx())
                 drawContext.canvas.nativeCanvas.drawText(
                     label, -20.dp.toPx(), y(s) + 4.dp.toPx(),
-                    android.graphics.Paint().apply { color = 0x99FFFFFF.toInt(); textSize = 9.dp.toPx(); isAntiAlias = true },
+                    android.graphics.Paint().apply { color = axisInk; textSize = 9.dp.toPx(); isAntiAlias = true },
                 )
             }
             // the music's beats: short ticks, the downbeats taller

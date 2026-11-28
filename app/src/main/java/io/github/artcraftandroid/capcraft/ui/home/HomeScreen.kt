@@ -258,7 +258,7 @@ private val SHORTCUTS = listOf(
     Shortcut("retouch", "Retouch", LucideIcons.Smile, videoOnly = false),
     Shortcut("phototools", "Photo tools", LucideIcons.Image, videoOnly = false),
     Shortcut("camera", "Shoot and record", LucideIcons.Camera),
-    Shortcut("enhance", "Auto enhance", LucideIcons.WandSparkles, videoOnly = false),
+    Shortcut("enhance", "Auto enhance", LucideIcons.SunMedium, videoOnly = false),
     Shortcut("cover", "Cover maker", LucideIcons.ImagePlay),
     Shortcut("captions", "Auto captions", LucideIcons.Captions),
     Shortcut("removebg", "Remove background", LucideIcons.UserRoundX, videoOnly = false),
@@ -1316,7 +1316,7 @@ private fun ProjectsTab(
                             .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Glyph(LucideIcons.Upload, Palette.Accent, size = 15.dp)
+                        Glyph(LucideIcons.Upload, Palette.AccentInk, size = 15.dp)
                         Spacer(Modifier.width(5.dp))
                         Text("Import XML", style = ink(12.5f, FontWeight.SemiBold))
                     }
@@ -1424,7 +1424,7 @@ private fun ProjectsTab(
             }
             when {
                 shown == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = Palette.AccentInk, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
                 }
                 shown.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
                     Text(if (searching && query.isNotBlank()) "No projects found" else "No projects yet", style = ink(14f, color = Home.Muted))
@@ -1457,7 +1457,7 @@ private fun ProjectsTab(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-                    Glyph(LucideIcons.Plus, Palette.Accent, size = 16.dp)
+                    Glyph(LucideIcons.Plus, Palette.AccentInk, size = 16.dp)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text("Create", style = ink(17f, FontWeight.Medium, Color.White))
@@ -1785,7 +1785,7 @@ private fun MeAccountCard(onClick: () -> Unit) {
                     account.label.trim().take(1).uppercase().ifBlank { "S" },
                     style = ink(22f, FontWeight.Bold, Palette.Accent),
                 )
-                else -> Glyph(LucideIcons.UserRound, Palette.Accent, size = 26.dp)
+                else -> Glyph(LucideIcons.UserRound, Palette.AccentInk, size = 26.dp)
             }
         }
         Spacer(Modifier.width(14.dp))
@@ -1838,7 +1838,7 @@ private fun MeSupportCard(onSupport: () -> Unit) {
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Glyph(LucideIcons.Heart, Palette.Accent, size = 22.dp)
+        Glyph(LucideIcons.Heart, Palette.AccentInk, size = 22.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("SimpulCut Pro", style = ink(15f, FontWeight.Bold))
@@ -1890,7 +1890,7 @@ private fun MeFeedbackCard(onFeatureRequest: () -> Unit, onReportBug: () -> Unit
             Modifier.fillMaxWidth().clickable(onClick = onFeatureRequest).padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Glyph(LucideIcons.Lightbulb, Palette.Accent, size = 20.dp)
+            Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 20.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Request a feature", style = ink(15f, FontWeight.SemiBold))
@@ -1908,7 +1908,7 @@ private fun MeFeedbackCard(onFeatureRequest: () -> Unit, onReportBug: () -> Unit
             Modifier.fillMaxWidth().clickable(onClick = onReportBug).padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Glyph(LucideIcons.FileText, Palette.Accent, size = 20.dp)
+            Glyph(LucideIcons.FileText, Palette.AccentInk, size = 20.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Report a bug", style = ink(15f, FontWeight.SemiBold))
@@ -1972,7 +1972,7 @@ private fun EarlyAccessBannerCard(
                     .background(Palette.Accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Glyph(LucideIcons.Sparkles, Palette.Accent, size = 18.dp)
+                Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 18.dp)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -2045,7 +2045,7 @@ private fun EarlyAccessModalSheet(
             )
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Glyph(LucideIcons.Sparkles, Palette.Accent, size = 20.dp)
+                Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 20.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Simpul Account & Early Updates",
@@ -2073,7 +2073,7 @@ private fun EarlyAccessModalSheet(
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Glyph(LucideIcons.UserRound, Palette.Accent, size = 18.dp)
+                        Glyph(LucideIcons.UserRound, Palette.AccentInk, size = 18.dp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text("Signed in", style = ink(11f, FontWeight.SemiBold, Home.Muted))
@@ -2430,10 +2430,10 @@ private fun SettingsScreen(
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Leaf, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.Leaf, Palette.AccentInk, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Light mode", style = ink(15f, FontWeight.SemiBold))
+                        Text("Lite mode", style = ink(15f, FontWeight.SemiBold))
                         Text(
                             "For phones that slow down or close the app. Uses less memory; AI tools take a little longer to start.",
                             style = ink(11.5f, color = Home.Muted),
@@ -2454,7 +2454,7 @@ private fun SettingsScreen(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Trash2, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.Trash2, Palette.AccentInk, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("Clear cache", style = ink(15f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                     Text(cache?.let(::size) ?: "—", style = ink(13.5f, color = Home.Muted))
@@ -2479,7 +2479,7 @@ private fun SettingsScreen(
                 // Row 1: Collapsible App Updates ("Coming Soon")
                 val intervalShort = updateInterval.short
                 CollapsiblePreferenceRow(
-                    icon = LucideIcons.Sparkles,
+                    icon = LucideIcons.Lightbulb,
                     title = "App updates",
                     valueSummary = intervalShort,
                     expanded = updatesExpanded,
@@ -2553,7 +2553,7 @@ private fun SettingsScreen(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Sparkles, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("Update notifications", style = ink(15f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                     SettingsTogglePill(on = notificationsEnabled)
@@ -2583,7 +2583,7 @@ private fun SettingsScreen(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Lightbulb, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("Request a Feature", style = ink(14.5f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                     Glyph(LucideIcons.ChevronRight, Home.Muted, size = 18.dp)
@@ -2597,7 +2597,7 @@ private fun SettingsScreen(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Info, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.Info, Palette.AccentInk, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("System Activity & Stats for Nerds (RAM)", style = ink(14.5f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                     Glyph(LucideIcons.ChevronRight, Home.Muted, size = 18.dp)
@@ -2611,7 +2611,7 @@ private fun SettingsScreen(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.FileText, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.FileText, Palette.AccentInk, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("Beta diagnostics / Copy & Export log", style = ink(14.5f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                     Glyph(LucideIcons.ChevronRight, Home.Muted, size = 18.dp)
@@ -2641,7 +2641,7 @@ private fun SettingsScreen(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Info, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.Info, Palette.AccentInk, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("About SimpulCut Pro", style = ink(15f, FontWeight.SemiBold))
@@ -2750,7 +2750,7 @@ private fun DonateScreen(onBack: () -> Unit, onMessage: (String) -> Unit) {
                     .border(1.5.dp, Palette.Accent, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Glyph(LucideIcons.Heart, Palette.Accent, size = 28.dp)
+                Glyph(LucideIcons.Heart, Palette.AccentInk, size = 28.dp)
             }
             Spacer(Modifier.height(12.dp))
             Text("Support SimpulCut Pro", style = ink(22f, FontWeight.Bold))
@@ -2874,7 +2874,7 @@ private fun DonateScreen(onBack: () -> Unit, onMessage: (String) -> Unit) {
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.ExternalLink, Palette.Accent, size = 16.dp)
+                    Glyph(LucideIcons.ExternalLink, Palette.AccentInk, size = 16.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("Instagram @simpulproject.id", style = ink(13.5f, FontWeight.Medium))
                 }
@@ -2898,7 +2898,7 @@ private fun DonateScreen(onBack: () -> Unit, onMessage: (String) -> Unit) {
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Info, Palette.Accent, size = 16.dp)
+                    Glyph(LucideIcons.Info, Palette.AccentInk, size = 16.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("Need help with Saweria? Email Support", style = ink(13.5f, FontWeight.Medium))
                 }
@@ -3008,7 +3008,7 @@ private fun SupportSheet(onDismiss: () -> Unit, onAction: (String) -> Unit) {
             Box(
                 Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Palette.Accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.Heart, Palette.Accent, size = 28.dp) }
+            ) { Glyph(LucideIcons.Heart, Palette.AccentInk, size = 28.dp) }
             Spacer(Modifier.height(12.dp))
             Text("Support development", style = ink(21f, FontWeight.Bold))
             Spacer(Modifier.height(8.dp))

@@ -456,7 +456,7 @@ fun AboutScreen(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Sparkles, surface.accent, size = 18.dp)
+                    Glyph(LucideIcons.Lightbulb, surface.accent, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(

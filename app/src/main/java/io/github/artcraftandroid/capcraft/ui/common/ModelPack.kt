@@ -117,58 +117,61 @@ fun packStoppedText(error: String): String {
     else "Download stopped. Tap Download to try again; it carries on where it stopped."
 }
 
-/** The pack's row: what it is, its size or progress, and Download / Cancel / delete. */
+/**
+ * The pack's row (riset/redesign-ux.md 3.3, PackRow v2): not installed -> Download; downloading ->
+ * WorkProgress with Cancel; ready -> a check and "Ready"; stopped -> the reason and Try again.
+ * Tools never offer delete (deleting the model a tool is about to use is not its job); Storage
+ * passes [showDelete] and the trash asks first.
+ */
 @Composable
-fun PackRow(pack: ModelPack, modifier: Modifier = Modifier, installedText: String? = null) {
+fun PackRow(pack: ModelPack, modifier: Modifier = Modifier, installedText: String? = null, showDelete: Boolean = false) {
     val changes = pack.changes
     val installed = remember(changes) { pack.isInstalled() }
     val size = remember(changes) { pack.sizeMb() }
     val downloading = pack.downloading
+    val card = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.Card)
+        .border(1.dp, Palette.Hairline, RoundedCornerShape(12.dp)).padding(12.dp)
     if (downloading != null) {
-        // downloading: the same progress as every other job, with Cancel
-        Column(
-            modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(Palette.Card)
-                .border(1.dp, Palette.Hairline, RoundedCornerShape(11.dp)).padding(12.dp),
-        ) {
-            WorkProgress("Downloading ${pack.title}", downloading, onCancel = { pack.cancel() })
-        }
+        Column(card) { WorkProgress("Downloading ${pack.title}", downloading, onCancel = { pack.cancel() }) }
         return
     }
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(Palette.Card)
-            .border(1.dp, Palette.Hairline, RoundedCornerShape(11.dp)).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    var asking by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Row(card, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(pack.title, style = Type.BodyStrong.copy(color = Palette.Text))
-            Text(
-                when {
-                    downloading != null -> "Downloading… ${(downloading * 100).toInt()}%"
-                    installed -> installedText ?: "Downloaded · ready"
-                    pack.failed != null -> packStoppedText(pack.failed.orEmpty())
-                    else -> "${pack.pitch} A one-time download of $size MB."
-                },
-                style = Type.Tiny.copy(color = Palette.TextSecondary),
-            )
+            Text(pack.title, style = Type.BodyStrong)
+            val failed = pack.failed
+            when {
+                installed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!showDelete) {
+                        Glyph(LucideIcons.CircleCheck, Palette.Success, size = 16.dp)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(if (showDelete) "$size MB" else installedText ?: "Ready", style = Type.Support)
+                }
+                failed != null -> Text(packStoppedText(failed), style = Type.Support.copy(color = Palette.Danger))
+                else -> Text("${pack.pitch} $size MB, one-time download.", style = Type.Support)
+            }
         }
         Spacer(Modifier.width(8.dp))
         when {
-            downloading != null -> PackButton("Cancel") { pack.cancel() }
-            installed -> Box(
-                Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).clickable { pack.delete() },
-                contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.Trash2, Palette.TextSecondary, size = 16.dp, description = "Delete ${pack.title}") }
-            else -> PackButton("Download") { pack.download() }
+            installed && showDelete -> io.github.artcraftandroid.capcraft.ui.common.kit.KitIconButton(
+                LucideIcons.Trash2, "Delete ${pack.title}", onClick = { asking = true },
+            )
+            installed -> Unit
+            pack.failed != null -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Try again", { pack.download() })
+            else -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Download", { pack.download() })
         }
     }
-}
-
-@Composable
-private fun PackButton(label: String, onClick: () -> Unit) {
-    Text(
-        label,
-        style = Type.Small.copy(color = Palette.OnAccent),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Accent)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-    )
+    if (asking) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { asking = false },
+            containerColor = Palette.Panel,
+            title = { Text("Delete ${pack.title}?", style = Type.Title) },
+            text = { Text("You can download it again later.", style = Type.Body) },
+            confirmButton = {
+                io.github.artcraftandroid.capcraft.ui.common.kit.KitTextButton("Delete", { asking = false; pack.delete() }, destructive = true)
+            },
+            dismissButton = { io.github.artcraftandroid.capcraft.ui.common.kit.KitTextButton("Keep", { asking = false }) },
+        )
+    }
 }
