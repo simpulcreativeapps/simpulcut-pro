@@ -37,7 +37,6 @@ import io.github.artcraftandroid.capcraft.core.ClipView
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
-import org.json.JSONArray
 import org.json.JSONObject
 
 private const val CURVE_MIN = 0.1
@@ -68,10 +67,21 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
     var chosen by remember(clip.id) { mutableIntStateOf(-1) }
     val sourceSeconds = clip.durationUs * clip.speed / 1e6
     val playheadAt = ((vm.playhead - clip.startUs).toDouble() / clip.durationUs.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+    // the music's beats over the curve, and points snapping to them while Sync to beat is on
+    val syncing = BeatSync.isOn(vm, clip) && BeatSync.musicUnder(vm, clip) != null
+    androidx.compose.runtime.LaunchedEffect(clip.id, syncing) {
+        if (syncing && BeatSync.grids[clip.id] == null) BeatSync.grid(vm, clip)
+    }
+    val clipSeconds = clip.durationUs / 1e6
+    val grid = if (syncing) BeatSync.grids[clip.id] else null
+    val beatMarks = grid?.beats.orEmpty().map { it / clipSeconds }.filter { it in 0.0..1.0 }
+    val barMarks = grid?.bars.orEmpty().map { it / clipSeconds }.filter { it in 0.0..1.0 }.toSet()
+    val latestGrid by rememberUpdatedState(grid)
 
     fun send(next: List<Pair<Double, Double>>, gesture: String?) {
         points = next
-        val curve = JSONArray().apply { next.forEach { (at, s) -> put(JSONObject().put("at", at).put("speed", s)) } }
+        // slope 0 on every point: the engine bends smoothly between them, as the ramp presets do
+        val curve = io.github.artcraftandroid.capcraft.engine.speed.SpeedRamps.toJson(next)
         vm.command(JSONObject().put("op", "setClipSpeedCurve").put("clipId", clip.id).put("curve", curve), gesture)
     }
 
@@ -94,6 +104,10 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
                         chosen = -1
                     } else {
                         // a new point on the curve where the playhead is, unless one is already there
+                        // on the beat nearest the playhead while Sync to beat is on
+                        val playheadAt = grid?.let {
+                            io.github.artcraftandroid.capcraft.engine.speed.BeatRamp.snap(playheadAt, clipSeconds, it.beats, reach = 0.08)
+                        } ?: playheadAt
                         if (points.none { abs(it.first - playheadAt) < 0.03 }) {
                             val i = points.indexOfFirst { it.first > playheadAt }.coerceAtLeast(1)
                             val (a, sa) = points[i - 1]
@@ -147,7 +161,13 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
                         val at = when (i) {
                             0 -> 0.0
                             now.size - 1 -> 1.0
-                            else -> (p.x / w).toDouble().coerceIn(now[i - 1].first + 0.02, now[i + 1].first - 0.02)
+                            else -> {
+                                var x = (p.x / w).toDouble()
+                                latestGrid?.let { g ->
+                                    x = io.github.artcraftandroid.capcraft.engine.speed.BeatRamp.snap(x, clipSeconds, g.beats)
+                                }
+                                x.coerceIn(now[i - 1].first + 0.02, now[i + 1].first - 0.02)
+                            }
                         }
                         var speed = yToSpeed(1 - (p.y / h).toDouble())
                         if (abs(speed - 1.0) < 0.06) speed = 1.0
@@ -164,6 +184,17 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
                 drawContext.canvas.nativeCanvas.drawText(
                     label, -20.dp.toPx(), y(s) + 4.dp.toPx(),
                     android.graphics.Paint().apply { color = 0x99FFFFFF.toInt(); textSize = 9.dp.toPx(); isAntiAlias = true },
+                )
+            }
+            // the music's beats: short ticks, the downbeats taller
+            for (b in beatMarks) {
+                val x = (b * w).toFloat()
+                val tall = b in barMarks
+                drawLine(
+                    Palette.AccentInk.copy(alpha = if (tall) 0.55f else 0.3f),
+                    Offset(x, h),
+                    Offset(x, if (tall) h * 0.55f else h * 0.8f),
+                    if (tall) 1.5.dp.toPx() else 1.dp.toPx(),
                 )
             }
             val path = Path()

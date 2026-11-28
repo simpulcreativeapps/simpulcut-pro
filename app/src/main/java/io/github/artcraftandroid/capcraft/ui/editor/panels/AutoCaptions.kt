@@ -128,7 +128,7 @@ private fun dressCaptions(vm: EditorViewModel, look: CaptionLook): Boolean {
 fun CaptionTemplatesPanel(vm: EditorViewModel) {
     var chosen by remember { mutableIntStateOf(-1) }
     val any = remember(vm.timeline?.revision) { captionIds(vm).isNotEmpty() }
-    PanelFrame("Caption templates", vm, height = 260.dp) {
+    PanelFrame("Caption templates", vm, height = if (any) 430.dp else 260.dp) {
         if (!any) {
             Text(
                 "Make captions first - with Auto captions, Enter captions or a caption file - then give them all a look here.",
@@ -137,6 +137,10 @@ fun CaptionTemplatesPanel(vm: EditorViewModel) {
             )
             return@PanelFrame
         }
+        Spacer(Modifier.height(8.dp))
+        StyledCaptionsSection(vm)
+        Spacer(Modifier.height(8.dp))
+        Text("Plain looks", style = Type.Small.copy(color = Palette.Text, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp))
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             CAPTION_LOOKS.chunked(4).forEachIndexed { row, looks ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {

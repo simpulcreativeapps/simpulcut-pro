@@ -69,6 +69,8 @@ import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import io.github.artcraftandroid.capcraft.ui.editor.Panel
 import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
 import kotlin.math.abs
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
@@ -521,18 +523,13 @@ fun ChoiceTile(
 
 // ── Speed ──
 
-private data class Curve(val name: String, val points: List<Pair<Double, Double>>?)
+private data class Curve(val name: String, val points: List<Pair<Double, Double>>?, val hint: String = "")
 
+// the ramps come from SpeedRamps, where their shapes are tested; None and Custom are the panel's own
 private val CURVES = listOf(
-    Curve("None", null),
-    Curve("Custom", listOf(0.0 to 1.0, 0.25 to 1.0, 0.5 to 1.0, 0.75 to 1.0, 1.0 to 1.0)),
-    Curve("Montage", listOf(0.0 to 1.5, 0.25 to 1.0, 0.5 to 0.4, 0.75 to 1.0, 1.0 to 1.5)),
-    Curve("Hero", listOf(0.0 to 1.0, 0.35 to 1.0, 0.5 to 0.2, 0.65 to 1.0, 1.0 to 1.0)),
-    Curve("Bullet", listOf(0.0 to 2.0, 0.4 to 0.25, 0.6 to 0.25, 1.0 to 2.0)),
-    Curve("Jump cut", listOf(0.0 to 1.0, 0.45 to 1.0, 0.5 to 6.0, 0.55 to 1.0, 1.0 to 1.0)),
-    Curve("Flash in", listOf(0.0 to 6.0, 0.3 to 1.0, 1.0 to 1.0)),
-    Curve("Flash out", listOf(0.0 to 1.0, 0.7 to 1.0, 1.0 to 6.0)),
-)
+    Curve("None", null, "Plays at one speed"),
+    Curve("Custom", listOf(0.0 to 1.0, 0.25 to 1.0, 0.5 to 1.0, 0.75 to 1.0, 1.0 to 1.0), "Drag the points to shape your own"),
+) + io.github.artcraftandroid.capcraft.engine.speed.SpeedRamps.ALL.map { Curve(it.name, it.points, it.hint) }
 
 private const val MIN_SPEED = 0.1f
 private const val MAX_SPEED = 16f
@@ -562,7 +559,8 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
             Text("Change audio pitch", style = Type.Small.copy(color = Palette.DockText, fontSize = 13.sp), maxLines = 1)
         }
     }
-    PanelFrame(if (curve) "Curve" else "Speed", vm, height = if (sound) 200.dp else 230.dp, left = if (curve || !clip.audible || sound) null else pitch) {
+    // a ramp keeps the sound sensible too: the same pitch choice sits in the curve sheet's bar
+    PanelFrame(if (curve) "Curve" else "Speed", vm, height = if (sound) 200.dp else if (curve) 260.dp else 230.dp, left = if (!clip.audible || sound) null else pitch) {
         if (tab == 0) {
             var speed by remember(clip.id) { mutableFloatStateOf(clip.speed.toFloat()) }
             val sourceUs = (clip.durationUs * clip.speed).toLong()
@@ -615,27 +613,129 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
             if (editing && current != null) {
                 SpeedCurveEditor(vm, clip, current, onBack = { editing = false })
             } else {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 12.dp)) {
+                val ramps = io.github.artcraftandroid.capcraft.engine.speed.SpeedRamps
+                val music = remember(clip.id, vm.timeline?.revision) { BeatSync.musicUnder(vm, clip) }
+                val syncing = music != null && BeatSync.isOn(vm, clip)
+                // a ramp placed on the beat has its own points; it is still that ramp by name
+                val placed = BeatSync.placed[clip.id]?.takeIf { (_, pts) -> current != null && sameCurve(current, pts) }?.first
+                fun isChosen(c: Curve) = when {
+                    c.points == null -> current == null
+                    current == null -> false
+                    placed != null -> c.name == placed
+                    else -> sameCurve(current, c.points)
+                }
+                fun applyRamp(c: Curve, sync: Boolean = syncing) {
+                    val pts = c.points
+                    val ramp = pts != null && c.name != "Custom"
+                    if (!ramp || !sync) {
+                        // slope 0 on every point: smooth, eased bends rather than corners
+                        val curve: Any = pts?.let { ramps.toJson(it) } ?: JSONObject.NULL
+                        vm.command(JSONObject().put("op", "setClipSpeedCurve").put("clipId", clip.id).put("curve", curve))
+                        BeatSync.placed.remove(clip.id)
+                        RampSmoothing.rampChosen(vm, clip.id, pts != null && ramps.wantsSmoothing(pts))
+                        return
+                    }
+                    vm.viewModelScope.launch {
+                        val grid = BeatSync.grid(vm, clip)
+                        val source = clip.durationUs * clip.speed / 1e6
+                        val beat = grid?.let { io.github.artcraftandroid.capcraft.engine.speed.BeatRamp.place(c.name, it, source) }
+                        val use = beat?.points ?: pts!!
+                        vm.command(JSONObject().put("op", "setClipSpeedCurve").put("clipId", clip.id).put("curve", ramps.toJson(use)))
+                        if (beat != null) {
+                            BeatSync.placed[clip.id] = c.name to use
+                            vm.message = "${c.name} on the beat (${(grid?.bpm ?: 0.0).roundToInt()} BPM)"
+                        } else {
+                            BeatSync.placed.remove(clip.id)
+                            vm.message = if (grid == null) "No beats found in the music under this clip" else "Too few beats under this clip for ${c.name}; used the plain ramp"
+                        }
+                        RampSmoothing.rampChosen(vm, clip.id, ramps.wantsSmoothing(use))
+                    }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 10.dp)) {
                     CURVES.forEach { c ->
-                        val selected = if (c.points == null) current == null else current != null && sameCurve(current, c.points)
+                        val selected = isChosen(c)
                         ChoiceTile(if (selected && c.points != null) "Edit" else c.name, selected, onClick = {
                             // a second tap on the chosen curve opens it for editing
                             if (selected && c.points != null) {
                                 editing = true
                                 return@ChoiceTile
                             }
-                            val curve: Any = c.points?.let { pts ->
-                                JSONArray().apply { pts.forEach { (at, s) -> put(JSONObject().put("at", at).put("speed", s)) } }
-                            } ?: JSONObject.NULL
-                            vm.command(JSONObject().put("op", "setClipSpeedCurve").put("clipId", clip.id).put("curve", curve))
+                            applyRamp(c)
                             if (c.name == "Custom") editing = true
                         }) {
                             CurveGlyph(c.points)
                         }
                     }
                     // a curve edited away from every preset still shows, and opens
-                    if (current != null && CURVES.none { it.points != null && sameCurve(current, it.points) }) {
+                    if (current != null && CURVES.none { isChosen(it) }) {
                         ChoiceTile("Edit", true, onClick = { editing = true }) { CurveGlyph(current) }
+                    }
+                }
+                val chosenCurve = CURVES.firstOrNull { isChosen(it) }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                    chosenCurve?.hint?.takeIf { it.isNotBlank() }?.let { Text(it, style = Type.Small.copy(color = Palette.TextSecondary)) }
+                    if (music != null) {
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Sync to beat", style = Type.Small.copy(color = Palette.Text))
+                                Text(
+                                    if (syncing) "Slow-downs and snaps land on the music's beats" else "Ramps keep their own timing",
+                                    style = Type.Small.copy(fontSize = 11.sp, color = Palette.TextSecondary),
+                                )
+                            }
+                            Text(
+                                if (syncing) "On" else "Off",
+                                style = Type.Small.copy(color = if (syncing) Palette.OnAccent else Palette.Text),
+                                modifier = Modifier.clip(RoundedCornerShape(14.dp))
+                                    .background(if (syncing) Palette.AccentInk else Palette.Raised)
+                                    .clickable {
+                                        BeatSync.on[clip.id] = !syncing
+                                        // the chosen ramp follows the switch at once
+                                        chosenCurve?.takeIf { it.points != null && it.name != "Custom" }?.let { c ->
+                                            if (!syncing) applyRamp(c, sync = true) else {
+                                                vm.command(JSONObject().put("op", "setClipSpeedCurve").put("clipId", clip.id).put("curve", ramps.toJson(c.points!!)))
+                                                BeatSync.placed.remove(clip.id)
+                                            }
+                                        }
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                    val slow = current != null && ramps.wantsSmoothing(current) && clip.kind == "video"
+                    if (slow) {
+                        val running = RampSmoothing.progress[clip.id]
+                        val on = RampSmoothing.isWanted(clip.id)
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Smooth slow motion", style = Type.Small.copy(color = Palette.Text))
+                                Text(
+                                    when {
+                                        running != null -> "Drawing the frames between… ${(running * 100).roundToInt()}%"
+                                        on && RampSmoothing.isSmoothed(vm, clip.path) -> "On: the slow part plays smoothly"
+                                        on -> "Draws the frames the slow part lacks. Takes a little while."
+                                        else -> "Off: the slow part repeats frames"
+                                    },
+                                    style = Type.Small.copy(fontSize = 11.sp, color = Palette.TextSecondary),
+                                )
+                            }
+                            if (running != null) {
+                                Text(
+                                    "Cancel",
+                                    style = Type.Small.copy(color = Palette.Text),
+                                    modifier = Modifier.clickable { RampSmoothing.cancel() }.padding(8.dp),
+                                )
+                            } else {
+                                Text(
+                                    if (on) "On" else "Off",
+                                    style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
+                                    modifier = Modifier.clip(RoundedCornerShape(14.dp))
+                                        .background(if (on) Palette.AccentInk else Palette.Raised)
+                                        .clickable { RampSmoothing.setWanted(vm, clip.id, !on, slow) }
+                                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
