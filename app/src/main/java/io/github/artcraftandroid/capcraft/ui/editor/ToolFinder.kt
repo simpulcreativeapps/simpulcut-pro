@@ -97,6 +97,7 @@ object ToolSearchIndex {
         put(listOf("copystyle"), listOf("salin gaya", "copy style", "salin efek", "salin warna"))
         put(listOf("pastestyle"), listOf("tempel gaya", "paste style", "terapkan ke semua", "apply to all", "samakan gaya"))
         put(listOf("search"), listOf("cari", "cari alat"))
+        put(listOf("magiceraser"), listOf("penghapus ajaib", "hapus objek", "magic eraser", "hapus orang", "hapus benda", "eraser", "bersihkan foto"))
         put(listOf("selectobject"), listOf("pilih objek", "seleksi objek", "select object", "object mask", "tandai objek", "pilih benda"))
         put(listOf("speedramp", "curve"), listOf("speed ramp", "ramp", "kurva kecepatan", "slow motion", "slowmo", "hero", "bullet", "montage", "ikut beat"))
     }

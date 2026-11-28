@@ -8,6 +8,10 @@ import io.github.artcraftandroid.capcraft.core.selectPackCancel
 import io.github.artcraftandroid.capcraft.core.selectPackDelete
 import io.github.artcraftandroid.capcraft.core.selectPackDownload
 import io.github.artcraftandroid.capcraft.core.selectPackStatus
+import io.github.artcraftandroid.capcraft.core.eraserPackCancel
+import io.github.artcraftandroid.capcraft.core.eraserPackDelete
+import io.github.artcraftandroid.capcraft.core.eraserPackDownload
+import io.github.artcraftandroid.capcraft.core.eraserPackStatus
 
 /** Every downloadable AI pack the app offers, one instance each so its state is shared. */
 object Packs {
@@ -31,5 +35,27 @@ object Packs {
         start = { selectPackDownload(it) },
         stop = { selectPackCancel() },
         remove = { selectPackDelete() },
+    )
+
+    val eraser = ModelPack(
+        id = "eraser",
+        title = "Magic Eraser",
+        pitch = "Takes things out of photos and clips and fills in what was behind.",
+        installed = { eraserPackStatus().standardInstalled },
+        downloadBytes = { eraserPackStatus().standardDownloadBytes.toLong() },
+        start = { eraserPackDownload(false, it) },
+        stop = { eraserPackCancel() },
+        remove = { eraserPackDelete(false) },
+    )
+
+    val eraserHq = ModelPack(
+        id = "eraser-hq",
+        title = "Magic Eraser HQ",
+        pitch = "Better fills on big areas of a photo. Slower.",
+        installed = { eraserPackStatus().hqInstalled },
+        downloadBytes = { eraserPackStatus().hqDownloadBytes.toLong() },
+        start = { eraserPackDownload(true, it) },
+        stop = { eraserPackCancel() },
+        remove = { eraserPackDelete(true) },
     )
 }

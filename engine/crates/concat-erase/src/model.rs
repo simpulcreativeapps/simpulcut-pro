@@ -19,6 +19,7 @@ use crate::image::{Mask, Rgb};
 /// Once moved into the engine, call `concat_vision::runtime::ready()?`
 /// first, as every model there does (see INTEGRATION.md).
 fn session(path: &Path, threads: usize) -> Result<Session, String> {
+    concat_vision::runtime::ready()?;
     if !path.is_file() {
         return Err(format!("could not read {}: not found", path.display()));
     }

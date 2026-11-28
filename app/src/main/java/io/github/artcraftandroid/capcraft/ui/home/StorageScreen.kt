@@ -244,6 +244,8 @@ fun scanModules(context: Context): List<DownloadedModule> {
     listOf(
         "beats-ai" to ("AI beat detection" to "Audio"),
         "select-edgetam" to ("Select object" to "AI vision"),
+        "eraser-migan" to ("Magic Eraser" to "AI vision"),
+        "eraser-lama" to ("Magic Eraser HQ" to "AI vision"),
     ).forEach { (folder, info) ->
         File(engine, folder).takeIf { it.isDirectory }?.let {
             out += DownloadedModule(folder, info.first, info.second, sizeOf(it), listOf(it))

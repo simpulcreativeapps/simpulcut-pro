@@ -899,6 +899,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_enhance(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_cancel_erase(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_eraser_pack_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_eraser_pack_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_eraser_pack_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_eraser_pack_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_export(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_export_size(
@@ -1070,6 +1080,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_suggest_background_colours(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_enhance(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_magic_erase(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_restore_erased(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_match_loudness(
     ): Int
@@ -1322,6 +1336,10 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_enhance(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_magic_erase(`ptr`: Long,`clipId`: RustBuffer.ByValue,`mask`: RustBuffer.ByValue,`quality`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_restore_erased(`ptr`: Long,`clipId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_match_loudness(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_motion_blur(`ptr`: Long,`clipId`: RustBuffer.ByValue,`blur`: Int,`blend`: Int,`direction`: Int,`times`: Int,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1568,6 +1586,16 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_func_cancel_enhance(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_cancel_erase(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_eraser_pack_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_eraser_pack_delete(`hq`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_eraser_pack_download(`hq`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_eraser_pack_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_export(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_export_size(`width`: Int,`height`: Int,`resolution`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -1914,6 +1942,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_enhance() and 0xFFFF) != 23979) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_cancel_erase() and 0xFFFF) != 1892) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_eraser_pack_cancel() and 0xFFFF) != 11382) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_eraser_pack_delete() and 0xFFFF) != 55864) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_eraser_pack_download() and 0xFFFF) != 7231) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_eraser_pack_status() and 0xFFFF) != 23184) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_export() and 0xFFFF) != 30835) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2170,6 +2213,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_enhance() and 0xFFFF) != 38588) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_magic_erase() and 0xFFFF) != 2529) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_restore_erased() and 0xFFFF) != 12412) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_match_loudness() and 0xFFFF) != 28663) {
@@ -3493,6 +3542,19 @@ public interface MobileSessionInterface {
     fun `enhance`(`clipId`: kotlin.String, `on`: kotlin.Boolean, `listener`: SpeechListener)
     
     /**
+     * Erases `mask` from photo or video clip `clip_id`, on a thread of its
+     * own: progress "load" / "erase" / "write", then `on_done(view)` with the
+     * clip pointing at the erased copy (one undo step), or `on_failed`.
+     * A video uses the Standard pack whatever `quality` says.
+     */
+    fun `magicErase`(`clipId`: kotlin.String, `mask`: EraseMask, `quality`: EraseQuality, `listener`: SpeechListener)
+    
+    /**
+     * Points `clip_id` back at the file it was erased from.
+     */
+    fun `restoreErased`(`clipId`: kotlin.String): TimelineView
+    
+    /**
      * Brings every clip with sound to `clip_id`'s loudness (`on`), or
      * takes the loudness adjustment off every clip (`on` false). One undo
      * step.
@@ -4438,6 +4500,47 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
 }
     }
     
+    
+
+    
+    /**
+     * Erases `mask` from photo or video clip `clip_id`, on a thread of its
+     * own: progress "load" / "erase" / "write", then `on_done(view)` with the
+     * clip pointing at the erased copy (one undo step), or `on_failed`.
+     * A video uses the Standard pack whatever `quality` says.
+     */
+    @Throws(MobileException::class)override fun `magicErase`(`clipId`: kotlin.String, `mask`: EraseMask, `quality`: EraseQuality, `listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_magic_erase(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterTypeEraseMask.lower(`mask`),
+        FfiConverterTypeEraseQuality.lower(`quality`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Points `clip_id` back at the file it was erased from.
+     */
+    @Throws(MobileException::class)override fun `restoreErased`(`clipId`: kotlin.String): TimelineView {
+            return FfiConverterTypeTimelineView.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_restore_erased(
+        it,
+        
+        FfiConverterString.lower(`clipId`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -8363,6 +8466,116 @@ public object FfiConverterTypeClipView: FfiConverterRustBuffer<ClipView> {
 
 
 /**
+ * One brush stroke painted over what to erase.
+ */
+data class EraseStroke (
+    /**
+     * x0, y0, x1, y1, … as fractions 0..1 of the picture.
+     */
+    var `points`: List<kotlin.Float>
+    , 
+    /**
+     * The brush's radius as a fraction of the picture's short side.
+     */
+    var `radius`: kotlin.Float
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeEraseStroke: FfiConverterRustBuffer<EraseStroke> {
+    override fun read(buf: ByteBuffer): EraseStroke {
+        return EraseStroke(
+            FfiConverterSequenceFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: EraseStroke) = (
+            FfiConverterSequenceFloat.allocationSize(value.`points`) +
+            FfiConverterFloat.allocationSize(value.`radius`)
+    )
+
+    override fun write(value: EraseStroke, buf: ByteBuffer) {
+            FfiConverterSequenceFloat.write(value.`points`, buf)
+            FfiConverterFloat.write(value.`radius`, buf)
+    }
+}
+
+
+
+/**
+ * The two packs' state.
+ */
+data class EraserPackStatus (
+    /**
+     * The Standard pack is downloaded.
+     */
+    var `standardInstalled`: kotlin.Boolean
+    , 
+    /**
+     * The HQ pack is downloaded.
+     */
+    var `hqInstalled`: kotlin.Boolean
+    , 
+    /**
+     * The Standard download, in bytes.
+     */
+    var `standardDownloadBytes`: kotlin.ULong
+    , 
+    /**
+     * The HQ download, in bytes.
+     */
+    var `hqDownloadBytes`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeEraserPackStatus: FfiConverterRustBuffer<EraserPackStatus> {
+    override fun read(buf: ByteBuffer): EraserPackStatus {
+        return EraserPackStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: EraserPackStatus) = (
+            FfiConverterBoolean.allocationSize(value.`standardInstalled`) +
+            FfiConverterBoolean.allocationSize(value.`hqInstalled`) +
+            FfiConverterULong.allocationSize(value.`standardDownloadBytes`) +
+            FfiConverterULong.allocationSize(value.`hqDownloadBytes`)
+    )
+
+    override fun write(value: EraserPackStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`standardInstalled`, buf)
+            FfiConverterBoolean.write(value.`hqInstalled`, buf)
+            FfiConverterULong.write(value.`standardDownloadBytes`, buf)
+            FfiConverterULong.write(value.`hqDownloadBytes`, buf)
+    }
+}
+
+
+
+/**
  * How the file is made.
  */
 data class ExportSettings (
@@ -9870,6 +10083,134 @@ public object FfiConverterTypeVoice: FfiConverterRustBuffer<Voice> {
 
 
 
+/**
+ * What to erase.
+ */
+sealed class EraseMask {
+    
+    /**
+     * Painted strokes.
+     */
+    data class Strokes(
+        /**
+         * The strokes.
+         */
+        val `strokes`: List<io.github.artcraftandroid.capcraft.core.EraseStroke>) : EraseMask()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * What Select object picked (and followed, for a clip).
+     */
+    object Selection : EraseMask()
+    
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeEraseMask : FfiConverterRustBuffer<EraseMask>{
+    override fun read(buf: ByteBuffer): EraseMask {
+        return when(buf.getInt()) {
+            1 -> EraseMask.Strokes(
+                FfiConverterSequenceTypeEraseStroke.read(buf),
+                )
+            2 -> EraseMask.Selection
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: EraseMask): ULong = when(value) {
+        is EraseMask.Strokes -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterSequenceTypeEraseStroke.allocationSize(value.`strokes`)
+            )
+        }
+        is EraseMask.Selection -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: EraseMask, buf: ByteBuffer) {
+        when(value) {
+            is EraseMask.Strokes -> {
+                buf.putInt(1)
+                FfiConverterSequenceTypeEraseStroke.write(value.`strokes`, buf)
+                Unit
+            }
+            is EraseMask.Selection -> {
+                buf.putInt(2)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * How good the fill is.
+ */
+
+enum class EraseQuality {
+    
+    /**
+     * MI-GAN: fast.
+     */
+    STANDARD,
+    /**
+     * Big-LaMa: slower, better on big areas (photos only).
+     */
+    HQ;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeEraseQuality: FfiConverterRustBuffer<EraseQuality> {
+    override fun read(buf: ByteBuffer) = try {
+        EraseQuality.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: EraseQuality) = 4UL
+
+    override fun write(value: EraseQuality, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 
 
 /**
@@ -10421,6 +10762,34 @@ public object FfiConverterSequenceTypeClipView: FfiConverterRustBuffer<List<Clip
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeClipView.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeEraseStroke: FfiConverterRustBuffer<List<EraseStroke>> {
+    override fun read(buf: ByteBuffer): List<EraseStroke> {
+        val len = buf.getInt()
+        return List<EraseStroke>(len) {
+            FfiConverterTypeEraseStroke.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<EraseStroke>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeEraseStroke.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<EraseStroke>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeEraseStroke.write(it, buf)
         }
     }
 }
@@ -11243,6 +11612,73 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         _status)
 }
     
+    
+
+        /**
+         * Stops the erase running now.
+         */ fun `cancelErase`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_cancel_erase(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Stops a pack's download.
+         */ fun `eraserPackCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_eraser_pack_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes a pack.
+         */
+    @Throws(MobileException::class) fun `eraserPackDelete`(`hq`: kotlin.Boolean)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_eraser_pack_delete(
+    
+        
+        FfiConverterBoolean.lower(`hq`),_status)
+}
+    
+    
+
+        /**
+         * Downloads a pack (`hq` the HQ one): progress "download", then `on_done(None)`.
+         */
+    @Throws(MobileException::class) fun `eraserPackDownload`(`hq`: kotlin.Boolean, `listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_eraser_pack_download(
+    
+        
+        FfiConverterBoolean.lower(`hq`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The packs' state.
+         */
+    @Throws(MobileException::class) fun `eraserPackStatus`(): EraserPackStatus {
+            return FfiConverterTypeEraserPackStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_eraser_pack_status(
+    
+        _status)
+}
+    )
+    }
     
 
         /**

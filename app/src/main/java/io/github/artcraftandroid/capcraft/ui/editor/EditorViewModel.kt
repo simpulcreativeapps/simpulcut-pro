@@ -88,6 +88,7 @@ sealed interface Panel {
     data object AutoReframe : Panel
     data object Retouch : Panel
     data object SelectObject : Panel
+    data object MagicEraser : Panel
     data object CustomCutout : Panel
     data object ShapeStyle : Panel
     data object CaptionTemplates : Panel

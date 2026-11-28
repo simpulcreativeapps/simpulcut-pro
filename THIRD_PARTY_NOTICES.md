@@ -502,6 +502,55 @@ Licensed under the Apache License, Version 2.0; you may obtain a copy at
 http://www.apache.org/licenses/LICENSE-2.0
 ```
 
+### Magic Eraser (concat-erase: MI-GAN, Big-LaMa)
+
+```
+MI-GAN (Magic Eraser pack, downloaded on demand)
+Picsart AI Research, https://github.com/Picsart-AI-Research/MI-GAN
+ONNX pipeline: https://huggingface.co/andraniksargsyan/migan (revision 406830d0fa60666da0071c342ad2fbc8f30c5c64)
+Code and weights: MIT License, Copyright (c) 2024 Picsart AI Research (PAIR)
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+LaMa / Big-LaMa (Magic Eraser HQ pack, downloaded on demand)
+Samsung AI Center Moscow et al., https://github.com/advimman/lama
+ONNX export: Carve, https://huggingface.co/Carve/LaMa-ONNX (revision c3c0c9e468934d62e79c329e35d82dd09ff8c444)
+Apache License 2.0
+Licensed under the Apache License, Version 2.0; a copy is at
+http://www.apache.org/licenses/LICENSE-2.0
+
+Both models were trained on the Places2 dataset (MIT CSAIL, http://places2.csail.mit.edu).
+```
+
+#### Testing on the phone (not yet done; inference is never run on the PC)
+
+1. Download Standard and confirm Storage shows 28 MB. Then download HQ, cancel it midway and resume it.
+2. Photo tests, logging "MagicEraser: … loaded in N ms" and the ms per fill:
+   - a person on a beach;
+   - a sign on a textured wall;
+   - a 12 MP photo with three separate things;
+   - one huge area (tiles).
+3. Video tests:
+   - a tripod shot with a person walking through: should be exact plate, with `model_runs` 0 in the log;
+   - a handheld pan with a car;
+   - a thing that never moves on a still camera: one model run, no flicker.
+4. Measure RSS before, during and after, and update `ram_mb` in the catalog.
+
 ## 8. Effect Preview Photography
 
 The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.

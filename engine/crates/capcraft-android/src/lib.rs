@@ -44,6 +44,7 @@ pub mod cutout;
 pub mod deflicker;
 pub mod edge;
 pub mod enhance;
+pub mod erase;
 pub mod export;
 pub mod export_ai;
 pub mod frames;

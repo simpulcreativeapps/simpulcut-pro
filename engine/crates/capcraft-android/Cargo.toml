@@ -24,6 +24,7 @@ concat-clip.workspace = true
 concat-refine.workspace = true
 concat-beats-ai.workspace = true
 concat-track.workspace = true
+concat-erase.workspace = true
 concat-media.workspace = true
 concat-export.workspace = true
 concat-effects.workspace = true

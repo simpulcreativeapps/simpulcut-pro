@@ -519,6 +519,7 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
     if (video) add(Tool("speedramp", "Speed ramp", LucideIcons.ChartSpline, spotlight = true) { vm.panel = Panel.Speed(curve = true) })
     add(Tool("retouch", "Retouch", LucideIcons.Smile, spotlight = true, ai = true) { vm.panel = Panel.Retouch })
     add(Tool("selectobject", "Select object", LucideIcons.Crosshair, spotlight = true, ai = true) { vm.panel = Panel.SelectObject })
+    add(Tool("magiceraser", "Magic Eraser", LucideIcons.Eraser, spotlight = true, ai = true) { vm.panel = Panel.MagicEraser })
 }
 
 private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers: Pickers): List<Tool> {

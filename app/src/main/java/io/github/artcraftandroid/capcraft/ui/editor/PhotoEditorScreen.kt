@@ -133,6 +133,7 @@ private val PHOTO_CATEGORIES = listOf(
             PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
             PhotoTool("changebg", "Change background", LucideIcons.Replace),
             PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
+            PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
             PhotoTool("background", "Background", LucideIcons.Palette),
         ),
     ),
@@ -150,6 +151,7 @@ private val PHOTO_CATEGORIES = listOf(
             PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
             PhotoTool("changebg", "Change background", LucideIcons.Replace),
             PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
+            PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
             PhotoTool("autofix", "Auto fix", LucideIcons.WandSparkles),
             PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
             PhotoTool("enhance", "Enhance", LucideIcons.Sparkles),
@@ -458,6 +460,7 @@ private fun openPhotoTool(vm: EditorViewModel, id: String, main: ClipView) {
         "removebg" -> vm.panel = Panel.RemoveBg
         "changebg" -> openChangeBackground(vm, main)
         "selectobject" -> vm.panel = Panel.SelectObject
+        "magiceraser" -> vm.panel = Panel.MagicEraser
         "retouch" -> vm.panel = Panel.Retouch
         "relight" -> vm.panel = Panel.Relight
         "enhance" -> vm.panel = Panel.Quality
