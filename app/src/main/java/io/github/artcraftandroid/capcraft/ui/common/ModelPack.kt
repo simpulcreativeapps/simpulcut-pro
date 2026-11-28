@@ -158,7 +158,7 @@ private fun PackButton(label: String, onClick: () -> Unit) {
     Text(
         label,
         style = Type.Small.copy(color = Palette.OnAccent),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.AccentInk)
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Accent)
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }

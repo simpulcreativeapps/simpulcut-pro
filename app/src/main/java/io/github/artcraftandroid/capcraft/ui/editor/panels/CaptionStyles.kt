@@ -235,7 +235,7 @@ private fun StyledCard(s: StyledCaption, selected: Boolean, onClick: () -> Unit)
 private fun Pill(label: String, on: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(16.dp))
-            .background(if (on) Palette.AccentInk else Palette.Raised)
+            .background(if (on) Palette.Accent else Palette.Raised)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

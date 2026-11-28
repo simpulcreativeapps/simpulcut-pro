@@ -262,7 +262,7 @@ private fun Toggle(label: String, on: Boolean, onClick: () -> Unit) {
     Text(
         label,
         style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.AccentInk else Palette.Raised)
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }

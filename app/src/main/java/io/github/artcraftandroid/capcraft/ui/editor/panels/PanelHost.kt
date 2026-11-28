@@ -558,7 +558,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
         ) {
             Box(
                 Modifier.size(18.dp).clip(CircleShape)
-                    .then(if (pitchFollows) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                    .then(if (pitchFollows) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                 contentAlignment = Alignment.Center,
             ) { if (pitchFollows) Box(Modifier.size(7.dp).clip(CircleShape).background(Palette.OnAccent)) }
             Spacer(Modifier.width(8.dp))
@@ -693,7 +693,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                                 if (syncing) "On" else "Off",
                                 style = Type.Small.copy(color = if (syncing) Palette.OnAccent else Palette.Text),
                                 modifier = Modifier.clip(RoundedCornerShape(14.dp))
-                                    .background(if (syncing) Palette.AccentInk else Palette.Raised)
+                                    .background(if (syncing) Palette.Accent else Palette.Raised)
                                     .clickable {
                                         BeatSync.on[clip.id] = !syncing
                                         // the chosen ramp follows the switch at once
@@ -743,7 +743,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                                     if (on) "On" else "Off",
                                     style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
                                     modifier = Modifier.clip(RoundedCornerShape(14.dp))
-                                        .background(if (on) Palette.AccentInk else Palette.Raised)
+                                        .background(if (on) Palette.Accent else Palette.Raised)
                                         .clickable { RampSmoothing.setWanted(vm, clip.id, !on, slow) }
                                         .padding(horizontal = 14.dp, vertical = 6.dp),
                                 )
