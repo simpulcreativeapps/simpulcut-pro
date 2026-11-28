@@ -31,6 +31,8 @@ concat-erase.workspace = true
 concat-vittrack.workspace = true
 concat-autoblur.workspace = true
 concat-depthzoom.workspace = true
+# Animated titles: Lottie drawn by ThorVG (MIT), compiled from engine/third_party.
+concat-lottie = { workspace = true, features = ["thorvg"] }
 concat-audio-ai.workspace = true
 concat-dub.workspace = true
 concat-media.workspace = true

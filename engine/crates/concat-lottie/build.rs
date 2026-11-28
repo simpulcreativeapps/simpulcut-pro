@@ -22,9 +22,11 @@ fn build_thorvg() {}
 fn build_thorvg() {
     use std::path::{Path, PathBuf};
 
-    let root = PathBuf::from(std::env::var("THORVG_DIR").expect(
-        "THORVG_DIR: the ThorVG v1.1.4 source (tools/fetch_thorvg.sh downloads it)",
-    ));
+    // The vendored copy (engine/third_party, see tools/fetch_thorvg.sh),
+    // unless THORVG_DIR points somewhere else.
+    let root = std::env::var_os("THORVG_DIR").map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../third_party/thorvg-1.1.4")
+    });
     let version = std::fs::read_to_string(root.join("meson.build")).expect("meson.build in THORVG_DIR");
     assert!(version.contains("version : '1.1.4'"), "THORVG_DIR is not ThorVG 1.1.4");
 

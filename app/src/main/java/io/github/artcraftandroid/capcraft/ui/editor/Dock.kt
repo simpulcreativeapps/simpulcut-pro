@@ -400,6 +400,8 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
     )
     "text" -> listOf(
         Tool("addtext", "Add text", LucideIcons.Type) { vm.panel = Panel.Text(null) },
+        // titles that move: the bundled Lottie templates with the user's words
+        Tool("animatedtext", "Animated", LucideIcons.SquarePlay) { vm.panel = Panel.AnimatedTitle(null) },
         Tool("autocaptions", "Auto Captions", LucideIcons.Captions) { vm.panel = Panel.Captions },
         Tool("stickers", "Stickers", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
         Tool("draw", "Draw", LucideIcons.Paintbrush) { vm.panel = Panel.Draw },
@@ -559,6 +561,10 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             add(split)
             // The headline tools first, each on its own accent tile: the background off and a new
             // one in, the speed ramp, retouch, and every AI tool. New ones go in [importantClipTools].
+            // an animated title placed from the Animated sheet: its words, face and colours again
+            if (video && io.github.artcraftandroid.capcraft.ui.editor.panels.isAnimatedTitle(vm, clip.id)) {
+                add(Tool("editanimated", "Edit title", LucideIcons.Type) { vm.panel = Panel.AnimatedTitle(clip.id) })
+            }
             addAll(importantClipTools(vm, clip, video))
             add(divider("d-important"))
             // a picture with no sound of its own (none recorded, or taken out to a track) has no

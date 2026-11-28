@@ -95,6 +95,8 @@ sealed interface Panel {
     data object SplitVocals : Panel
     data object Dub : Panel
     data class DepthZoom(val photoEditor: Boolean = false) : Panel
+    /** Animated titles: a new one, or the placed one [clipId] to edit. */
+    data class AnimatedTitle(val clipId: String? = null) : Panel
     data object CustomCutout : Panel
     data object ShapeStyle : Panel
     data object CaptionTemplates : Panel
@@ -1004,14 +1006,18 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     }
 
     /** A sticker picture (already in the project's media folder) placed at the playhead and selected. */
-    fun addSticker(file: java.io.File) {
+    fun addSticker(file: java.io.File, then: ((String) -> Unit)? = null) {
         val s = session ?: return
         viewModelScope.launch {
             val result = withContext(Threads.commands) {
                 runCatching { s.addSticker(s.import(file.absolutePath).id, playhead, 3_000_000) }
             }
-            result.onSuccess { v -> timeline = v; selected = v.createdId.ifEmpty { null }; scheduleSave() }
-                .onFailure { message = it.userMessage }
+            result.onSuccess { v ->
+                timeline = v
+                selected = v.createdId.ifEmpty { null }
+                scheduleSave()
+                v.createdId.takeIf { it.isNotEmpty() }?.let { id -> then?.invoke(id) }
+            }.onFailure { message = it.userMessage }
         }
     }
 
