@@ -869,6 +869,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_assist_warm(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_autocut_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_autocut_ai_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_autocut_ai_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_autocut_ai_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_autocut_ai_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_detect_beats(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_simpulsync_align_files(
@@ -1006,6 +1016,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_assist_apply(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_assist_plan(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_autocut_last_summary(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_autocut_run(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_background(
     ): Int
@@ -1244,6 +1258,10 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_assist_plan(`ptr`: Long,`modelId`: RustBuffer.ByValue,`request`: RustBuffer.ByValue,`selected`: RustBuffer.ByValue,`playheadUs`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_autocut_last_summary(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_autocut_run(`ptr`: Long,`sources`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_background(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_clip_background(`ptr`: Long,`clipId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1478,6 +1496,16 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_func_assist_warm(`modelId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_autocut_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_autocut_ai_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_autocut_ai_delete(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_autocut_ai_download(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_autocut_ai_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_detect_beats(`path`: RustBuffer.ByValue,`project`: RustBuffer.ByValue,`fromUs`: Long,`toUs`: Long,`dense`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_simpulsync_align_files(`referencePath`: RustBuffer.ByValue,`targetPath`: RustBuffer.ByValue,`project`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1777,6 +1805,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_assist_warm() and 0xFFFF) != 11188) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_autocut_cancel() and 0xFFFF) != 34834) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_autocut_ai_cancel() and 0xFFFF) != 4281) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_autocut_ai_delete() and 0xFFFF) != 42797) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_autocut_ai_download() and 0xFFFF) != 2810) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_autocut_ai_status() and 0xFFFF) != 60999) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_detect_beats() and 0xFFFF) != 11618) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1982,6 +2025,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_assist_plan() and 0xFFFF) != 53839) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_autocut_last_summary() and 0xFFFF) != 53440) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_autocut_run() and 0xFFFF) != 28812) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_background() and 0xFFFF) != 34392) {
@@ -3217,6 +3266,22 @@ public interface MobileSessionInterface {
     fun `assistPlan`(`modelId`: kotlin.String, `request`: kotlin.String, `selected`: kotlin.String, `playheadUs`: kotlin.Long): AssistPlan
     
     /**
+     * What the last AutoCut finished in this project did.
+     */
+    fun `autocutLastSummary`(): AutoCutSummary?
+    
+    /**
+     * Cuts the footage of `sources` (media ids of videos and stills; empty
+     * for every one on the main and overlay rows) into a new main track,
+     * replacing the pictures there, as one undo step. Runs on its own
+     * thread: `listener` hears `on_progress(fraction, stage)` with stage
+     * "analyse", "faces", "music", "ai", "plan" or "apply", then
+     * `on_done(view)`, or `on_failed(message)` ("cancelled" when
+     * [`autocut_cancel`] stopped it).
+     */
+    fun `autocutRun`(`sources`: List<kotlin.String>, `options`: AutoCutOptions, `listener`: SpeechListener)
+    
+    /**
      * The project's canvas background as stored (the JSON `set_background`
      * takes), or empty.
      */
@@ -3903,6 +3968,47 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
     }
     )
     }
+    
+
+    
+    /**
+     * What the last AutoCut finished in this project did.
+     */override fun `autocutLastSummary`(): AutoCutSummary? {
+            return FfiConverterOptionalTypeAutoCutSummary.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_autocut_last_summary(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Cuts the footage of `sources` (media ids of videos and stills; empty
+     * for every one on the main and overlay rows) into a new main track,
+     * replacing the pictures there, as one undo step. Runs on its own
+     * thread: `listener` hears `on_progress(fraction, stage)` with stage
+     * "analyse", "faces", "music", "ai", "plan" or "apply", then
+     * `on_done(view)`, or `on_failed(message)` ("cancelled" when
+     * [`autocut_cancel`] stopped it).
+     */
+    @Throws(MobileException::class)override fun `autocutRun`(`sources`: List<kotlin.String>, `options`: AutoCutOptions, `listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_autocut_run(
+        it,
+        
+        FfiConverterSequenceString.lower(`sources`),
+        FfiConverterTypeAutoCutOptions.lower(`options`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    }
+    
     
 
     
@@ -7308,6 +7414,221 @@ public object FfiConverterTypeAssistSfx: FfiConverterRustBuffer<AssistSfx> {
 
 
 /**
+ * What AutoCut is asked for.
+ */
+data class AutoCutOptions (
+    /**
+     * "highlight", "beat", "story" or "cinematic".
+     */
+    var `style`: kotlin.String
+    , 
+    /**
+     * The cut's length in milliseconds; 0 lets the footage and the song say.
+     */
+    var `targetMs`: kotlin.ULong
+    , 
+    /**
+     * An audio item of the project to cut to. None: the longest sound clip
+     * on the timeline, if there is one; otherwise no music.
+     */
+    var `musicMediaId`: kotlin.String?
+    , 
+    /**
+     * 0 for the best cut; 1, 2, ... for alternatives, each the same every
+     * time it is asked for.
+     */
+    var `variant`: kotlin.UInt
+    , 
+    /**
+     * Use the AI pack's scores when it is installed.
+     */
+    var `useAi`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAutoCutOptions: FfiConverterRustBuffer<AutoCutOptions> {
+    override fun read(buf: ByteBuffer): AutoCutOptions {
+        return AutoCutOptions(
+            FfiConverterString.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AutoCutOptions) = (
+            FfiConverterString.allocationSize(value.`style`) +
+            FfiConverterULong.allocationSize(value.`targetMs`) +
+            FfiConverterOptionalString.allocationSize(value.`musicMediaId`) +
+            FfiConverterUInt.allocationSize(value.`variant`) +
+            FfiConverterBoolean.allocationSize(value.`useAi`)
+    )
+
+    override fun write(value: AutoCutOptions, buf: ByteBuffer) {
+            FfiConverterString.write(value.`style`, buf)
+            FfiConverterULong.write(value.`targetMs`, buf)
+            FfiConverterOptionalString.write(value.`musicMediaId`, buf)
+            FfiConverterUInt.write(value.`variant`, buf)
+            FfiConverterBoolean.write(value.`useAi`, buf)
+    }
+}
+
+
+
+/**
+ * What the last cut did, for the panel to say.
+ */
+data class AutoCutSummary (
+    /**
+     * Clips on the main track.
+     */
+    var `clips`: kotlin.UInt
+    , 
+    /**
+     * The cut's length.
+     */
+    var `durationMs`: kotlin.ULong
+    , 
+    /**
+     * The song's tempo; 0 without music.
+     */
+    var `bpm`: kotlin.Float
+    , 
+    /**
+     * Shots found across the footage.
+     */
+    var `shotsFound`: kotlin.UInt
+    , 
+    /**
+     * Whether the AI pack's scores were used.
+     */
+    var `usedAi`: kotlin.Boolean
+    , 
+    /**
+     * Sentences for the person.
+     */
+    var `notes`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAutoCutSummary: FfiConverterRustBuffer<AutoCutSummary> {
+    override fun read(buf: ByteBuffer): AutoCutSummary {
+        return AutoCutSummary(
+            FfiConverterUInt.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AutoCutSummary) = (
+            FfiConverterUInt.allocationSize(value.`clips`) +
+            FfiConverterULong.allocationSize(value.`durationMs`) +
+            FfiConverterFloat.allocationSize(value.`bpm`) +
+            FfiConverterUInt.allocationSize(value.`shotsFound`) +
+            FfiConverterBoolean.allocationSize(value.`usedAi`) +
+            FfiConverterSequenceString.allocationSize(value.`notes`)
+    )
+
+    override fun write(value: AutoCutSummary, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`clips`, buf)
+            FfiConverterULong.write(value.`durationMs`, buf)
+            FfiConverterFloat.write(value.`bpm`, buf)
+            FfiConverterUInt.write(value.`shotsFound`, buf)
+            FfiConverterBoolean.write(value.`usedAi`, buf)
+            FfiConverterSequenceString.write(value.`notes`, buf)
+    }
+}
+
+
+
+/**
+ * The pack's state, for the AutoCut panel and Manage storage.
+ */
+data class AutocutAiStatus (
+    /**
+     * Every file is downloaded.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * What it takes on the phone now, in bytes.
+     */
+    var `bytes`: kotlin.ULong
+    , 
+    /**
+     * What the whole download is, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    , 
+    /**
+     * The memory it needs while scoring, in MB (an estimate).
+     */
+    var `ramMb`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAutocutAiStatus: FfiConverterRustBuffer<AutocutAiStatus> {
+    override fun read(buf: ByteBuffer): AutocutAiStatus {
+        return AutocutAiStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AutocutAiStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`bytes`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`) +
+            FfiConverterULong.allocationSize(value.`ramMb`)
+    )
+
+    override fun write(value: AutocutAiStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`bytes`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+            FfiConverterULong.write(value.`ramMb`, buf)
+    }
+}
+
+
+
+/**
  * Where a picture or title sits on the frame at one instant. Positions and
  * sizes are fractions of the frame's width and height.
  */
@@ -9245,6 +9566,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeAutoCutSummary: FfiConverterRustBuffer<AutoCutSummary?> {
+    override fun read(buf: ByteBuffer): AutoCutSummary? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAutoCutSummary.read(buf)
+    }
+
+    override fun allocationSize(value: AutoCutSummary?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAutoCutSummary.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AutoCutSummary?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAutoCutSummary.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeTimelineView: FfiConverterRustBuffer<TimelineView?> {
     override fun read(buf: ByteBuffer): TimelineView? {
         if (buf.get().toInt() == 0) {
@@ -10069,6 +10422,73 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterString.lower(`modelId`),_status)
 }
     
+    
+
+        /**
+         * Stops the AutoCut running now; its listener hears `on_failed("cancelled")`
+         * and the timeline is left as it was.
+         */ fun `autocutCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autocut_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Stops the pack's download; what came in stays for next time.
+         */ fun `autocutAiCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autocut_ai_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes the pack from the phone (it can be downloaded again).
+         */
+    @Throws(MobileException::class) fun `autocutAiDelete`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autocut_ai_delete(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Downloads the pack on a thread of its own: progress as "download",
+         * `on_done(None)` when every file is in, `on_failed` otherwise.
+         */
+    @Throws(MobileException::class) fun `autocutAiDownload`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autocut_ai_download(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The pack's state.
+         */
+    @Throws(MobileException::class) fun `autocutAiStatus`(): AutocutAiStatus {
+            return FfiConverterTypeAutocutAiStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autocut_ai_status(
+    
+        _status)
+}
+    )
+    }
     
 
         /**

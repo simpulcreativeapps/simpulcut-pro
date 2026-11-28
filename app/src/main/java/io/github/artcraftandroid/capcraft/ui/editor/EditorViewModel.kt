@@ -22,9 +22,6 @@ import io.github.artcraftandroid.capcraft.core.play
 import io.github.artcraftandroid.capcraft.core.positionUs
 import io.github.artcraftandroid.capcraft.core.seek
 import io.github.artcraftandroid.capcraft.core.still
-import io.github.artcraftandroid.capcraft.engine.AutoCutEngine
-import io.github.artcraftandroid.capcraft.engine.AutoCutStyle
-import io.github.artcraftandroid.capcraft.engine.AutoCutTargetDuration
 import io.github.artcraftandroid.capcraft.engine.Media
 import io.github.artcraftandroid.capcraft.engine.Threads
 import io.github.artcraftandroid.capcraft.engine.toBitmap
@@ -245,7 +242,6 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             when {
                 incoming.isEmpty() -> { if (then != null) openTool(then) }
                 then == "collage" -> startCollage(incoming)
-                then == "autocut" -> startAutoCut(incoming)
                 then == "simpulsync" -> startSimpulSync(incoming)
                 else -> addToMain(incoming, atEnd = true) { openTool(then) }
             }
@@ -293,77 +289,6 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     private fun markPhoto() {
         photoTab = true
         runCatching { java.io.File(path, PHOTO_MARK).writeText("photo") }
-    }
-
-    /**
-     * AI AutoCut 2.0: Multi-scene highlight & multi-layer (*berlapis-lapis*) montage director.
-     * Analyzes long videos (e.g. 5–10 minutes) using PySceneDetect shot segmentation, Katna
-     * sharpness/exposure, face/subject presence, motion energy, and audio beat tracking (`detectBeats`),
-     * then selects 12–28 story-arc highlights on `RowKind.MAIN` + complementary B-roll cutaway
-     * layers on `RowKind.OVERLAY` + dynamic camera zoom keyframes.
-     */
-    var autoCutStyle by mutableStateOf(AutoCutStyle.SMART_HIGHLIGHT)
-    var autoCutTargetDuration by mutableStateOf(AutoCutTargetDuration.AUTO)
-    private var autoCutJob: Job? = null
-
-    fun cancelAutoCut() {
-        autoCutJob?.cancel()
-        autoCutJob = null
-        busy = null
-        io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask(
-            AutoCutEngine.TASK_ID_AUTOCUT,
-            "Cancelled",
-        )
-        message = "AutoCut cancelled"
-    }
-
-    fun runAutoCutPreset(
-        style: AutoCutStyle = autoCutStyle,
-        targetDuration: AutoCutTargetDuration = autoCutTargetDuration,
-        incomingUris: List<Uri> = emptyList(),
-    ) {
-        val s = session ?: return
-        stop()
-        autoCutStyle = style
-        autoCutTargetDuration = targetDuration
-        autoCutJob?.cancel()
-        panel = Panel.AutoCut
-        autoCutJob = viewModelScope.launch {
-            val result = withContext(Threads.commands) {
-                runCatching {
-                    AutoCutEngine.runAutoCut(
-                        context = getApplication(),
-                        session = s,
-                        projectPath = path,
-                        uris = incomingUris,
-                        style = style,
-                        targetDuration = targetDuration,
-                        replaceExistingTimeline = true,
-                    )
-                }
-            }
-            busy = null
-            result.onSuccess { res ->
-                timeline = res.timelineView
-                playhead = 0L
-                scheduleSave()
-                message = res.summary
-            }.onFailure { err ->
-                if (err is kotlinx.coroutines.CancellationException) {
-                    message = "AutoCut cancelled"
-                } else {
-                    fail(err)
-                }
-            }
-        }
-    }
-
-    private fun startAutoCut(uris: List<Uri>) {
-        runAutoCutPreset(
-            style = autoCutStyle,
-            targetDuration = autoCutTargetDuration,
-            incomingUris = uris,
-        )
     }
 
     /** The frame shaped to the photo at the playhead, the longer side at 1920, and the export a picture. */

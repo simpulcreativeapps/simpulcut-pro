@@ -21,6 +21,8 @@ concat-effects = { path = "crates/concat-effects" }
 concat-text = { path = "crates/concat-text" }
 concat-vision = { path = "crates/concat-vision" }
 concat-assist = { path = "crates/concat-assist" }
+concat-autocut = { path = "crates/concat-autocut" }
+concat-clip = { path = "crates/concat-clip" }
 
 serde_json = "1"
 thiserror = "2"

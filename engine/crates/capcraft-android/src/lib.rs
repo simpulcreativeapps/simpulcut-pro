@@ -34,6 +34,8 @@ use concat_host::{AppDirs, Titles};
 #[cfg(target_os = "android")]
 pub mod android;
 pub mod assist;
+pub mod autocut;
+pub mod autocut_ai;
 pub mod background;
 pub mod beats;
 pub mod body;
@@ -227,6 +229,7 @@ pub fn release_ai_models() {
     }
     speech::speech().release();
     assist::release();
+    autocut::set_ai_scorer(None);
 }
 
 static LIGHT_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

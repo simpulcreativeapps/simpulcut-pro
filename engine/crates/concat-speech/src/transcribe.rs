@@ -280,6 +280,14 @@ fn model_file(dirs: &AppDirs, id: &str) -> Result<PathBuf, String> {
 /// app rather than as a second download.
 const VAD_MODEL: &[u8] = include_bytes!("../assets/ggml-silero-v6.2.0.bin");
 
+/// The spans of `samples` (16 kHz mono) that are speech, in seconds, by the
+/// compiled-in Silero VAD; no transcription model is needed. Empty when the
+/// voice detector cannot be had or will not run. AutoCut keeps its cuts out
+/// of these and builds its talking cut from them.
+pub fn detect_speech(dirs: &AppDirs, samples: &[f32], threads: usize) -> Vec<(f64, f64)> {
+    speech_spans(dirs, samples, threads)
+}
+
 /// The spans of `samples` (16 kHz mono) that are speech, in seconds, by
 /// Silero VAD. Empty when the model cannot be had or will not run: the
 /// captions then keep whisper's own times, as they always did.

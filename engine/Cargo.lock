@@ -408,6 +408,7 @@ dependencies = [
  "android_logger",
  "base64 0.22.1",
  "concat-assist",
+ "concat-autocut",
  "concat-core",
  "concat-effects",
  "concat-export",
@@ -642,6 +643,13 @@ dependencies = [
  "serde",
  "serde_json",
  "tokenizers",
+]
+
+[[package]]
+name = "concat-autocut"
+version = "0.2.8"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

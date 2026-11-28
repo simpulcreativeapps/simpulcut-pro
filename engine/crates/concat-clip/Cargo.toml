@@ -1,0 +1,41 @@
+[package]
+name = "concat-clip"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "How good a frame looks, and how well it fits an AutoCut style: CLIP ViT-B/32 on ONNX Runtime, scored against prompts embedded once on the phone."
+publish = false
+
+[features]
+# The model runner. Off, the crate is the pure logic (preprocessing, prompt
+# maths, cache, catalog, download loop), which is what the PC tests run:
+# model inference is only ever tested on the phone.
+default = ["onnx"]
+onnx = ["dep:ort", "dep:tokenizers", "dep:concat-vision"]
+
+[dependencies]
+# `ready()` before the first session, the same gate the vision models use.
+concat-vision = { workspace = true, features = ["infer"], optional = true }
+ort = { workspace = true, optional = true }
+# CLIP's byte-pair tokenizer from the model's tokenizer.json; pure Rust (no
+# Oniguruma), as in concat-assist.
+tokenizers = { version = "0.23", default-features = false, features = ["unstable_wasm"], optional = true }
+# The prompt cache's name: which model and which prompts it was made from.
+sha2 = "0.10"
+log = "0.4"
+
+# The ONNX Runtime API: the same split concat-vision makes, and says why.
+[target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
+ort = { workspace = true, features = ["api-27"], optional = true }
+
+[target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
+ort = { workspace = true, features = ["api-23", "load-dynamic"], optional = true }
+
+[dev-dependencies]
+# Tokenizer framing is tested against the real tokenizer.json when it is in
+# testdata/ (2 MB, not committed); the rest needs nothing.
+tokenizers = { version = "0.23", default-features = false, features = ["unstable_wasm"] }
+
+[lints]
+workspace = true

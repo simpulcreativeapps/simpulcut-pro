@@ -236,6 +236,10 @@ fun scanModules(context: Context): List<DownloadedModule> {
             out += DownloadedModule("assist:${f.name}", "Describe your edit · ${pretty(f.name)}", "Assistant", f.length(), listOf(f))
         }
     }
+    // AutoCut's AI pack (CLIP): one folder, downloaded from the AutoCut sheet.
+    File(engine, "autocut-clip").takeIf { it.isDirectory }?.let {
+        out += DownloadedModule("autocut-clip", "AutoCut AI", "AI vision", sizeOf(it), listOf(it))
+    }
     File(engine, "sounds").takeIf { it.isDirectory }?.let {
         out += DownloadedModule("sounds", "Sound library", "Audio", sizeOf(it), listOf(it))
     }

@@ -1,0 +1,14 @@
+[package]
+name = "concat-autocut"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "AutoCut: content-aware cutting. Shots, per-moment scores, the music's beats and sections, and the choice and placing of clips, as pure functions of numbers the host measures."
+
+[dependencies]
+# The per-file analysis is cached beside the project as JSON.
+serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true
