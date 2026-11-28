@@ -67,7 +67,7 @@ private class PhotoHomeTool(val then: String, val label: String, val icon: Image
 private val PHOTO_HOME_TOOLS = listOf(
     PhotoHomeTool("photo+removebg", "Remove background", LucideIcons.UserRoundX),
     PhotoHomeTool("photo+retouch", "Retouch", LucideIcons.Smile),
-    PhotoHomeTool("photo+autofix", "Auto fix", LucideIcons.WandSparkles),
+    PhotoHomeTool("photo+autofix", "Auto fix", LucideIcons.Contrast),
     PhotoHomeTool("photo+tune", "Adjust", LucideIcons.SlidersHorizontal),
     PhotoHomeTool("photo+filter", "Filters", LucideIcons.Blend),
     PhotoHomeTool("photo+crop", "Crop", LucideIcons.Crop),

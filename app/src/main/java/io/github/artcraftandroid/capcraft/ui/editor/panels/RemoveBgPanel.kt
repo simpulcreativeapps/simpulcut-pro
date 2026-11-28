@@ -395,7 +395,7 @@ fun RemoveBgPanel(vm: EditorViewModel) {
 private val EDGES = listOf(
     Triple("hard", "Hard", "Crisp edges for products and objects."),
     Triple("soft", "Soft", "Natural edges for hair and people."),
-    Triple("aggressive", "Aggressive", "Removes more of a busy background."),
+    Triple("aggressive", "Strong", "Takes out more of a busy background."),
 )
 
 /**

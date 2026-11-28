@@ -148,7 +148,7 @@ private fun ColumnScope.Choices(vm: EditorViewModel, st: AutoCutState) {
         )
         Spacer(Modifier.height(8.dp))
     }
-    BigButton("Generate", LucideIcons.Sparkles, enabled = hint == null) { startAutoCut(vm, st) }
+    BigButton("Generate", null, enabled = hint == null) { startAutoCut(vm, st) }
 }
 
 @Composable
@@ -344,7 +344,7 @@ private fun Heading(text: String) {
 @Composable
 private fun StyleCard(style: CutStyle, selected: Boolean, onClick: () -> Unit) {
     val icon = when (style) {
-        CutStyle.HIGHLIGHT -> LucideIcons.Sparkles
+        CutStyle.HIGHLIGHT -> LucideIcons.Film
         CutStyle.BEAT -> LucideIcons.Music2
         CutStyle.STORY -> LucideIcons.Speech
         CutStyle.CINEMATIC -> LucideIcons.Film
@@ -415,7 +415,7 @@ private fun Pill(
 @Composable
 private fun BigButton(
     label: String,
-    icon: ImageVector,
+    icon: ImageVector?,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     quiet: Boolean = false,
@@ -442,8 +442,10 @@ private fun BigButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Glyph(icon, ink, size = 17.dp)
-        Spacer(Modifier.width(8.dp))
+        if (icon != null) {
+            Glyph(icon, ink, size = 17.dp)
+            Spacer(Modifier.width(8.dp))
+        }
         Text(label, style = Type.BodyStrong.copy(color = ink))
     }
 }

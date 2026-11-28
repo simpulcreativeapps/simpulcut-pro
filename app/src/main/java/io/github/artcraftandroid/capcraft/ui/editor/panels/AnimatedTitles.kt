@@ -185,7 +185,7 @@ fun AnimatedTitlePanel(vm: EditorViewModel, clipId: String?) {
                 fonts.forEach { f -> TitleChip(f, st.font == f) { st.font = f } }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Text colour", style = Type.Small.copy(color = Palette.Text))
+            Text("Text color", style = Type.Small.copy(color = Palette.Text))
             Spacer(Modifier.height(6.dp))
             Swatches(TEXT_COLOURS, st.textColor) { st.textColor = it }
             Spacer(Modifier.height(10.dp))

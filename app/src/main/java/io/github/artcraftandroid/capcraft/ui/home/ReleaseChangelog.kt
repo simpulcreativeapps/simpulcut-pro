@@ -32,7 +32,7 @@ object ReleaseChangelog {
                 "Templates: turn any edit of up to 2 minutes into a template. Your videos and photos become empty slots; effects, text and timing stay. Share it with the community, anonymously or with your name.",
                 "Describe your edit: type what you want, in Indonesian or English, and an AI that runs on your phone plans the steps. You check the plan before anything changes. Choose Low, Mid, High or Ultra; SimpulCut recommends the one that fits your phone.",
                 "Uses less memory: AI models are released when you close a project, and only one heavy AI job runs at a time. This should stop the crashes some of you saw during Remove BG.",
-                "Light mode (Settings → Preferences) for phones with 4 GB of RAM or less: AI loads only when used and is released right after. It turns on by itself on those phones.",
+                "Lite mode (Settings → Preferences) for phones with 4 GB of RAM or less: AI loads only when used and is released right after. It turns on by itself on those phones.",
                 "Manage storage in the Me tab: see how much space SimpulCut uses, and delete downloaded AI models, big projects or the cache.",
                 "The speed gauge next to the preview quality now moves whenever SimpulCut is loading or working, however short.",
                 "Free RAM button in Stats for Nerds, for when memory stays high after a task.",

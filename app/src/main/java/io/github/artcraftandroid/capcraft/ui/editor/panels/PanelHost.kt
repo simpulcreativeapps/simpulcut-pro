@@ -183,47 +183,49 @@ fun PanelFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tallHeight = vm.timelineHeight + EditorMetrics.DockHeight
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    // three sheet sizes only (riset/redesign-ux.md 3.2): short ones compact, the rest medium, libraries tall
     val target = when {
         // the top of the preview stays in sight over the sheet
         towering -> maxOf(tallHeight, vm.areaHeight + EditorMetrics.DockHeight - 235.dp)
         tall -> tallHeight
-        else -> height
+        else -> io.github.artcraftandroid.capcraft.ui.common.kit.sheetHeight(
+            io.github.artcraftandroid.capcraft.ui.common.kit.sizeFor(height), screen, tallHeight,
+        )
     }
     val full = androidx.compose.animation.core.animateDpAsState(target, label = "sheet").value
+    val headerHeight = 56.dp
+    // the header on top, the same in every sheet: [title or tabs] [minimize] [done]
     val bar: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().height(50.dp).padding(horizontal = if (header != null) 0.dp else 12.dp),
+            Modifier.fillMaxWidth().height(headerHeight).padding(start = if (header != null) 0.dp else 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (header != null) {
-                Box(Modifier.weight(1f)) { header() }
-            } else {
-                Box(Modifier.weight(1f)) { left?.invoke() }
-                Text(title, style = Type.BodyStrong.copy(fontSize = 16.sp, color = Palette.DockText))
-            }
-            Box(Modifier.then(if (header != null) Modifier.padding(end = 12.dp) else Modifier.weight(1f)), contentAlignment = Alignment.CenterEnd) {
-                if (onMinimizeTask != null) {
-                    io.github.artcraftandroid.capcraft.ui.common.TaskSheetHeaderActions(
-                        isRunning = isRunningTask,
-                        onMinimize = onMinimizeTask,
-                        onCloseOrCancel = {
-                            if (isRunningTask && onCancelTask != null) {
-                                onCancelTask()
-                            } else {
-                                onDone()
-                            }
-                        },
-                    )
+            Box(Modifier.weight(1f)) {
+                if (header != null) {
+                    header()
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // put away, not closed: it comes back as it was from the chip over the dock
-                        Box(Modifier.size(40.dp).clickable { vm.minimizePanel(title) }, contentAlignment = Alignment.Center) {
-                            Glyph(LucideIcons.ChevronDown, Palette.DockText, size = 24.dp, description = "Minimize")
-                        }
-                        Box(Modifier.size(44.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
-                            Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Done")
-                        }
+                        left?.invoke()
+                        Text(title, style = Type.SheetTitle.copy(color = Palette.DockText), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
+                }
+            }
+            if (onMinimizeTask != null && isRunningTask) {
+                // a running job: minimize keeps it going; the X stops it
+                Box(Modifier.size(48.dp).clickable(onClick = onMinimizeTask), contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.ChevronDown, Palette.DockText, size = 24.dp, description = "Minimize")
+                }
+                Box(Modifier.size(48.dp).clickable { if (onCancelTask != null) onCancelTask() else onDone() }, contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.X, Palette.DockText, size = 24.dp, description = "Cancel")
+                }
+            } else {
+                // put away, not closed: it comes back as it was from the chip over the dock
+                Box(Modifier.size(48.dp).clickable { onMinimizeTask?.invoke() ?: vm.minimizePanel(title) }, contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.ChevronDown, Palette.DockText, size = 24.dp, description = "Minimize")
+                }
+                Box(Modifier.size(48.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
+                    Glyph(LucideIcons.Check, Palette.DockText, size = 24.dp, description = "Done")
                 }
             }
         }
@@ -231,22 +233,15 @@ fun PanelFrame(
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             .background(Palette.DockSelected)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        if (titleOnTop) {
-            bar()
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Timeline))
-            Column(Modifier.fillMaxWidth().height(full - 51.dp)) { content() }
-        } else {
-            // a hairline sets the title bar apart from what it closes
-            Column(Modifier.fillMaxWidth().height(full - 50.5.dp)) { content() }
-            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Palette.DockBack))
-            bar()
-        }
+        bar()
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Hairline))
+        Column(Modifier.fillMaxWidth().height(full - headerHeight - 1.dp)) { content() }
     }
 }
 
@@ -300,7 +295,7 @@ private fun SpeedRuler(position: Float, onChange: (Float) -> Unit, onDone: () ->
                 val major = marks.any { abs(it - f) < 0.5f / ticks }
                 val h = if (major) 12.dp.toPx() else 6.dp.toPx()
                 drawLine(
-                    Color(if (major) 0xFFB0B0B0 else 0xFF6E6E6E),
+                    (if (major) Palette.TextSecondary else Palette.TextTertiary),
                     Offset(pad + span * f, cy - h / 2),
                     Offset(pad + span * f, cy + h / 2),
                     1.dp.toPx(),
@@ -589,7 +584,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                 // the lengths before and after, heading the sheet
                 Row(Modifier.padding(start = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Duration:  %.1fs".format(sourceUs / 1e6), style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
-                    Text("  →  ", style = Type.Small.copy(fontSize = 14.sp, color = Palette.on(Color(0xFFFFC94D), Palette.Warning)))
+                    Text("  →  ", style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
                     Text("%.1fs".format(sourceUs / 1e6 / speed), style = Type.Small.copy(fontSize = 14.sp, color = Palette.Text))
                 }
                 Spacer(Modifier.height(18.dp))

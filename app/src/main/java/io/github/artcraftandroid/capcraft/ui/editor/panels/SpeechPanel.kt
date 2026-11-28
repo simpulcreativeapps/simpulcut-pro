@@ -167,7 +167,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
 
     val chosen = models.getOrNull(model)
     val typed = !captions && clipId == null
-    PanelFrame(if (captions) "Auto captions" else if (typed) "Text to audio" else "Text to speech", vm, tall = true) {
+    PanelFrame(if (captions) "Auto captions" else "Text to speech", vm, tall = true) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (typed) {
                 androidx.compose.foundation.text.BasicTextField(

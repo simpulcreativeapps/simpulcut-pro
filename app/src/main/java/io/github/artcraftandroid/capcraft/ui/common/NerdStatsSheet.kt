@@ -356,7 +356,7 @@ fun SystemActivityAndNerdStatsSheet(
                     .padding(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 15.dp)
+                    Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 15.dp)
                     Spacer(Modifier.width(7.dp))
                     Text(
                         "STATS FOR NERDS · RAM ALLOCATION",
@@ -453,7 +453,7 @@ fun SystemActivityAndNerdStatsSheet(
                             Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Palette.Warning))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                "Saved by Light mode (estimated, not in use)",
+                                "Saved by Lite mode (estimated, not in use)",
                                 style = Type.Tiny.copy(color = Palette.on(Color(0xFFE2E8F0), Palette.Text), fontSize = 11.5.sp),
                                 modifier = Modifier.weight(1f),
                             )
@@ -556,7 +556,7 @@ fun SystemActivityAndNerdStatsSheet(
                                     color = Palette.AccentInk,
                                 )
                             } else {
-                                Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 15.dp)
+                                Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 15.dp)
                             }
                             Spacer(Modifier.width(7.dp))
                             Text(

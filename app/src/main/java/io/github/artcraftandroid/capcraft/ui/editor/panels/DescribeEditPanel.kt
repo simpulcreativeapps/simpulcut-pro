@@ -140,7 +140,7 @@ private fun stepIcon(step: String): ImageVector {
         t.startsWith("hapus") || t.startsWith("delete") -> LucideIcons.Trash2
         "teks" in t || "text" in t -> LucideIcons.Type
         t.startsWith("atur") || t.startsWith("set ") -> LucideIcons.SlidersHorizontal
-        else -> LucideIcons.Sparkles
+        else -> LucideIcons.Lightbulb
     }
 }
 
@@ -505,7 +505,7 @@ fun DescribeEditPanel(vm: EditorViewModel) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Glyph(
-                        LucideIcons.WandSparkles,
+                        LucideIcons.ChevronRight,
                         if (canSend) Palette.OnAccent else Palette.TextSecondary,
                         size = 22.dp,
                         description = if (id) "Kirim" else "Send",

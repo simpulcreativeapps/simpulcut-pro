@@ -988,7 +988,7 @@ fun AiVoiceSeparatorSheet(
                 ) {
                     if (running == null && clip.audible) {
                         Glyph(
-                            image = if (isCurrentModelOnDisk) LucideIcons.WandSparkles else LucideIcons.Download,
+                            image = if (isCurrentModelOnDisk) LucideIcons.CircleCheck else LucideIcons.Download,
                             tint = colors.onAccent,
                             size = 18.dp,
                         )

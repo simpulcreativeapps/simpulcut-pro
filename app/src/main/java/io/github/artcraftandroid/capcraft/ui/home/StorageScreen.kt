@@ -73,9 +73,9 @@ class StorageColors(
     val field: Color,
 )
 
-private val Orange = Color(0xFFF59E0B)
-private val Red = Color(0xFFEF4444)
-private val OtherGrey = Color(0xFF9CA3AF)
+private val Orange: Color get() = Palette.Warning
+private val Red: Color get() = Palette.Danger
+private val OtherGrey: Color get() = Palette.TextTertiary
 
 /**
  * How healthy SimpulCut's share of the phone's storage is.
@@ -334,11 +334,11 @@ fun MeStorageCard(colors: StorageColors, refreshKey: Int, onOpen: () -> Unit) {
     ) {
         val snap = snapshot
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Glyph(LucideIcons.Database, Palette.Accent, size = 18.dp)
+            Glyph(LucideIcons.Database, Palette.AccentInk, size = 18.dp)
             Spacer(Modifier.width(10.dp))
             Text("Manage storage", style = st(15f, FontWeight.Bold, colors.ink), modifier = Modifier.weight(1f))
             if (snap == null) {
-                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = Palette.Accent)
+                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = Palette.AccentInk)
             } else {
                 val health = snap.health
                 Box(Modifier.size(8.dp).clip(CircleShape).background(health.color()))
@@ -419,7 +419,7 @@ fun StorageScreen(
                 CircularProgressIndicator(
                     Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(18.dp),
                     strokeWidth = 2.dp,
-                    color = Palette.Accent,
+                    color = Palette.AccentInk,
                 )
             }
         }
@@ -435,7 +435,7 @@ fun StorageScreen(
             ) {
                 if (snap == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Palette.Accent)
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Palette.AccentInk)
                         Spacer(Modifier.width(10.dp))
                         Text("Measuring storage…", style = st(13f, color = colors.muted))
                     }
@@ -538,7 +538,7 @@ fun StorageScreen(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(LucideIcons.Eraser, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.Eraser, Palette.AccentInk, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
                         if (cached == null) "Measuring…" else storageSize(cached),
@@ -654,7 +654,7 @@ private fun ItemRow(
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Glyph(icon, Palette.Accent, size = 18.dp)
+        Glyph(icon, Palette.AccentInk, size = 18.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = st(13.5f, FontWeight.SemiBold, colors.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -671,7 +671,7 @@ private fun ItemRow(
 @Composable
 private fun Loading(colors: StorageColors) {
     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Palette.Accent)
+        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Palette.AccentInk)
         Spacer(Modifier.width(10.dp))
         Text("Measuring…", style = st(12.5f, color = colors.muted))
     }

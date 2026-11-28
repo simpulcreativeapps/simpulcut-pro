@@ -337,7 +337,7 @@ fun MeSupportHeroCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Glyph(LucideIcons.Star, surface.accent, size = 15.dp)
+                Glyph(LucideIcons.Info, surface.accent, size = 15.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(
                     "Star on GitHub",
@@ -358,7 +358,7 @@ fun MeSupportHeroCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Glyph(LucideIcons.Sparkles, surface.accent, size = 15.dp)
+                Glyph(LucideIcons.Lightbulb, surface.accent, size = 15.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(
                     "@simpulproject.id",
@@ -849,7 +849,7 @@ fun AppUpdatesDropdownContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Glyph(LucideIcons.Sparkles, surface.accent, size = 15.dp)
+            Glyph(LucideIcons.Lightbulb, surface.accent, size = 15.dp)
             Spacer(Modifier.width(6.dp))
             Text(
                 "Simpul account & beta channel",
@@ -1195,7 +1195,7 @@ fun FeatureRequestSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Glyph(LucideIcons.Sparkles, surface.onAccent, size = 17.dp)
+                Glyph(LucideIcons.Lightbulb, surface.onAccent, size = 17.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     if (sending) "Sending…" else "Send Feature Request",

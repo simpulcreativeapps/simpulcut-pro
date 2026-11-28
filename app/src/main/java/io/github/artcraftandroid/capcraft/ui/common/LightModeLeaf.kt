@@ -55,7 +55,7 @@ fun LightModeLeaf(tint: Color = Palette.AccentInk, size: Int = 20) {
         Modifier.size((size + 18).dp).clip(CircleShape).clickable { open = true },
         contentAlignment = Alignment.Center,
     ) {
-        Glyph(LucideIcons.Leaf, tint, size = size.dp, description = "Light mode is on")
+        Glyph(LucideIcons.Leaf, tint, size = size.dp, description = "Lite mode is on")
     }
     if (open) LightModeSheet(onClose = { open = false })
 }
@@ -76,7 +76,7 @@ private fun LightModeSheet(onClose: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Glyph(LucideIcons.Leaf, Palette.AccentInk, size = 20.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Light mode is on", style = Type.BodyStrong.copy(fontSize = 16.sp), modifier = Modifier.weight(1f))
+                Text("Lite mode is on", style = Type.BodyStrong.copy(fontSize = 16.sp), modifier = Modifier.weight(1f))
                 Switch(
                     checked = LightMode.state.value,
                     onCheckedChange = { on ->
@@ -100,14 +100,14 @@ private fun LightModeSheet(onClose: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Palette.Warning))
                 Spacer(Modifier.width(8.dp))
-                Text("Saved by Light mode", style = Type.BodyStrong.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
+                Text("Saved by Lite mode", style = Type.BodyStrong.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
                 Text(
                     if (e == null) "…" else String.format(Locale.US, "≈ %.0f MB", e.totalMb),
                     style = Type.BodyStrong.copy(fontSize = 14.sp, color = Palette.Warning),
                 )
             }
             Text(
-                "An estimate of the extra memory the app would hold with Light mode off.",
+                "An estimate of the extra memory the app would hold with Lite mode off.",
                 style = Type.Small.copy(fontSize = 11.5.sp),
             )
             Spacer(Modifier.height(8.dp))

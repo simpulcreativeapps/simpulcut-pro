@@ -191,7 +191,7 @@ fun Dock(vm: EditorViewModel) {
     fun keep(tool: Tool) {
         if (tool.id == "search") return
         val on = ToolFavourites.toggle(context, ToolFavourites.VIDEO, tool.id)
-        vm.message = if (on) "“${tool.label}” added to favourites" else "“${tool.label}” removed from favourites"
+        vm.message = if (on) "“${tool.label}” added to favorites" else "“${tool.label}” removed from favorites"
     }
     val showBack = choosing || selected != null || level is DockLevel.Group
     val raised = choosing || selected != null || level is DockLevel.Group
@@ -311,7 +311,7 @@ private fun ToolItem(
                 enabled = tool.enabled || onLongClick != null,
                 onClick = { if (tool.enabled) tool.action() },
                 onLongClick = onLongClick,
-                onLongClickLabel = if (favourite) "Remove from favourites" else "Add to favourites",
+                onLongClickLabel = if (favourite) "Remove from favorites" else "Add to favorites",
             )
             .padding(top = 13.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -322,23 +322,17 @@ private fun ToolItem(
             if (tool.ai) {
                 Text(
                     "AI",
-                    style = Type.DockLabel.copy(
-                        color = tint.copy(alpha = 0.55f),
-                        fontSize = 8.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
-                        letterSpacing = 0.6.sp,
-                    ),
+                    style = Type.AiBadge.copy(color = if (tool.enabled) Palette.TextSecondary else Palette.Disabled),
                     modifier = Modifier.align(Alignment.TopCenter).offset(y = (-11).dp),
                 )
             }
             Glyph(tool.icon, tint, size = 23.dp)
             if (favourite) {
-                // a kept tool wears a small star at its corner
+                // a kept tool wears a small accent dot at its corner
                 Box(
-                    Modifier.align(Alignment.TopEnd).padding(start = 18.dp).size(10.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent),
-                    contentAlignment = Alignment.Center,
-                ) { Glyph(LucideIcons.Star, Palette.OnAccent, size = 7.dp) }
+                    Modifier.align(Alignment.TopEnd).padding(start = 20.dp).size(6.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape).background(Palette.AccentInk),
+                )
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -359,7 +353,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     } else {
         null
     },
-    Tool("describe", "Describe edit", LucideIcons.WandSparkles, ai = true) { vm.panel = Panel.DescribeEdit },
+    Tool("describe", "Describe edit", LucideIcons.TextCursorInput, ai = true) { vm.panel = Panel.DescribeEdit },
     Tool("edit", "Edit", LucideIcons.Scissors) {
         vm.mainClipAtPlayhead()?.let { vm.select(it.id) } ?: run { vm.message = "Add a clip first" }
     },
@@ -368,7 +362,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     },
     Tool("audio", "Audio", LucideIcons.Music2) { vm.dock = vm.dock + DockLevel.Group("audio") },
     Tool("text", "Text", LucideIcons.Type) { vm.dock = vm.dock + DockLevel.Group("text") },
-    Tool("effects", "Effects", LucideIcons.Star) { vm.dock = vm.dock + DockLevel.Group("effects") },
+    Tool("effects", "Effects", LucideIcons.Shapes) { vm.dock = vm.dock + DockLevel.Group("effects") },
     Tool("overlay", "Overlay", LucideIcons.Image) { vm.dock = vm.dock + DockLevel.Group("overlay") },
     // the auto captions sheet opens straight over the group, as the reference does
     Tool("captions", "Captions", LucideIcons.Captions, ai = true) {
@@ -394,10 +388,10 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
     "audio" -> listOf(
         Tool("extracted", "Extract", LucideIcons.AudioLines) { pickers.video { vm.addFile(it, asAudio = true) } },
         Tool("sounds", "Sounds", LucideIcons.Music2) { vm.panel = Panel.Sounds },
-        Tool("soundfx", "Sound FX", LucideIcons.Sparkles) { vm.panel = Panel.SoundFx },
+        Tool("soundfx", "Sound FX", LucideIcons.AudioLines) { vm.panel = Panel.SoundFx },
         Tool("voiceover", "Record", LucideIcons.Mic) { vm.panel = Panel.Voiceover },
         divider("d-audiomake"),
-        Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(null) },
+        Tool("texttoaudio", "Text to speech", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(null) },
     )
     "text" -> listOf(
         Tool("addtext", "Add text", LucideIcons.Type) { vm.panel = Panel.Text(null) },
@@ -409,7 +403,7 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
         divider("d-textmore"),
         // a new title starts on the text panel's templates
         Tool("texttemplate", "Text template", LucideIcons.LayoutTemplate) { vm.panel = Panel.Text(null) },
-        Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(null) },
+        Tool("texttoaudio", "Text to speech", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(null) },
         Tool("autolyrics", "Auto lyrics", LucideIcons.Music, ai = true) { vm.panel = Panel.Lyrics },
     )
     "overlay" -> listOf(
@@ -420,7 +414,7 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
         Tool("adjustlayer", "Adjust", LucideIcons.Settings2) { vm.panel = Panel.Adjust },
     )
     "effects" -> listOf(
-        Tool("videoeffects", "Video effects", LucideIcons.Star) { vm.panel = Panel.Packages("effect", Panel.Target.Layer) },
+        Tool("videoeffects", "Video effects", LucideIcons.Shapes) { vm.panel = Panel.Packages("effect", Panel.Target.Layer) },
         Tool("bodyeffects", "Body effects", LucideIcons.UserRound, ai = true) { vm.panel = Panel.BodyEffects },
     )
     "background" -> listOf(
@@ -443,7 +437,7 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
 private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): List<Tool> = when (level) {
     // effects on the clip itself: the picture's, or those that treat the person apart
     "effects" -> listOf(
-        Tool("videoeffects", "Video effects", LucideIcons.Star) { vm.panel = Panel.Packages("effect", Panel.Target.Clip) },
+        Tool("videoeffects", "Video effects", LucideIcons.Shapes) { vm.panel = Panel.Packages("effect", Panel.Target.Clip) },
         Tool("bodyeffects", "Body effects", LucideIcons.UserRound, ai = true) { vm.panel = Panel.BodyEffects },
     )
     "speed" -> listOf(
@@ -460,7 +454,7 @@ private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): Li
         Tool("autoremove", "Auto removal", LucideIcons.UserRoundX, ai = true) { vm.panel = Panel.RemoveBg },
         Tool("customremove", "Custom removal", LucideIcons.Paintbrush, ai = true) { vm.panel = Panel.CustomCutout },
         Tool("chroma", "Chroma key", LucideIcons.Pipette) { vm.panel = Panel.Chroma },
-        Tool("changebg", "Change BG", LucideIcons.ImagePlus, enabled = io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip), ai = true) {
+        Tool("changebg", "Change background", LucideIcons.ImagePlus, enabled = io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip), ai = true) {
             vm.panel = Panel.Background(0)
         },
     )
@@ -473,8 +467,8 @@ private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): Li
  * Edit bar always opens with what people reach for most.
  */
 internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Boolean): List<Tool> = buildList {
-    add(Tool("removebg", "Remove BG", LucideIcons.UserRoundX, spotlight = true, ai = true) { vm.clipLevel = "removebg" })
-    add(Tool("changebg", "Change BG", LucideIcons.ImagePlus, spotlight = true, ai = true) {
+    add(Tool("removebg", "Remove background", LucideIcons.UserRoundX, spotlight = true, ai = true) { vm.clipLevel = "removebg" })
+    add(Tool("changebg", "Change background", LucideIcons.ImagePlus, spotlight = true, ai = true) {
         if (io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip)) vm.panel = Panel.Background(0)
         else { vm.panel = Panel.RemoveBg; vm.message = "Taking the background off first" }
     })
@@ -576,12 +570,12 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             if (!main) add(Tool("blend", "Splice", LucideIcons.Layers2) { vm.panel = Panel.Blend })
             if (main) {
                 add(Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation })
-                add(Tool("effects", "Effects", LucideIcons.Star) { vm.clipLevel = "effects" })
+                add(Tool("effects", "Effects", LucideIcons.Shapes) { vm.clipLevel = "effects" })
                 if (ownSound || !video) add(delete)
             } else {
                 add(delete)
                 add(Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation })
-                add(Tool("effects", "Effects", LucideIcons.Star) { vm.clipLevel = "effects" })
+                add(Tool("effects", "Effects", LucideIcons.Shapes) { vm.clipLevel = "effects" })
             }
             if (video) add(Tool("speed", "Speed", LucideIcons.Gauge) { vm.clipLevel = "speed" })
             if (main && video && !ownSound) add(delete)
@@ -689,7 +683,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 vm.edit(select = { clip.id }) { lastingText(clip.id) }
                 vm.message = "The text now shows for the whole video"
             },
-            Tool("texteffects", "Effects", LucideIcons.WandSparkles, enabled = clip.kind == "text") { vm.panel = Panel.Text(clip.id, tab = 4) },
+            Tool("texteffects", "Effects", LucideIcons.Shapes, enabled = clip.kind == "text") { vm.panel = Panel.Text(clip.id, tab = 4) },
             Tool("tracking", "Tracking", LucideIcons.Crosshair, ai = true) { vm.panel = Panel.Tracking },
             // one clip per line or sentence, each for its share of the time
             Tool("autosplit", "Auto split", LucideIcons.SquareSplitHorizontal, enabled = clip.kind == "text") {
@@ -774,7 +768,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
     val kept = favouriteIds.mapNotNull { id -> all.firstOrNull { it.id == id } }
     fun keep(tool: Tool) {
         val on = ToolFavourites.toggle(context, ToolFavourites.VIDEO, tool.id)
-        vm.message = if (on) "“${tool.label}” added to favourites" else "“${tool.label}” removed from favourites"
+        vm.message = if (on) "“${tool.label}” added to favorites" else "“${tool.label}” removed from favorites"
     }
 
     /** Tools four across, each closing the search and doing its thing; a long-press keeps it. */
@@ -813,7 +807,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    io.github.artcraftandroid.capcraft.ui.editor.panels.SearchField(query, { query = it }, "Find a tool (e.g. speed, hapus latar)")
+                    io.github.artcraftandroid.capcraft.ui.editor.panels.SearchField(query, { query = it }, "Search tools")
                 }
                 Text(
                     "Done",
@@ -823,7 +817,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
             }
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 if (words.isEmpty()) {
-                    SearchHeading("Favourites")
+                    SearchHeading("Favorites")
                     if (kept.isEmpty()) {
                         Text(
                             "Press and hold any tool to keep it here and at the start of the bar.",

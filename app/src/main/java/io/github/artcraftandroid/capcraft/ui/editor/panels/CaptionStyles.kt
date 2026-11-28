@@ -217,7 +217,7 @@ private fun StyledCard(s: StyledCaption, selected: Boolean, onClick: () -> Unit)
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2A2E)),
+            Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Stage),
             contentAlignment = Alignment.Center,
         ) {
             Box(

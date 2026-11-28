@@ -224,11 +224,11 @@ fun BetaDisclaimerDialog(
                     .padding(horizontal = 12.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Glyph(LucideIcons.Sparkles, Palette.Accent, size = 15.dp)
+                Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 15.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(
                     "WHAT'S NEW · v${BuildConfig.VERSION_NAME}",
-                    style = Type.Tiny.copy(color = Palette.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                    style = Type.Tiny.copy(color = Palette.AccentInk, fontSize = 11.sp, fontWeight = FontWeight.Bold),
                 )
             }
 
@@ -244,7 +244,7 @@ fun BetaDisclaimerDialog(
 
             Text(
                 latestRelease.title,
-                style = Type.BodyStrong.copy(fontSize = 12.5.sp, color = Palette.Accent, textAlign = TextAlign.Center),
+                style = Type.BodyStrong.copy(fontSize = 12.5.sp, color = Palette.AccentInk, textAlign = TextAlign.Center),
             )
 
             Spacer(Modifier.height(12.dp))
@@ -260,7 +260,7 @@ fun BetaDisclaimerDialog(
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(LucideIcons.Sparkles, Palette.Accent, size = 15.dp)
+                    Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 15.dp)
                     Spacer(Modifier.width(6.dp))
                     Text(
                         "What's New in v${latestRelease.versionName} (${latestRelease.date})",
@@ -276,7 +276,7 @@ fun BetaDisclaimerDialog(
                     ) {
                         Text(
                             "•",
-                            style = Type.BodyStrong.copy(fontSize = 13.sp, color = Palette.Accent),
+                            style = Type.BodyStrong.copy(fontSize = 13.sp, color = Palette.AccentInk),
                             modifier = Modifier.padding(end = 7.dp),
                         )
                         Text(
@@ -300,7 +300,7 @@ fun BetaDisclaimerDialog(
                         Text(
                             if (showPreviousVersions) "Hide previous versions (${previousReleases.size})"
                             else "Previous versions (${previousReleases.size} releases)",
-                            style = Type.Tiny.copy(fontSize = 11.5.sp, color = Palette.Accent, fontWeight = FontWeight.SemiBold),
+                            style = Type.Tiny.copy(fontSize = 11.5.sp, color = Palette.AccentInk, fontWeight = FontWeight.SemiBold),
                             modifier = Modifier.weight(1f),
                         )
                         Glyph(
@@ -333,7 +333,7 @@ fun BetaDisclaimerDialog(
                                 ) {
                                     Text(
                                         "v${rel.versionName} (${rel.date}) — ${rel.title}",
-                                        style = Type.BodyStrong.copy(fontSize = 12.sp, color = Palette.Accent),
+                                        style = Type.BodyStrong.copy(fontSize = 12.sp, color = Palette.AccentInk),
                                     )
                                     rel.highlights.forEach { item ->
                                         Text(
@@ -360,7 +360,7 @@ fun BetaDisclaimerDialog(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                Glyph(LucideIcons.FileText, Palette.Accent, size = 16.dp)
+                Glyph(LucideIcons.FileText, Palette.AccentInk, size = 16.dp)
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -401,7 +401,7 @@ fun BetaDisclaimerDialog(
                             .background(Palette.Accent.copy(alpha = 0.24f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Glyph(LucideIcons.Heart, Palette.Accent, size = 17.dp)
+                        Glyph(LucideIcons.Heart, Palette.AccentInk, size = 17.dp)
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -459,7 +459,7 @@ fun BetaDisclaimerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Glyph(LucideIcons.Star, Palette.Accent, size = 14.dp)
+                        Glyph(LucideIcons.Info, Palette.AccentInk, size = 14.dp)
                         Spacer(Modifier.width(5.dp))
                         Text(
                             "Star on GitHub",
@@ -480,7 +480,7 @@ fun BetaDisclaimerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Glyph(LucideIcons.Sparkles, Palette.Accent, size = 14.dp)
+                        Glyph(LucideIcons.Lightbulb, Palette.AccentInk, size = 14.dp)
                         Spacer(Modifier.width(5.dp))
                         Text(
                             "Follow on Instagram",

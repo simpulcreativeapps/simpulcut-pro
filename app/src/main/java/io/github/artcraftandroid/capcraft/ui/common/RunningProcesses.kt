@@ -138,7 +138,7 @@ fun RunningProcesses(modifier: Modifier = Modifier) {
         if (saved > 0.5f && totalMb > 0f) {
             Spacer(Modifier.height(6.dp))
             ProcessLine(
-                name = "Saved by Light mode",
+                name = "Saved by Lite mode",
                 detail = "estimate, not in use",
                 sharePct = saved / (totalMb + saved) * 100f,
                 mb = saved,
