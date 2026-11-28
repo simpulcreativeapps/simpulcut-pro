@@ -289,6 +289,10 @@ object SystemActivityMonitor {
         activeMap.remove(id)
         cancelActions.remove(id)
         if (ramHintMb != null) hints[id] = ramHintMb else hints.remove(id)
+        // an AI job's model: with Light mode off it would stay loaded after the job
+        if (ramHintMb != null && category !in setOf(TaskCategory.MODEL_DOWNLOAD, TaskCategory.VIDEO_EXPORT, TaskCategory.STORAGE)) {
+            io.github.artcraftandroid.capcraft.engine.LightModeSavings.noteModel(id, ramHintMb)
+        }
         unknownProgress.add(id)
         updateTask(id, category, name, "Working", 0f, onCancel = cancel)
         return Handle(id, category, name, run)

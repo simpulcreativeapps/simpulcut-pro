@@ -1103,8 +1103,13 @@ private fun PreviewPicture(b: android.graphics.Bitmap?, id: String) {
     }
 }
 
-/** Picker tiles, kept while the panel is reopened: up to 32 MB of them. */
-private object TileCache {
+/** Picker tiles, kept while the panel is reopened: up to 32 MB of them (12 MB in Light mode). */
+object TileCache {
+    /** Tiles cached now, MB (for the Light-mode estimate). */
+    fun mb(): Float = cache.size() / (1024f * 1024f)
+    /** Light mode: a 12 MB cap instead of 32. */
+    fun light(on: Boolean) = cache.resize(if (on) 12 shl 20 else 32 shl 20)
+
     private val cache = object : android.util.LruCache<String, android.graphics.Bitmap>(32 shl 20) {
         override fun sizeOf(key: String, value: android.graphics.Bitmap) = value.allocationByteCount
     }

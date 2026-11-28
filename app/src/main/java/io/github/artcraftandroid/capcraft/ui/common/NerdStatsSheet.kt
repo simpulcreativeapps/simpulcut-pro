@@ -127,7 +127,7 @@ fun SystemActivityAndNerdStatsSheet(
                 SystemActivityMonitor.captureRamSnapshot(context)
             }
             ramSnapshot = snap
-            delay(1000L)
+            delay(io.github.artcraftandroid.capcraft.engine.LightMode.sampleMs(1000L))
         }
     }
 
@@ -384,6 +384,12 @@ fun SystemActivityAndNerdStatsSheet(
                 if (snap != null) {
                     val sumMb = (snap.nativeEngineMb + snap.gpuGraphicsMb + snap.jvmUiMb + snap.codeAndStackMb + snap.otherMb)
                         .coerceAtLeast(1f)
+                    // Light mode on: what the app would also hold with it off, estimated, in orange after the used RAM
+                    val lightOn = io.github.artcraftandroid.capcraft.engine.LightMode.state.value
+                    val savedMb = remember(nowMs, lightOn) {
+                        if (lightOn) io.github.artcraftandroid.capcraft.engine.LightMode.savedEstimate(context).totalMb else 0f
+                    }
+                    val barMb = sumMb + savedMb
                     // Stacked proportional RAM bar
                     Row(
                         modifier = Modifier
@@ -398,11 +404,12 @@ fun SystemActivityAndNerdStatsSheet(
                             snap.jvmUiMb to ColorJvmUi,
                             snap.codeAndStackMb to ColorCodeStack,
                             snap.otherMb to ColorOtherRam,
+                            savedMb to Palette.Warning,
                         ).filter { it.first > 0.2f }
                         segments.forEach { (mb, col) ->
                             Box(
                                 modifier = Modifier
-                                    .weight((mb / sumMb).coerceAtLeast(0.02f))
+                                    .weight((mb / barMb).coerceAtLeast(0.02f))
                                     .fillMaxHeight()
                                     .background(col),
                             )
@@ -441,6 +448,21 @@ fun SystemActivityAndNerdStatsSheet(
                         mb = snap.otherMb,
                         totalMb = sumMb,
                     )
+                    if (savedMb > 0.2f) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Palette.Warning))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Saved by Light mode (estimated, not in use)",
+                                style = Type.Tiny.copy(color = Palette.on(Color(0xFFE2E8F0), Palette.Text), fontSize = 11.5.sp),
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                String.format(Locale.US, "≈ %.0f MB", savedMb),
+                                style = Type.Tiny.copy(color = Palette.Warning, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp),
+                            )
+                        }
+                    }
 
                     Spacer(Modifier.height(10.dp))
 

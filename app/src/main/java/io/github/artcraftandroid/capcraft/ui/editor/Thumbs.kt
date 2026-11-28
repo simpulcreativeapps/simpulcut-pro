@@ -24,6 +24,18 @@ object Thumbs {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
     private val waves = LruCache<String, FloatArray>(256)
+
+    /** Filmstrips cached now, MB (for the Light-mode estimate). */
+    fun stripsMb(): Float = strips.size() / (1024f * 1024f)
+
+    /**
+     * Light mode: filmstrips are held to 24 MB instead of 64 and waveforms to 96 instead of 256
+     * (older ones are made again when scrolled back to).
+     */
+    fun light(on: Boolean) {
+        strips.resize(if (on) 24 * 1024 * 1024 else 64 * 1024 * 1024)
+        waves.resize(if (on) 96 else 256)
+    }
     private val pending = ConcurrentHashMap.newKeySet<String>()
 
     /** Drops the cached filmstrips and waveforms; they are made again when the timeline needs them. */
