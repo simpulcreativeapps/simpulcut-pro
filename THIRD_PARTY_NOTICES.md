@@ -551,6 +551,15 @@ Both models were trained on the Places2 dataset (MIT CSAIL, http://places2.csail
    - a thing that never moves on a still camera: one model run, no flicker.
 4. Measure RSS before, during and after, and update `ram_mb` in the catalog.
 
+### VitTrack (concat-vittrack)
+
+```
+VitTrack (object_tracking_vittrack_2023sep.onnx), compiled in
+OpenCV Zoo, https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_tracking_vittrack
+Contributed by Pengyu Liu (GSoC 2023). Licensed under the Apache License, Version 2.0.
+SHA-256 2990f0b7cd44d92afa48cd97db6de7be113fc1d9594fddb74e2725c10478e91d
+```
+
 ## 8. Effect Preview Photography
 
 The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.

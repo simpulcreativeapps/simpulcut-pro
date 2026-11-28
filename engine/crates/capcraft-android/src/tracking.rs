@@ -311,6 +311,96 @@ impl MobileSession {
         plan: &Plan,
         listener: &dyn TrackListener,
     ) -> Result<Followed, String> {
+        // VitTrack first (a box around the point); the patch tracker when it
+        // cannot run.
+        match Self::read_path_vit(x, y, plan, listener) {
+            Ok(followed) => return Ok(followed),
+            Err(error) if error == "Tracking was cancelled." => return Err(error),
+            Err(error) => log::warn!("tracking: VitTrack did not run, the patch tracker follows: {error}"),
+        }
+        Self::read_path_patch(x, y, plan, listener)
+    }
+
+    /// The path by VitTrack: the box (a sixth of the shown footage around the
+    /// point) followed at 320 px, given back in the patch tracker's small
+    /// pixels so the keys are written the same way.
+    fn read_path_vit(
+        x: f64,
+        y: f64,
+        plan: &Plan,
+        listener: &dyn TrackListener,
+    ) -> Result<Followed, String> {
+        let info = concat_media::probe(&plan.path).map_err(|error| error.to_string())?;
+        let video = info.video.as_ref().ok_or_else(|| "The video has no picture.".to_owned())?;
+        let (media_w, media_h) = (f64::from(video.width), f64::from(video.height));
+        let small_h = ((f64::from(WIDTH) * media_h / media_w).round() as u32 / 2 * 2).max(2);
+        const VIT_W: u32 = 320;
+        let vit_h = ((f64::from(VIT_W) * media_h / media_w).round() as u32 / 2 * 2).max(2);
+        let looks = (plan.span * LOOKS as f64).ceil() as u64 + 1;
+        let rate = ((LOOKS as f64 * plan.speed) * 1000.0).round().max(1.0) as i64;
+        let options = DecodeOptions::default()
+            .in_software()
+            .threaded(2)
+            .starting_at(Rational::new((plan.from * 1_000_000.0).round() as i64, 1_000_000))
+            .scaled_to(VIT_W, vit_h)
+            .at_rate(FrameRate::new(Rational::new(rate, 1000)))
+            .limited_to(looks);
+        let (frame_w, frame_h) = plan.frame;
+        let fit = (frame_w / media_w).min(frame_h / media_h) * plan.fit.0;
+        let (shown_w, shown_h) = (media_w * fit, media_h * fit);
+        let left = frame_w / 2.0 + plan.fit.1 * frame_w - shown_w / 2.0;
+        let top = frame_h / 2.0 + plan.fit.2 * frame_h - shown_h / 2.0;
+        let (px, py) = ((x * frame_w - left) / shown_w, (y * frame_h - top) / shown_h);
+        let side = 1.0 / 6.0;
+        let aspect = (media_w / media_h) as f32;
+        let (bw, bh) = (side as f32, (side as f32 * aspect).min(0.5));
+        let start = [(px as f32 - bw / 2.0).clamp(0.0, 1.0 - bw), (py as f32 - bh / 2.0).clamp(0.0, 1.0 - bh), bw, bh];
+        let mut decoder = Decoder::open(&plan.path, &options).map_err(|error| error.to_string())?;
+        let mut read = 0usize;
+        let mut last: Option<concat_vittrack::Rgb> = None;
+        let mut frame_at = |i: usize| -> Result<concat_vittrack::Rgb, String> {
+            while read <= i {
+                // the footage running out early holds its last picture
+                let Some(frame) = decoder.next_frame().map_err(|error| error.to_string())? else {
+                    return last.clone().ok_or_else(|| "No picture was read to follow.".to_owned());
+                };
+                read += 1;
+                let data: Vec<u8> = frame
+                    .pixels()
+                    .chunks_exact(frame.bytes_per_pixel())
+                    .flat_map(|p| if p.len() == 8 { [p[1], p[3], p[5]] } else { [p[0], p[1], p[2]] })
+                    .collect();
+                last = Some(concat_vittrack::Rgb { width: frame.width() as usize, height: frame.height() as usize, data });
+            }
+            last.clone().ok_or_else(|| "No picture was read to follow.".to_owned())
+        };
+        let _heavy = crate::heavy_job();
+        let threads = if crate::light_mode() { 2 } else { 4 };
+        let model = concat_vittrack::onnx::OrtVit::load(threads)?;
+        let frames: Vec<usize> = (0..looks as usize).collect();
+        let points = match concat_vittrack::track_clip(model, &frames, start, &mut frame_at, &concat_vittrack::Options::default(), cancelled(), &mut |p| listener.on_progress(p)) {
+            Ok(points) => points,
+            Err(error) if error == concat_vittrack::track::CANCELLED => return Err("Tracking was cancelled.".to_owned()),
+            Err(error) => return Err(error),
+        };
+        if points.is_empty() {
+            return Err("No picture was read to follow.".to_owned());
+        }
+        let lost = points.iter().filter(|p| p.state == concat_vittrack::State::Lost).count();
+        log::info!("tracking: VitTrack followed {} looks, {} lost", points.len(), lost);
+        let path = points
+            .iter()
+            .map(|p| (f64::from(p.cx) * f64::from(WIDTH), f64::from(p.cy) * f64::from(small_h)))
+            .collect();
+        Ok(Followed { path, small_h, shown: (shown_w, shown_h) })
+    }
+
+    fn read_path_patch(
+        x: f64,
+        y: f64,
+        plan: &Plan,
+        listener: &dyn TrackListener,
+    ) -> Result<Followed, String> {
         let info = concat_media::probe(&plan.path).map_err(|error| error.to_string())?;
         let video = info
             .video

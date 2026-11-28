@@ -31,6 +31,7 @@ impl OrtVit {
     /// Loads the compiled-in graph on at most `threads` threads. In the
     /// engine, call `concat_vision::runtime::ready()?` first.
     pub fn load(threads: usize) -> Result<OrtVit, String> {
+        concat_vision::runtime::ready()?;
         let threads = std::thread::available_parallelism().map(|c| c.get()).unwrap_or(1).clamp(1, threads.max(1));
         let builder = Session::builder().map_err(err)?;
         let builder = builder
