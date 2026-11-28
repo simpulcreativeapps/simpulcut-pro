@@ -104,6 +104,10 @@ impl Assembled {
 #[derive(Clone, Debug)]
 pub struct Bank {
     frames: usize,
+    /// How many frames just before the current one are remembered (1..=6;
+    /// upstream's 6). Fewer is faster: each block is 512 more tokens for
+    /// `memory_attention` to read.
+    recent: usize,
     /// Frames the user prompted.
     conditioning: BTreeMap<usize, Entry>,
     /// Frames the model tracked.
@@ -113,7 +117,13 @@ pub struct Bank {
 impl Bank {
     /// An empty bank for a clip of `frames` frames.
     pub fn new(frames: usize) -> Bank {
-        Bank { frames: frames.max(1), conditioning: BTreeMap::new(), tracked: BTreeMap::new() }
+        Bank { frames: frames.max(1), recent: NUM_MASKMEM - 1, conditioning: BTreeMap::new(), tracked: BTreeMap::new() }
+    }
+
+    /// Remembers only the `recent` frames just before the current one
+    /// (clamped to 1..=6).
+    pub fn set_recent(&mut self, recent: usize) {
+        self.recent = recent.clamp(1, NUM_MASKMEM - 1);
     }
 
     /// The clip's length in frames.
@@ -189,7 +199,7 @@ impl Bank {
             }
         }
         // the six frames just before, slots 1..=6
-        for t_pos in 1..NUM_MASKMEM {
+        for t_pos in 1..=self.recent {
             let Some(f) = direction.back(frame, t_pos, self.frames) else { break };
             if self.conditioning.contains_key(&f) {
                 continue; // already in as a prompted frame
@@ -315,6 +325,19 @@ mod tests {
         let memory = bank.assemble(4, Direction::Forward, &params());
         assert_eq!(memory.blocks, vec![3]);
         assert!(memory.spatial.iter().all(|v| *v == 33.0));
+    }
+
+    #[test]
+    fn fewer_recent_frames_mean_fewer_blocks() {
+        let mut bank = Bank::new(20);
+        bank.put_conditioning(0, entry(0));
+        for f in 1..10 {
+            bank.put_tracked(f, entry(f));
+        }
+        bank.set_recent(3);
+        let memory = bank.assemble(10, Direction::Forward, &params());
+        assert_eq!(memory.blocks, vec![0, 9, 8, 7]);
+        assert_eq!(memory.spatial_len(), 4 * TOKENS_PER_BLOCK);
     }
 
     #[test]

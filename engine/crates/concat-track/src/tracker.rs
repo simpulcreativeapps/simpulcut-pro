@@ -95,6 +95,12 @@ impl<G: Graphs> Tracker<G> {
         Tracker { graphs, params: params(), bank: Bank::new(frames), prompted: BTreeMap::new(), visited: BTreeMap::new() }
     }
 
+    /// Remembers only the `recent` frames just before the one being read
+    /// (1..=6, upstream 6): a faster follow for a little less memory.
+    pub fn set_recent(&mut self, recent: usize) {
+        self.bank.set_recent(recent);
+    }
+
     /// The clip's frames.
     pub fn frames(&self) -> usize {
         self.bank.frames()

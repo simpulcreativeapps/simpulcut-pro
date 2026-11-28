@@ -31,6 +31,15 @@ const MODEL_NAME: &str = "edgetam";
 const WORK_SIDE: u32 = 1024;
 /// The longest footage followed, in seconds.
 const LONGEST: f64 = 10.0 * 60.0;
+/// The model reads every `STRIDE`th mask instant when following a clip
+/// (10 / 3 ≈ 3.3 frames a second); the instants between are blended from
+/// the two read either side. Each read is a whole EdgeTAM step (encoder,
+/// memory attention, decoder, memory encoder), so this is most of the speed.
+const STRIDE: usize = 3;
+/// Frames just before the current one the model remembers when following
+/// (upstream 6). Each is 512 more tokens for memory attention; with the
+/// frames 0.3 s apart, three still cover a second of motion.
+const RECENT: usize = 3;
 
 static FETCH: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
 static ONE: Mutex<()> = Mutex::new(());
@@ -41,9 +50,56 @@ struct Selecting {
     media_path: String,
     project: PathBuf,
     still: bool,
+    /// Mask instants in the clip (10 a second).
     frames: usize,
+    /// The key frame (an instant `STRIDE` apart) last tapped on.
     prompted: Option<usize>,
+    /// Over the key frames: key `k` is instant `k * STRIDE`.
     tracker: Tracker<OnnxGraphs>,
+}
+
+impl Selecting {
+    /// Key frames in the clip.
+    fn keys(&self) -> usize {
+        keys_of(self.frames, self.still)
+    }
+
+    /// The instant of key frame `key`, inside the clip.
+    fn instant(&self, key: usize) -> usize {
+        if self.still { 0 } else { (key * STRIDE).min(self.frames.saturating_sub(1)) }
+    }
+}
+
+/// Key frames for `frames` instants.
+fn keys_of(frames: usize, still: bool) -> usize {
+    if still { 1 } else { frames.div_ceil(STRIDE).max(1) }
+}
+
+/// The mask `t` of the way from `a` to `b` (both the same size).
+fn blend(a: &Mask, b: &Mask, t: f32) -> Option<Mask> {
+    if a.width() != b.width() || a.height() != b.height() {
+        return None;
+    }
+    let data = a
+        .bytes()
+        .iter()
+        .zip(b.bytes())
+        .map(|(x, y)| (f32::from(*x) + (f32::from(*y) - f32::from(*x)) * t).round() as u8)
+        .collect();
+    Mask::from_bytes(a.width(), a.height(), data)
+}
+
+/// Writes the instants strictly between key masks `from` and `to` (either
+/// order), blended, so the store has every instant the cutout reads.
+fn fill_between(store: &mut MaskStore, from: (usize, &Mask), to: (usize, &Mask)) {
+    let (lo, hi) = if from.0 <= to.0 { (from, to) } else { (to, from) };
+    let span = hi.0.saturating_sub(lo.0);
+    for instant in lo.0 + 1..hi.0 {
+        let t = (instant - lo.0) as f32 / span as f32;
+        if let Some(mask) = blend(lo.1, hi.1, t) {
+            let _ = store.put(instant as u64 * step_ms(), &mask);
+        }
+    }
 }
 
 static SELECTING: Mutex<Option<Selecting>> = Mutex::new(None);
@@ -230,11 +286,19 @@ impl MobileSession {
             let threads = if crate::light_mode() { 2 } else { 4 };
             let graphs = OnnxGraphs::load(&dir()?, threads)?;
             let frames = if still { 1 } else { ((duration.min(LONGEST) * f64::from(MASK_RATE)).floor() as usize).max(1) };
-            *held = Some(Selecting { media_path: path.clone(), project: project.clone(), still, frames, prompted: None, tracker: Tracker::new(graphs, frames) });
+            let mut tracker = Tracker::new(graphs, keys_of(frames, still));
+            tracker.set_recent(RECENT);
+            *held = Some(Selecting { media_path: path.clone(), project: project.clone(), still, frames, prompted: None, tracker });
             log::info!("select: model loaded in {} ms", started.elapsed().as_millis());
         }
         let selecting = held.as_mut().ok_or_else(|| MobileError::Failed("Select object is not ready.".to_owned()))?;
-        let frame_index = if selecting.still { 0 } else { ((seconds * f64::from(MASK_RATE)).round() as usize).min(selecting.frames - 1) };
+        // the key frame nearest the tap (at most 0.15 s away)
+        let key = if selecting.still {
+            0
+        } else {
+            ((seconds * f64::from(MASK_RATE) / STRIDE as f64).round() as usize).min(selecting.keys() - 1)
+        };
+        let frame_index = selecting.instant(key);
         let owned = frame_at(&path, frame_index as f64 / f64::from(MASK_RATE), size).map_err(MobileError::Failed)?;
         let (w, h) = (owned.width as f32, owned.height as f32);
         let prompt = Prompt {
@@ -242,8 +306,8 @@ impl MobileSession {
             clicks: clicks.iter().map(|c| Click { x: c.x.clamp(0.0, 1.0) * w, y: c.y.clamp(0.0, 1.0) * h, keep: c.keep }).collect(),
         };
         let picture = Picture { data: &owned.data, width: owned.width, height: owned.height, stride: owned.width * 4, channels: 4 };
-        let selection = selecting.tracker.select(frame_index, &picture, &prompt).map_err(MobileError::Failed)?;
-        selecting.prompted = Some(frame_index);
+        let selection = selecting.tracker.select(key, &picture, &prompt).map_err(MobileError::Failed)?;
+        selecting.prompted = Some(key);
         let mask = if selecting.still { selection.fine(1024) } else { selection.mask.clone() };
         let mask = Mask::from_bytes(mask.width, mask.height, mask.data).ok_or_else(|| MobileError::Failed("a mask of the wrong size".to_owned()))?;
         let mut store = store_of(&project, &path);
@@ -280,19 +344,22 @@ impl MobileSession {
                     }
                     let start = selecting.prompted.ok_or_else(|| "Tap the thing to select first.".to_owned())?;
                     let path = selecting.media_path.clone();
-                    let last = selecting.frames - 1;
+                    let last = selecting.keys() - 1;
+                    let frames = selecting.frames;
+                    let instant = |key: usize| (key * STRIDE).min(frames.saturating_sub(1));
                     let mut store = store_of(&selecting.project, &path);
                     let forward = last - start;
                     let total = (forward + start).max(1) as f32;
                     let started = Instant::now();
-                    // forward: one decoder paced to the mask rate
+                    // forward: one decoder paced to the key frames
+                    let mut latest: Option<(usize, Mask)> = None;
                     {
                         let size = probe_size(&path)?;
                         let (w, h) = work_size(size);
                         let options = DecodeOptions::default()
-                            .starting_at(Rational::new((start as u64 * step_ms()) as i64, 1000))
+                            .starting_at(Rational::new((instant(start) as u64 * step_ms()) as i64, 1000))
                             .scaled_to(w, h)
-                            .at_rate(FrameRate::new(Rational::new(i64::from(MASK_RATE), 1)))
+                            .at_rate(FrameRate::new(Rational::new(i64::from(MASK_RATE), STRIDE as i64)))
                             .limited_to((forward + 1) as u64);
                         let mut decoder = Decoder::open(&path, &options).map_err(|error| error.to_string())?;
                         let mut next = start;
@@ -308,7 +375,12 @@ impl MobileSession {
                         };
                         let mut each = |s: &concat_track::tracker::Selection| {
                             if let Some(mask) = Mask::from_bytes(s.mask.width, s.mask.height, s.mask.data.clone()) {
-                                let _ = store.put(s.frame as u64 * step_ms(), &mask);
+                                let at = instant(s.frame);
+                                let _ = store.put(at as u64 * step_ms(), &mask);
+                                if let Some((before, previous)) = &latest {
+                                    fill_between(&mut store, (*before, previous), (at, &mask));
+                                }
+                                latest = Some((at, mask));
                             }
                         };
                         let mut progress = |share: f32| listener.on_progress(share * forward as f32 / total, "track".to_owned());
@@ -318,19 +390,36 @@ impl MobileSession {
                             Err(error) => return Err(error),
                         }
                     }
-                    // backward: each frame on its own
+                    // the instants after the last key frame keep its mask
+                    if let Some((at, mask)) = &latest {
+                        for after in at + 1..frames {
+                            let _ = store.put(after as u64 * step_ms(), mask);
+                        }
+                    }
+                    // backward: each key frame on its own
                     if start > 0 {
                         let size = probe_size(&path)?;
-                        let mut frame_at = |i: usize| frame_at(&path, i as f64 / f64::from(MASK_RATE), size);
+                        let mut frame_at = |i: usize| frame_at(&path, instant(i) as f64 / f64::from(MASK_RATE), size);
+                        let mut earlier: Option<(usize, Mask)> = None;
                         let mut each = |s: &concat_track::tracker::Selection| {
                             if let Some(mask) = Mask::from_bytes(s.mask.width, s.mask.height, s.mask.data.clone()) {
-                                let _ = store.put(s.frame as u64 * step_ms(), &mask);
+                                let at = instant(s.frame);
+                                let _ = store.put(at as u64 * step_ms(), &mask);
+                                if let Some((after, previous)) = &earlier {
+                                    fill_between(&mut store, (at, &mask), (*after, previous));
+                                }
+                                earlier = Some((at, mask));
                             }
                         };
                         let mut progress = |share: f32| listener.on_progress((forward as f32 + share * start as f32) / total, "track".to_owned());
                         selecting.tracker.track(start, 0, &mut frame_at, &mut each, &cancel, &mut progress)?;
                     }
-                    log::info!("select: followed {} frames in {} ms", selecting.frames, started.elapsed().as_millis());
+                    log::info!(
+                        "select: followed {} instants ({} key frames) in {} ms",
+                        selecting.frames,
+                        selecting.keys(),
+                        started.elapsed().as_millis()
+                    );
                     if crate::light_mode() {
                         *held = None;
                     }
@@ -350,4 +439,25 @@ fn probe_size(path: &str) -> Result<(u32, u32), String> {
     let mut decoder = Decoder::open(path, &DecodeOptions::default().limited_to(1)).map_err(|error| error.to_string())?;
     let frame = decoder.next_frame().map_err(|error| error.to_string())?.ok_or_else(|| "no picture".to_owned())?;
     Ok((frame.width(), frame.height()))
+}
+
+#[cfg(test)]
+mod stride_tests {
+    use super::*;
+
+    #[test]
+    fn key_frames_cover_the_clip() {
+        assert_eq!(keys_of(370, false), 124);
+        assert_eq!(keys_of(1, false), 1);
+        assert_eq!(keys_of(5, true), 1);
+    }
+
+    #[test]
+    fn a_blend_is_between_its_ends() {
+        let a = Mask::from_bytes(2, 1, vec![0, 255]).unwrap();
+        let b = Mask::from_bytes(2, 1, vec![255, 255]).unwrap();
+        let half = blend(&a, &b, 0.5).unwrap();
+        assert_eq!(half.bytes(), &[128, 255]);
+        assert!(blend(&a, &Mask::from_bytes(1, 1, vec![0]).unwrap(), 0.5).is_none());
+    }
 }
