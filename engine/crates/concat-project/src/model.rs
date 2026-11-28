@@ -448,9 +448,92 @@ pub struct Cutout {
     /// How far the edge is softened, as a fraction of the picture's width.
     #[serde(default = "default_feather")]
     pub feather: f64,
+    /// The edge preset: how the model's soft mask is turned into the
+    /// cutout's edge (Hard, Soft, Aggressive). Absent on cutouts from before
+    /// presets, which keep the plain feathered mask exactly as they had it;
+    /// with one set, the preset's own feather is used and `feather` is not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge: Option<EdgePreset>,
+    /// Fine-tuning over the preset's numbers; absent for the preset as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tuning: Option<EdgeTuning>,
+    /// A shadow the cutout casts on what is behind it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadow: Option<CutoutShadow>,
     /// Corrections painted on the monitor, in the order they were made.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub strokes: Vec<Stroke>,
+}
+
+/// The three edges a cutout can have.
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EdgePreset {
+    /// Crisp edges, for products and objects.
+    Hard,
+    /// Natural edges, for hair and people.
+    Soft,
+    /// Takes more of a busy background away.
+    Aggressive,
+}
+
+impl EdgePreset {
+    /// The name the document and the app use.
+    pub fn name(self) -> &'static str {
+        match self {
+            EdgePreset::Hard => "hard",
+            EdgePreset::Soft => "soft",
+            EdgePreset::Aggressive => "aggressive",
+        }
+    }
+
+    /// The preset named `name`, if it is one.
+    pub fn parse(name: &str) -> Option<EdgePreset> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "hard" => Some(EdgePreset::Hard),
+            "soft" => Some(EdgePreset::Soft),
+            "aggressive" => Some(EdgePreset::Aggressive),
+            _ => None,
+        }
+    }
+}
+
+/// Fine-tuning over an edge preset. Each value, when set, replaces the
+/// preset's own.
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[derive(Clone, Copy, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EdgeTuning {
+    /// Edge shift as a fraction of the picture's short side: negative
+    /// chokes, positive spreads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shift: Option<f64>,
+    /// Feather as a fraction of the picture's width.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feather: Option<f64>,
+}
+
+/// The shadow a cutout casts.
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CutoutShadow {
+    /// Offset down and to the side, softened.
+    Drop,
+    /// Squashed on the ground under the subject.
+    Floor,
+}
+
+impl CutoutShadow {
+    /// The shadow named `name`; `None` for "none" and anything unknown.
+    pub fn parse(name: &str) -> Option<CutoutShadow> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "drop" => Some(CutoutShadow::Drop),
+            "floor" => Some(CutoutShadow::Floor),
+            _ => None,
+        }
+    }
 }
 
 /// The two ways a cutout decides what stays.
@@ -551,6 +634,9 @@ impl Cutout {
             mode: CutoutMode::Auto,
             subject: Subject::Auto,
             feather: DEFAULT_FEATHER,
+            edge: None,
+            tuning: None,
+            shadow: None,
             strokes: Vec::new(),
         }
     }
@@ -564,6 +650,11 @@ impl Cutout {
             DEFAULT_FEATHER
         };
         self.strokes = self.strokes.into_iter().filter_map(Stroke::tidy).collect();
+        self.tuning = self.tuning.map(|mut tuning| {
+            tuning.shift = tuning.shift.filter(|v| v.is_finite()).map(|v| v.clamp(-0.02, 0.02));
+            tuning.feather = tuning.feather.filter(|v| v.is_finite()).map(|v| v.clamp(0.0, MAX_FEATHER));
+            tuning
+        });
         self
     }
 }
@@ -737,6 +828,20 @@ pub enum Background {
         /// The bin item. One that has gone, or none yet, draws nothing.
         media_id: String,
     },
+    /// Two colours blended across the frame.
+    Gradient {
+        /// The first colour, `#rrggbb`: the start of a linear one, the
+        /// centre of a radial one.
+        from: String,
+        /// The second colour, `#rrggbb`.
+        to: String,
+        /// Degrees, for a linear one: 0 left to right, 90 top to bottom.
+        #[serde(default)]
+        angle: f64,
+        /// From the centre out rather than across.
+        #[serde(default)]
+        radial: bool,
+    },
 }
 
 impl Background {
@@ -768,7 +873,27 @@ impl Background {
                     None => "#000000".to_owned(),
                 },
             },
+            Background::Gradient { from, to, angle, radial } => {
+                let hex = |c: &str| match rgb_of(c) {
+                    Some([r, g, b]) => format!("#{r:02x}{g:02x}{b:02x}"),
+                    None => "#000000".to_owned(),
+                };
+                Background::Gradient {
+                    from: hex(&from),
+                    to: hex(&to),
+                    angle: if angle.is_finite() { angle.rem_euclid(360.0) } else { 0.0 },
+                    radial,
+                }
+            }
             other => other,
+        }
+    }
+
+    /// A gradient's two colours, when both read.
+    pub fn gradient_rgb(&self) -> Option<([u8; 3], [u8; 3])> {
+        match self {
+            Background::Gradient { from, to, .. } => Some((rgb_of(from)?, rgb_of(to)?)),
+            _ => None,
         }
     }
 
@@ -3105,5 +3230,47 @@ impl Timeline {
             .iter()
             .map(|clip| clip.start + clip.duration)
             .fold(0.0, f64::max)
+    }
+}
+
+#[cfg(test)]
+mod edge_tests {
+    use super::*;
+
+    #[test]
+    fn an_old_cutout_reads_and_writes_as_it_was() {
+        let old = r#"{"mode":"auto","feather":0.002}"#;
+        let cutout: Cutout = serde_json::from_str(old).unwrap();
+        assert_eq!(cutout.edge, None);
+        assert_eq!(cutout.shadow, None);
+        assert_eq!(serde_json::to_string(&cutout).unwrap(), old, "nothing new is written for an old cutout");
+    }
+
+    #[test]
+    fn a_preset_and_a_shadow_round_trip() {
+        let cutout = Cutout {
+            edge: Some(EdgePreset::Aggressive),
+            shadow: Some(CutoutShadow::Floor),
+            tuning: Some(EdgeTuning { shift: Some(-0.001), feather: None }),
+            ..Cutout::auto()
+        };
+        let json = serde_json::to_string(&cutout).unwrap();
+        assert!(json.contains(r#""edge":"aggressive""#) && json.contains(r#""shadow":"floor""#));
+        assert_eq!(serde_json::from_str::<Cutout>(&json).unwrap(), cutout);
+        assert_eq!(EdgePreset::parse("Hard"), Some(EdgePreset::Hard));
+        assert_eq!(EdgePreset::parse("none"), None);
+        assert_eq!(CutoutShadow::parse("none"), None);
+    }
+
+    #[test]
+    fn a_gradient_background_is_tidied() {
+        let tidy = Background::Gradient { from: "#FFF000".into(), to: "nope".into(), angle: 450.0, radial: false }.tidy();
+        assert_eq!(
+            tidy,
+            Background::Gradient { from: "#fff000".into(), to: "#000000".into(), angle: 90.0, radial: false }
+        );
+        assert_eq!(tidy.gradient_rgb(), Some(([255, 240, 0], [0, 0, 0])));
+        let json = serde_json::to_string(&tidy).unwrap();
+        assert_eq!(serde_json::from_str::<Background>(&json).unwrap(), tidy);
     }
 }

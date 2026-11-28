@@ -548,7 +548,7 @@ private fun AnimGlyph(
  * the reference keeps it; Apply to all gives every clip the same.
  */
 @Composable
-fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
+fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
     var current by remember { mutableStateOf<JSONObject?>(null) }
     val s = vm.session
     val main = vm.timeline?.rows?.firstOrNull { it.kind == io.github.artcraftandroid.capcraft.core.RowKind.MAIN }
@@ -556,6 +556,19 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
         ?: main?.clips?.firstOrNull { vm.playhead >= it.startUs && vm.playhead < it.startUs + it.durationUs }
         ?: main?.clips?.lastOrNull()
     val targetId = target?.id
+    val cutout = target?.let { cutoutOn(vm, it) } == true
+    // which page shows: the dock's three (0 colour, 1 picture, 2 blur) and Change background's five
+    var page by remember(tab) {
+        mutableStateOf(
+            when (tab) {
+                1 -> BgPage.IMAGE
+                2 -> BgPage.BLUR
+                3 -> BgPage.GRADIENT
+                4 -> BgPage.TRANSPARENT
+                else -> BgPage.COLOR
+            },
+        )
+    }
     androidx.compose.runtime.LaunchedEffect(vm.timeline?.revision, targetId) {
         current = s?.let { session ->
             kotlinx.coroutines.withContext(io.github.artcraftandroid.capcraft.engine.Threads.commands) {
@@ -563,6 +576,17 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                     (if (targetId != null) session.clipBackground(targetId) else session.background()).takeIf { it.isNotBlank() }?.let { JSONObject(it) }
                 }.getOrNull()
             }
+        }
+    }
+    // colours that suit the subject, when its background is off
+    var suggested by remember(targetId) { mutableStateOf<List<String>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(targetId, cutout) {
+        suggested = if (s != null && targetId != null && cutout) {
+            kotlinx.coroutines.withContext(io.github.artcraftandroid.capcraft.engine.Threads.commands) {
+                io.github.artcraftandroid.capcraft.engine.Busy.track { runCatching { s.suggestBackgroundColours(targetId) }.getOrDefault(emptyList()) }
+            }
+        } else {
+            emptyList()
         }
     }
     // on the clip, none being a choice of its own; the whole project when there is no clip yet
@@ -588,19 +612,44 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
             }
         }
     }
-    PanelFrame(listOf("Color", "Image", "Blur").getOrElse(tab) { "Background" }, vm, height = 170.dp, left = {
+    val shadow = remember(vm.timeline?.revision, targetId) {
+        targetId?.let { vm.clipJson(it)?.optJSONObject("cutout")?.optString("shadow") }.orEmpty()
+    }
+    val title = if (change) "Change background" else listOf("Color", "Image", "Blur").getOrElse(tab) { "Background" }
+    PanelFrame(title, vm, height = if (change) (if (cutout) 280.dp else 230.dp) else 170.dp, left = {
         Row(Modifier.clickable(onClick = ::applyToAll).padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Glyph(LucideIcons.Layers, Palette.DockText, size = 18.dp)
             Spacer(Modifier.width(6.dp))
             Text("Apply to all", style = Type.Body.copy(color = Palette.DockText))
         }
     }) {
+        if (change) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BgPage.entries.forEach { p ->
+                    BgChip(p.label, selected = page == p) {
+                        page = p
+                        if (p == BgPage.TRANSPARENT) set(null)
+                    }
+                }
+            }
+        }
         Row(
             Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            when (tab) {
-                0 -> {
+            when (page) {
+                BgPage.TRANSPARENT -> {
+                    BgTile(selected = current == null || kind == "none", onClick = { set(null) }) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 22.dp) }
+                    Text(
+                        if (cutout) "Nothing behind the subject. Save it as a transparent PNG." else "Nothing behind the picture.",
+                        style = Type.Small.copy(color = Palette.TextSecondary),
+                        modifier = Modifier.width(240.dp),
+                    )
+                }
+                BgPage.COLOR -> {
                     // the eyedropper takes a colour from the preview
                     Box(
                         Modifier.size(38.dp).clip(CircleShape).background(Palette.Field).clickable {
@@ -615,17 +664,53 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 18.dp) }
                     Box(Modifier.padding(horizontal = 12.dp).size(1.dp, 24.dp).background(Palette.Track))
-                    SWATCHES.forEach { hex ->
+                    // the subject's suggested colours first, then the palette
+                    val swatches = suggested + SWATCHES.filter { sw -> suggested.none { it.equals(sw, true) } }
+                    swatches.forEachIndexed { i, hex ->
+                        if (i == suggested.size && suggested.isNotEmpty()) {
+                            Box(Modifier.padding(end = 10.dp).size(1.dp, 24.dp).background(Palette.Track))
+                        }
                         val on = kind == "color" && current?.optString("color").equals(hex, true)
                         Box(
                             Modifier.padding(end = 10.dp).size(38.dp).clip(CircleShape)
                                 .background(Color(android.graphics.Color.parseColor(hex)))
-                                .then(if (on) Modifier.border(3.dp, Palette.AccentInk, CircleShape) else Modifier)
+                                .border(if (on) 3.dp else 1.dp, if (on) Palette.AccentInk else Palette.Track, CircleShape)
                                 .clickable { set(JSONObject().put("kind", "color").put("color", hex)) },
                         )
                     }
                 }
-                1 -> {
+                BgPage.GRADIENT -> {
+                    val presets = buildList {
+                        if (suggested.size >= 2) add(GradientLook(suggested[0], suggested[1], 90.0, false))
+                        addAll(GRADIENTS)
+                    }
+                    val isGradient = kind == "gradient"
+                    val radial = isGradient && current?.optBoolean("radial") == true
+                    val angle = current?.optDouble("angle", 90.0) ?: 90.0
+                    BgTile(selected = false, onClick = {
+                        val c = current?.takeIf { isGradient } ?: return@BgTile
+                        set(JSONObject(c.toString()).put("angle", (angle + 45.0) % 360.0))
+                    }) { Glyph(LucideIcons.RotateCw, Palette.DockText, size = 22.dp, description = "Turn") }
+                    BgTile(selected = radial, onClick = {
+                        val c = current?.takeIf { isGradient } ?: return@BgTile
+                        set(JSONObject(c.toString()).put("radial", !radial))
+                    }) { Glyph(LucideIcons.Circle, Palette.DockText, size = 22.dp, description = "Radial") }
+                    presets.forEach { g ->
+                        val on = isGradient && current?.optString("from").equals(g.from, true) && current?.optString("to").equals(g.to, true)
+                        val colours = listOf(Color(android.graphics.Color.parseColor(g.from)), Color(android.graphics.Color.parseColor(g.to)))
+                        BgTile(selected = on, onClick = {
+                            set(JSONObject().put("kind", "gradient").put("from", g.from).put("to", g.to).put("angle", g.angle).put("radial", g.radial))
+                        }) {
+                            Box(
+                                Modifier.fillMaxSize().background(
+                                    if (g.radial) androidx.compose.ui.graphics.Brush.radialGradient(colours)
+                                    else androidx.compose.ui.graphics.Brush.verticalGradient(colours),
+                                ),
+                            )
+                        }
+                    }
+                }
+                BgPage.IMAGE -> {
                     BgTile(selected = current == null, onClick = { set(null) }) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 22.dp) }
                     BgTile(selected = kind == "image", onClick = {
                         io.github.artcraftandroid.capcraft.ui.common.MediaPick.open(io.github.artcraftandroid.capcraft.ui.common.MediaKinds.IMAGE, multiple = false) {
@@ -633,7 +718,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                         }
                     }) { Glyph(LucideIcons.Plus, Palette.DockText, size = 24.dp) }
                 }
-                else -> {
+                BgPage.BLUR -> {
                     BgTile(selected = current == null, onClick = { set(null) }) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 22.dp) }
                     (1..4).forEach { level ->
                         BgTile(selected = kind == "blur" && current?.optInt("level") == level, onClick = {
@@ -650,7 +735,52 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                 }
             }
         }
+        if (change && cutout && targetId != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Shadow", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.width(64.dp))
+                listOf("" to "None", "drop" to "Drop", "floor" to "Floor").forEach { (id, label) ->
+                    BgChip(label, selected = shadow == id) { vm.edit { setCutoutShadow(targetId, id.ifEmpty { "none" }) } }
+                }
+            }
+        }
     }
+}
+
+/** The pages of the background sheet, in Change background's order. */
+private enum class BgPage(val label: String) {
+    TRANSPARENT("Transparent"),
+    COLOR("Color"),
+    GRADIENT("Gradient"),
+    BLUR("Blur"),
+    IMAGE("Image"),
+}
+
+/** A gradient background: two colours, which way, or from the centre. */
+private class GradientLook(val from: String, val to: String, val angle: Double, val radial: Boolean)
+
+private val GRADIENTS = listOf(
+    GradientLook("#ffffff", "#d9dde3", 0.0, true),
+    GradientLook("#ffecd2", "#fcb69f", 90.0, false),
+    GradientLook("#a1c4fd", "#c2e9fb", 90.0, false),
+    GradientLook("#d4fc79", "#96e6a1", 90.0, false),
+    GradientLook("#fbc2eb", "#a6c1ee", 90.0, false),
+    GradientLook("#30cfd0", "#330867", 90.0, false),
+    GradientLook("#434343", "#000000", 90.0, false),
+)
+
+/** A small pill: a page of the sheet, or a choice. */
+@Composable
+private fun BgChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        style = Type.Small.copy(color = if (selected) Palette.OnInverse else Palette.Text),
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (selected) Palette.Inverse else Palette.Field)
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+    )
 }
 
 /** A background choice: a square, ringed when chosen. */

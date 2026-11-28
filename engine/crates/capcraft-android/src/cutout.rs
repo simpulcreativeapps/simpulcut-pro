@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use concat_host::cutout::Progress;
 use concat_host::{Brushes, Cutouts, RegionRequest};
 use concat_project::Command;
-use concat_project::model::{Cutout, CutoutMode, MediaKind, Subject};
+use concat_project::model::{Cutout, CutoutMode, EdgePreset, MediaKind, Subject};
 
 use crate::session::MobileSession;
 use crate::speech::SpeechListener;
@@ -124,11 +124,13 @@ impl MobileSession {
                 .find(|clip| clip.id == clip_id)
                 .and_then(|clip| clip.cutout.clone()))
         })?;
+        // a new cutout gets the Soft edge (natural for people and hair);
+        // the engine's own default feather stays for the plain edge
         let cutout = on.then(|| Cutout {
             mode: CutoutMode::Auto,
             subject: Subject::Auto,
-            feather: 0.002,
-            strokes: Vec::new(),
+            edge: Some(EdgePreset::Soft),
+            ..Cutout::auto()
         });
         let view = self.apply(
             serde_json::to_string(&Command::SetClipCutout {

@@ -50,8 +50,11 @@ sealed interface Panel {
     data object Volume : Panel
     data object Opacity : Panel
     data object Ratio : Panel
-    /** The canvas background: 0 colour, 1 picture, 2 blur. */
-    data class Background(val tab: Int = 0) : Panel
+    /**
+     * The canvas background: 0 colour, 1 picture, 2 blur, 3 gradient, 4 transparent. [change] is
+     * Change background's sheet: every page, with suggested colours and the cutout's shadow.
+     */
+    data class Background(val tab: Int = 0, val change: Boolean = false) : Panel
     data class Packages(val kind: String, val target: Target) : Panel
     data object Adjust : Panel
     /** The text panel on [clipId] (a new title when null), opening on tab [tab] (3, Styles, by default). */

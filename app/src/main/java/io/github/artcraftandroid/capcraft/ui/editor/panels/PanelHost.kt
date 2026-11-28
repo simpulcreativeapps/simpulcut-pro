@@ -103,7 +103,7 @@ fun PanelHost(vm: EditorViewModel) {
                 Panel.Stickers -> StickersPanel(vm)
                 Panel.Animation -> AnimationPanel(vm)
                 Panel.Crop -> CropPanel(vm)
-                is Panel.Background -> BackgroundPanel(vm, p.tab)
+                is Panel.Background -> BackgroundPanel(vm, p.tab, p.change)
                 Panel.Voiceover -> VoiceoverPanel(vm)
                 Panel.SoundFx -> SoundFxPanel(vm)
                 Panel.Transcript -> TranscriptPanel(vm)

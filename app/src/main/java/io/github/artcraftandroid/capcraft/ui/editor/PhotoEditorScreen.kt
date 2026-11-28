@@ -79,6 +79,7 @@ import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.Toast
 import io.github.artcraftandroid.capcraft.ui.editor.panels.PanelHost
 import io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn
+import io.github.artcraftandroid.capcraft.ui.editor.panels.openChangeBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -127,6 +128,7 @@ private val PHOTO_CATEGORIES = listOf(
             PhotoTool("tune", "Adjust", LucideIcons.SlidersHorizontal),
             PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
             PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
+            PhotoTool("changebg", "Change background", LucideIcons.Replace),
             PhotoTool("background", "Background", LucideIcons.Palette),
         ),
     ),
@@ -142,6 +144,7 @@ private val PHOTO_CATEGORIES = listOf(
         "ai", "AI", LucideIcons.WandSparkles,
         listOf(
             PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
+            PhotoTool("changebg", "Change background", LucideIcons.Replace),
             PhotoTool("autofix", "Auto fix", LucideIcons.WandSparkles),
             PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
             PhotoTool("enhance", "Enhance", LucideIcons.Sparkles),
@@ -434,6 +437,7 @@ private fun openPhotoTool(vm: EditorViewModel, id: String, main: ClipView) {
             vm.autoFixPhoto()
         }
         "removebg" -> vm.panel = Panel.RemoveBg
+        "changebg" -> openChangeBackground(vm, main)
         "retouch" -> vm.panel = Panel.Retouch
         "relight" -> vm.panel = Panel.Relight
         "enhance" -> vm.panel = Panel.Quality
@@ -677,6 +681,16 @@ private fun PhotoExportSheet(vm: EditorViewModel, main: ClipView, onClose: () ->
     val t = vm.timeline ?: return
     val cutout = remember(main.json) { cutoutOn(vm, main) }
     var format by remember { mutableStateOf(if (cutout) PhotoFormat.TRANSPARENT else PhotoFormat.JPEG) }
+    // a transparent PNG only when nothing is drawn behind the subject (Change background → Transparent)
+    var nothingBehind by remember { mutableStateOf(true) }
+    LaunchedEffect(main.id, t.revision) {
+        nothingBehind = withContext(Threads.commands) {
+            val json = runCatching { vm.session?.clipBackground(main.id) }.getOrNull()
+            json.isNullOrBlank() || runCatching { JSONObject(json).optString("kind") == "none" }.getOrDefault(false)
+        }
+        if (!nothingBehind && format == PhotoFormat.TRANSPARENT) format = PhotoFormat.PNG
+    }
+    val transparentOk = cutout && nothingBehind
     // the photo's own size, held to the frame's shape (a crop or a ratio changes it) and to 4096
     val fullLong = remember(t.width, t.height, main.mediaWidth, main.mediaHeight) {
         max(main.mediaWidth.toInt(), main.mediaHeight.toInt()).coerceIn(1080, MAX_PHOTO_SIDE)
@@ -769,13 +783,16 @@ private fun PhotoExportSheet(vm: EditorViewModel, main: ClipView, onClose: () ->
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         PhotoFormat.entries.forEach { f ->
-                            val enabled = f != PhotoFormat.TRANSPARENT || cutout
+                            val enabled = f != PhotoFormat.TRANSPARENT || transparentOk
                             Chip(f.label, selected = format == f, enabled = enabled) { format = f }
                         }
                     }
                     if (!cutout) {
                         Spacer(Modifier.height(6.dp))
                         Text("For a transparent background, use Remove background on the photo first.", style = Type.Tiny)
+                    } else if (!nothingBehind) {
+                        Spacer(Modifier.height(6.dp))
+                        Text("For a transparent background, choose Change background → Transparent first.", style = Type.Tiny)
                     }
                     Spacer(Modifier.height(14.dp))
                     Text("Size", style = Type.Small)

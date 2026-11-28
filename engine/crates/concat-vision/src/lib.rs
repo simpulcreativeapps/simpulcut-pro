@@ -61,7 +61,7 @@ pub mod stabilize;
 pub mod store;
 pub mod strokes;
 
-pub use apply::{Mapping, cut, highlight};
+pub use apply::{Mapping, cut, highlight, refined_cut};
 #[cfg(feature = "infer")]
 pub use brush::{Brush, Embedding};
 #[cfg(feature = "infer")]

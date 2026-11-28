@@ -1041,6 +1041,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_remove_flicker(
     ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_set_cutout_edge(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_set_cutout_shadow(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_suggest_background_colours(
+    ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_enhance(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_match_loudness(
@@ -1282,6 +1288,12 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_remove_flicker(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_set_cutout_edge(`ptr`: Long,`clipId`: RustBuffer.ByValue,`preset`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_set_cutout_shadow(`ptr`: Long,`clipId`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_suggest_background_colours(`ptr`: Long,`clipId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_enhance(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_match_loudness(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -2061,6 +2073,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_remove_flicker() and 0xFFFF) != 13474) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_set_cutout_edge() and 0xFFFF) != 17788) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_set_cutout_shadow() and 0xFFFF) != 65375) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_suggest_background_colours() and 0xFFFF) != 1109) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_enhance() and 0xFFFF) != 38588) {
@@ -3353,6 +3374,27 @@ public interface MobileSessionInterface {
     fun `removeFlicker`(`clipId`: kotlin.String, `on`: kotlin.Boolean, `listener`: SpeechListener)
     
     /**
+     * Gives clip `clip_id`'s cutout the edge preset `preset` ("hard",
+     * "soft" or "aggressive"; anything else, such as "none", the plain
+     * edge it had before presets). One undo step.
+     */
+    fun `setCutoutEdge`(`clipId`: kotlin.String, `preset`: kotlin.String): TimelineView
+    
+    /**
+     * Gives clip `clip_id`'s cutout a shadow: "drop", "floor", or "none".
+     * One undo step.
+     */
+    fun `setCutoutShadow`(`clipId`: kotlin.String, `kind`: kotlin.String): TimelineView
+    
+    /**
+     * Colours that suit the subject of clip `clip_id`, best first, as
+     * `#rrggbb`: soft colours from the subject's own hues and their
+     * complements, then white, light grey and near black. Without a mask
+     * yet, the whole picture stands for the subject.
+     */
+    fun `suggestBackgroundColours`(`clipId`: kotlin.String): List<kotlin.String>
+    
+    /**
      * Shows a clearer copy of `clip_id`'s picture (`on`), made on a thread
      * of its own the first time and reported through `listener`; or its
      * original again (`on` false). One undo step either way.
@@ -4205,6 +4247,68 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
 }
     }
     
+    
+
+    
+    /**
+     * Gives clip `clip_id`'s cutout the edge preset `preset` ("hard",
+     * "soft" or "aggressive"; anything else, such as "none", the plain
+     * edge it had before presets). One undo step.
+     */
+    @Throws(MobileException::class)override fun `setCutoutEdge`(`clipId`: kotlin.String, `preset`: kotlin.String): TimelineView {
+            return FfiConverterTypeTimelineView.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_set_cutout_edge(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterString.lower(`preset`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Gives clip `clip_id`'s cutout a shadow: "drop", "floor", or "none".
+     * One undo step.
+     */
+    @Throws(MobileException::class)override fun `setCutoutShadow`(`clipId`: kotlin.String, `kind`: kotlin.String): TimelineView {
+            return FfiConverterTypeTimelineView.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_set_cutout_shadow(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterString.lower(`kind`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Colours that suit the subject of clip `clip_id`, best first, as
+     * `#rrggbb`: soft colours from the subject's own hues and their
+     * complements, then white, light grey and near black. Without a mask
+     * yet, the whole picture stands for the subject.
+     */
+    @Throws(MobileException::class)override fun `suggestBackgroundColours`(`clipId`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_suggest_background_colours(
+        it,
+        
+        FfiConverterString.lower(`clipId`),_status)
+}
+    }
+    )
+    }
     
 
     

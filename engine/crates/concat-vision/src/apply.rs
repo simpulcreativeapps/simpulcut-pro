@@ -227,3 +227,72 @@ mod tests {
         assert_eq!(alpha(&big, 990, 499), 0);
     }
 }
+
+/// [`cut`] with an edge preset: the resolved mask (steps 1–4, at the mask's
+/// size) is laid onto the frame through `mapping` at a working size of at
+/// most `long_side` pixels, snapped to the frame's own edges by the guided
+/// filter and feathered, the edge pixels' colour cleaned of the old
+/// background, and a `shadow` cast where the subject is not, before the
+/// frame's alpha is multiplied by the result.
+pub fn refined_cut(
+    frame: &mut Frame,
+    mask: &Mask,
+    mapping: &Mapping,
+    refine: &concat_refine::Refine,
+    long_side: usize,
+    shadow: Option<&concat_refine::background::Shadow>,
+) {
+    use concat_refine::Plane;
+    let width = frame.width() as usize;
+    let height = frame.height() as usize;
+    if width == 0 || height == 0 || frame.pixels().len() != width * height * BYTES_PER_PIXEL {
+        cut(frame, mask, mapping);
+        return;
+    }
+    let long = width.max(height);
+    let scale = (long_side.max(64) as f32 / long as f32).min(1.0);
+    let ww = ((width as f32 * scale).round() as usize).max(1);
+    let wh = ((height as f32 * scale).round() as usize).max(1);
+    // the mask in the frame's terms, at the working size
+    let mut laid = Plane::filled(ww, wh, 0.0);
+    for y in 0..wh {
+        let fy = (y as f32 + 0.5) / wh as f32;
+        for x in 0..ww {
+            let fx = (x as f32 + 0.5) / ww as f32;
+            let (u, v) = mapping.source_of(fx, fy);
+            laid.data[y * ww + x] = mask.sample(u, v);
+        }
+    }
+    let Some(grey) = Plane::grey_from_rgba(width, height, frame.pixels()) else {
+        cut(frame, mask, mapping);
+        return;
+    };
+    let guide = grey.resized(ww, wh);
+    let alpha = concat_refine::pipeline::snap(&laid, &guide, refine);
+    let full = alpha.resized(width, height);
+    if refine.decontaminate > 0.0 {
+        concat_refine::decontam::decontaminate_rgba(frame.pixels_mut(), &full, refine.decontaminate);
+    }
+    let cast = shadow.map(|shadow| concat_refine::background::shadow(&alpha, shadow).resized(width, height));
+    let pixels = frame.pixels_mut();
+    for (i, pixel) in pixels.chunks_exact_mut(BYTES_PER_PIXEL).enumerate() {
+        let a = full.data[i].clamp(0.0, 1.0);
+        let original = f32::from(pixel[3]) / 255.0;
+        match &cast {
+            Some(cast) => {
+                // black shadow under the subject: straight alpha over it
+                let s = cast.data[i].clamp(0.0, 1.0) * original;
+                let subject = a * original;
+                let out = subject + s * (1.0 - subject);
+                if out > 0.0 {
+                    let weight = subject / out;
+                    for channel in &mut pixel[..3] {
+                        *channel = (f32::from(*channel) * weight + 0.5) as u8;
+                    }
+                }
+                pixel[3] = (out * 255.0 + 0.5) as u8;
+            }
+            None => pixel[3] = (f32::from(pixel[3]) * a + 0.5) as u8,
+        }
+    }
+}

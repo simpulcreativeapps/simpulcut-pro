@@ -41,6 +41,7 @@ pub mod beats;
 pub mod body;
 pub mod cutout;
 pub mod deflicker;
+pub mod edge;
 pub mod enhance;
 pub mod export;
 pub mod export_ai;

@@ -41,6 +41,22 @@ if [ ! -f "$src/configure" ]; then
   tar -xf "$work/ffmpeg-$version.tar.xz" -C "$work"
 fi
 
+# Our patches to this FFmpeg version (engine/scripts/patches/ffmpeg-<version>-*.patch),
+# applied once: a patch already in the tree is left alone, one that fits
+# neither way stops the build instead of shipping a library without it.
+for p in "$workspace"/scripts/patches/ffmpeg-"$version"-*.patch; do
+  [ -e "$p" ] || continue
+  if patch -d "$src" -p1 -R -s -f --dry-run < "$p" >/dev/null 2>&1; then
+    echo "Patch already applied: $(basename "$p")"
+  elif patch -d "$src" -p1 -s -f --dry-run < "$p" >/dev/null 2>&1; then
+    echo "Applying patch: $(basename "$p")"
+    patch -d "$src" -p1 -s -f < "$p"
+  else
+    echo "Patch does not apply to FFmpeg $version: $p" >&2
+    exit 1
+  fi
+done
+
 # One build tree per target, so two phones can be built from one source.
 build=$work/build-$target
 rm -rf "$build"

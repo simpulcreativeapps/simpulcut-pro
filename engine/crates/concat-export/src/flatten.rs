@@ -206,6 +206,9 @@ fn backdrop_of(project: &Project, background: &Background) -> Option<ExportBackd
         Background::None => None,
         Background::Blur { amount } => Some(ExportBackdrop::Blur { amount: *amount }),
         Background::Color { .. } => background.rgb().map(|rgb| ExportBackdrop::Colour { rgb }),
+        Background::Gradient { angle, radial, .. } => background
+            .gradient_rgb()
+            .map(|(from, to)| ExportBackdrop::Gradient { from, to, angle: *angle, radial: *radial }),
         Background::Image { media_id } => project
             .media_by_id(media_id)
             .filter(|item| item.kind == MediaKind::Image)

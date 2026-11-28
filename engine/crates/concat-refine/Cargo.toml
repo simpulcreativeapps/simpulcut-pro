@@ -1,0 +1,12 @@
+[package]
+name = "concat-refine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Remove background edge presets (Hard, Soft, Aggressive): contrast, edge shift, speck and hole cleanup, guided-filter snapping, feather, colour decontamination, temporal smoothing, and background helpers. Plain Rust, no dependencies."
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

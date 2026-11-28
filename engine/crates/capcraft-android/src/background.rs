@@ -40,6 +40,16 @@ enum Background {
     Color { color: String },
     /// A picture file, filling the frame.
     Image { path: String },
+    /// Two colours blended across the frame: `angle` in degrees (0 left to
+    /// right, 90 top to bottom), or from the centre out when `radial`.
+    Gradient {
+        from: String,
+        to: String,
+        #[serde(default)]
+        angle: f64,
+        #[serde(default)]
+        radial: bool,
+    },
     /// None for this clip, whatever the project's is.
     None,
 }
@@ -202,6 +212,12 @@ pub(crate) fn add(
                     ));
                 }
             }
+            Background::Gradient { from, to, angle, radial } => {
+                if let Some(file) = gradient_file(project_dir, from, to, *angle, *radial, settings) {
+                    let (w, h) = gradient_size(settings);
+                    under.push(filling(file, w, h, clip.start, clip.duration, settings));
+                }
+            }
             Background::None => {}
         }
     }
@@ -246,6 +262,51 @@ fn colour_file(project_dir: &Path, color: &str, settings: &DocumentSettings) -> 
             .ok()?
             .write_image_data(&pixels)
             .ok()?;
+    }
+    Some(file.to_string_lossy().into_owned())
+}
+
+/// The size of a gradient background's picture: enough to stay smooth when
+/// stretched to the frame, the frame's shape.
+fn gradient_size(settings: &DocumentSettings) -> (u32, u32) {
+    let w = 512u32;
+    let h = ((f64::from(w) * f64::from(settings.height) / f64::from(settings.width.max(1))).round() as u32).max(2);
+    (w, h)
+}
+
+/// `#rrggbb` as three channels.
+fn channels(color: &str) -> Option<[u8; 3]> {
+    let hex = color.trim().trim_start_matches('#');
+    let value = u32::from_str_radix(hex.get(..6)?, 16).ok()?;
+    Some([(value >> 16) as u8, (value >> 8) as u8, value as u8])
+}
+
+/// A gradient picture in the project's cache, made once.
+fn gradient_file(
+    project_dir: &Path,
+    from: &str,
+    to: &str,
+    angle: f64,
+    radial: bool,
+    settings: &DocumentSettings,
+) -> Option<String> {
+    let (a, b) = (channels(from)?, channels(to)?);
+    let (w, h) = gradient_size(settings);
+    let angle = if angle.is_finite() { angle.rem_euclid(360.0).round() as u32 } else { 0 };
+    let folder = project_dir.join("cache");
+    let name = format!(
+        "background-gradient-{:02x}{:02x}{:02x}-{:02x}{:02x}{:02x}-{angle}-{}-{w}x{h}.png",
+        a[0], a[1], a[2], b[0], b[1], b[2], if radial { "r" } else { "l" }
+    );
+    let file = folder.join(name);
+    if !file.is_file() {
+        std::fs::create_dir_all(&folder).ok()?;
+        let pixels = concat_refine::background::gradient(w as usize, h as usize, a, b, angle as f32, radial);
+        let writer = std::io::BufWriter::new(std::fs::File::create(&file).ok()?);
+        let mut encoder = png::Encoder::new(writer, w, h);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.write_header().ok()?.write_image_data(&pixels).ok()?;
     }
     Some(file.to_string_lossy().into_owned())
 }

@@ -321,6 +321,40 @@ Cut down with `pyftsubset` under OFL (Modified Version):
 
 ---
 
+### Remove background edge presets (concat-refine)
+
+`engine/crates/concat-refine/src/decontam.rs` is a port of `estimate_foreground_ml` from pymatting
+(https://github.com/pymatting/pymatting), which implements "Fast Multi-Level
+Foreground Estimation" (Germer, Uelwer, Conrad, Harmeling, ICPR 2020).
+
+```
+MIT License
+
+Copyright (c) 2020 Thomas Germer, Tobias Uelwer, Stefan Conrad, Stefan Harmeling
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Everything else here (guided filter after He, Sun and Tang; van Herk /
+Gil–Werman min-max; run-based connected components; box filters; k-means) is
+written from the published algorithms.
+
 ## 8. Effect Preview Photography
 
 The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.

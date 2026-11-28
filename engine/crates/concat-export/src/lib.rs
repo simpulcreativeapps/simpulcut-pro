@@ -284,6 +284,17 @@ pub enum ExportBackdrop {
         /// Its channels.
         rgb: [u8; 3],
     },
+    /// Two colours blended across the frame.
+    Gradient {
+        /// The first colour.
+        from: [u8; 3],
+        /// The second colour.
+        to: [u8; 3],
+        /// Degrees, for a linear one.
+        angle: f64,
+        /// From the centre out.
+        radial: bool,
+    },
     /// A still, enlarged to cover the frame.
     Image {
         /// The file.
@@ -1576,6 +1587,9 @@ fn backdrop_of(
             sigma: ExportBackdrop::sigma(*amount, width, height),
         }),
         ExportBackdrop::Colour { rgb } => Some(concat_render::Backdrop::Colour(*rgb)),
+        ExportBackdrop::Gradient { from, to, angle, radial } => {
+            gradient_frame(*from, *to, *angle, *radial, (width, height)).map(concat_render::Backdrop::Image)
+        }
         ExportBackdrop::Image {
             path,
             width: still_width,
@@ -1606,6 +1620,34 @@ fn backdrop_of(
             }
         }
     }
+}
+
+/// A gradient background drawn once per size and kept: the monitor asks
+/// for the same one every frame.
+fn gradient_frame(
+    from: [u8; 3],
+    to: [u8; 3],
+    angle: f64,
+    radial: bool,
+    (width, height): (u32, u32),
+) -> Option<Arc<Frame>> {
+    use std::sync::{Mutex, OnceLock};
+    type Key = ([u8; 3], [u8; 3], u64, bool, u32, u32);
+    static KEPT: OnceLock<Mutex<Vec<(Key, Arc<Frame>)>>> = OnceLock::new();
+    let key: Key = (from, to, angle.to_bits(), radial, width, height);
+    let kept = KEPT.get_or_init(|| Mutex::new(Vec::new()));
+    if let Some(hit) = kept.lock().ok()?.iter().find(|(k, _)| *k == key) {
+        return Some(Arc::clone(&hit.1));
+    }
+    let pixels = concat_refine::background::gradient(width as usize, height as usize, from, to, angle as f32, radial);
+    let frame = Arc::new(Frame::from_rgba(width.max(1), height.max(1), pixels)?);
+    if let Ok(mut kept) = kept.lock() {
+        if kept.len() >= 4 {
+            kept.remove(0);
+        }
+        kept.push((key, Arc::clone(&frame)));
+    }
+    Some(frame)
 }
 
 /// The Gaussian blur's pass at `radius` pixels: the package every blurred

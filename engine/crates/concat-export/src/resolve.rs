@@ -26,6 +26,9 @@ pub(crate) struct CutoutJob {
     pub(crate) mapping: Mapping,
     /// The source's width over its height, for round brushes.
     pub(crate) aspect: f32,
+    /// A still: its edge preset works at up to 2048 pixels, a moving
+    /// picture's at 1024 (it is made again every frame).
+    pub(crate) still: bool,
 }
 
 impl CutoutJob {
@@ -57,6 +60,7 @@ impl CutoutJob {
                 flip_v: clip.flip_v && treated,
             },
             aspect,
+            still: clip.kind == ClipKind::Image,
         })
     }
 
@@ -64,6 +68,19 @@ impl CutoutJob {
     /// `None` leaves the picture whole: an instant not analysed yet is
     /// shown as shot rather than not at all.
     pub(crate) fn cut(&self, frame: &Frame, source_time: Rational) -> Option<Frame> {
+        if let Some(refine) = concat_vision::store::refine_of(&self.cutout) {
+            let mask = self
+                .store
+                .resolved_at(source_time.as_f64(), &self.cutout, self.aspect)?;
+            let shadow = self.cutout.shadow.map(|kind| match kind {
+                concat_project::model::CutoutShadow::Drop => concat_refine::background::Shadow::DROP,
+                concat_project::model::CutoutShadow::Floor => concat_refine::background::Shadow::FLOOR,
+            });
+            let mut out = frame.clone();
+            let long_side = if self.still { concat_refine::pipeline::WORKING_LONG_SIDE } else { 1024 };
+            concat_vision::refined_cut(&mut out, &mask, &self.mapping, &refine, long_side, shadow.as_ref());
+            return Some(out);
+        }
         let mask = self
             .store
             .resolved(source_time.as_f64(), &self.cutout, self.aspect)?;
@@ -77,7 +94,7 @@ impl CutoutJob {
     pub(crate) fn highlight(&self, frame: &Frame, source_time: Rational) -> Option<Frame> {
         let mask = self
             .store
-            .resolved(source_time.as_f64(), &self.cutout, self.aspect)?;
+            .resolved_at(source_time.as_f64(), &self.cutout, self.aspect)?;
         let mut out = frame.clone();
         concat_vision::highlight(&mut out, &mask, &self.mapping, HIGHLIGHT);
         Some(out)

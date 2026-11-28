@@ -387,16 +387,22 @@ impl Slot {
 
 /// Beats a slot lasts at energy `e` and `bpm`, before a style's factor.
 fn base_beats(e: f32, bpm: f32) -> f32 {
-    let fast = bpm > 120.0;
-    if e >= 0.66 {
-        if fast { 2.0 } else { 1.0 }
+    // How long a shot should feel at this energy, in seconds, then the
+    // nearest whole bar division (1, 2, 4 or 8 beats): a slow song's loud
+    // part still gets about a second a shot, not a flicker on every beat.
+    let seconds = if e >= 0.66 {
+        1.0
     } else if e >= 0.4 {
-        if fast { 4.0 } else { 2.0 }
-    } else if fast {
-        8.0
+        2.0
     } else {
-        4.0
-    }
+        3.5
+    };
+    let beat = 60.0 / bpm.clamp(40.0, 220.0);
+    let wanted = (seconds / beat).max(1.0);
+    [1.0f32, 2.0, 4.0, 8.0]
+        .into_iter()
+        .min_by(|a, b| (a.ln() - wanted.ln()).abs().total_cmp(&(b.ln() - wanted.ln()).abs()))
+        .unwrap_or(1.0)
 }
 
 /// The slots of a cut `total` seconds long on `music`, whose file time `t`

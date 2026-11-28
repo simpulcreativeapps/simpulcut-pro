@@ -1,0 +1,273 @@
+SimpulCut patch for FFmpeg 8.1 (LGPL-2.1-or-later, like the files it touches).
+
+The MediaCodec encoder copies each frame into the codec's input buffer as
+tightly packed planes (rows `width` apart, chroma right after `height`
+rows of luma). Many phone encoders (Qualcomm, MediaTek, Exynos) ask for a
+padded layout instead: a `stride` wider than the picture and a
+`slice-height` taller than it, given in MediaCodec.getInputFormat(). With
+packed planes the exported video comes out skewed, shifted or green.
+
+This patch:
+- adds an optional getInputFormat() to the MediaCodec wrapper (JNI
+  MediaCodec.getInputFormat(), NDK AMediaCodec_getInputFormat, API 28),
+  NULL where the system lacks it;
+- after configure(), reads width/height/stride/slice-height/crop from it,
+  logs "MediaCodec encoder input format: ..." and keeps stride and
+  slice-height (a value below the picture's is treated as unset);
+- copies YUV420P and NV12 frames with that stride and slice-height,
+  falling back to the packed layout (with a warning) when the input buffer
+  is too small for it.
+
+Applied by engine/scripts/ffmpeg-mobile.sh before configure.
+
+diff -ru a/libavcodec/mediacodec_wrapper.c b/libavcodec/mediacodec_wrapper.c
+--- a/libavcodec/mediacodec_wrapper.c	2026-11-28 20:30:45.781270300 +0700
++++ b/libavcodec/mediacodec_wrapper.c	2026-11-28 20:30:45.788340200 +0700
+@@ -180,6 +180,7 @@
+     jmethodID release_id;
+ 
+     jmethodID get_output_format_id;
++    jmethodID get_input_format_id;
+ 
+     jmethodID dequeue_input_buffer_id;
+     jmethodID queue_input_buffer_id;
+@@ -233,6 +234,7 @@
+         { "android/media/MediaCodec", "release", "()V", FF_JNI_METHOD, OFFSET(release_id), 1 },
+ 
+         { "android/media/MediaCodec", "getOutputFormat", "()Landroid/media/MediaFormat;", FF_JNI_METHOD, OFFSET(get_output_format_id), 1 },
++        { "android/media/MediaCodec", "getInputFormat", "()Landroid/media/MediaFormat;", FF_JNI_METHOD, OFFSET(get_input_format_id), 0 },
+ 
+         { "android/media/MediaCodec", "dequeueInputBuffer", "(J)I", FF_JNI_METHOD, OFFSET(dequeue_input_buffer_id), 1 },
+         { "android/media/MediaCodec", "queueInputBuffer", "(IIIJI)V", FF_JNI_METHOD, OFFSET(queue_input_buffer_id), 1 },
+@@ -1681,6 +1683,33 @@
+     return ret;
+ }
+ 
++static FFAMediaFormat* mediacodec_jni_getInputFormat(FFAMediaCodec* ctx)
++{
++    FFAMediaFormat *ret = NULL;
++    JNIEnv *env = NULL;
++    FFAMediaCodecJni *codec = (FFAMediaCodecJni *)ctx;
++
++    jobject mediaformat = NULL;
++
++    if (!codec->jfields.get_input_format_id) {
++        av_log(codec, AV_LOG_INFO, "getInputFormat() unavailable\n");
++        return NULL;
++    }
++
++    JNI_GET_ENV_OR_RETURN(env, codec, NULL);
++
++    mediaformat = (*env)->CallObjectMethod(env, codec->object, codec->jfields.get_input_format_id);
++    if (ff_jni_exception_check(env, 1, codec) < 0) {
++        goto fail;
++    }
++
++    ret = mediaformat_jni_newFromObject(mediaformat);
++fail:
++    (*env)->DeleteLocalRef(env, mediaformat);
++
++    return ret;
++}
++
+ static int mediacodec_jni_infoTryAgainLater(FFAMediaCodec *ctx, ssize_t idx)
+ {
+     FFAMediaCodecJni *codec = (FFAMediaCodecJni *)ctx;
+@@ -1830,6 +1859,7 @@
+     .cleanOutputBuffers = mediacodec_jni_cleanOutputBuffers,
+     .signalEndOfInputStream = mediacodec_jni_signalEndOfInputStream,
+     .setAsyncNotifyCallback = mediacodec_jni_setAsyncNotifyCallback,
++    .getInputFormat = mediacodec_jni_getInputFormat,
+ };
+ 
+ typedef struct FFAMediaFormatNdk {
+@@ -1863,6 +1893,9 @@
+     media_status_t (*signalEndOfInputStream)(AMediaCodec *);
+     media_status_t (*setAsyncNotifyCallback)(AMediaCodec *,
+             struct AMediaCodecOnAsyncNotifyCallback callback, void *userdata);
++
++    // Available since API level 28.
++    AMediaFormat* (*getInputFormat)(AMediaCodec *);
+ } FFAMediaCodecNdk;
+ 
+ static const FFAMediaFormat media_format_ndk;
+@@ -2102,6 +2135,8 @@
+     GET_SYMBOL(signalEndOfInputStream)
+     GET_SYMBOL(setAsyncNotifyCallback)
+ 
++    GET_SYMBOL(getInputFormat)
++
+ #undef GET_SYMBOL
+ 
+     switch (method) {
+@@ -2288,6 +2323,19 @@
+     return mediaformat_ndk_create(format);
+ }
+ 
++static FFAMediaFormat* mediacodec_ndk_getInputFormat(FFAMediaCodec* ctx)
++{
++    FFAMediaCodecNdk *codec = (FFAMediaCodecNdk *)ctx;
++    AMediaFormat *format;
++
++    if (!codec->getInputFormat)
++        return NULL;
++    format = codec->getInputFormat(codec->impl);
++    if (!format)
++        return NULL;
++    return mediaformat_ndk_create(format);
++}
++
+ static int mediacodec_ndk_releaseOutputBuffer(FFAMediaCodec* ctx, size_t idx, int render)
+ {
+     FFAMediaCodecNdk *codec = (FFAMediaCodecNdk *)ctx;
+@@ -2526,6 +2574,7 @@
+     .cleanOutputBuffers = mediacodec_ndk_cleanOutputBuffers,
+     .signalEndOfInputStream = mediacodec_ndk_signalEndOfInputStream,
+     .setAsyncNotifyCallback = mediacodec_ndk_setAsyncNotifyCallback,
++    .getInputFormat = mediacodec_ndk_getInputFormat,
+ };
+ 
+ FFAMediaFormat *ff_AMediaFormat_new(int ndk)
+diff -ru a/libavcodec/mediacodec_wrapper.h b/libavcodec/mediacodec_wrapper.h
+--- a/libavcodec/mediacodec_wrapper.h	2026-11-28 20:30:45.784270800 +0700
++++ b/libavcodec/mediacodec_wrapper.h	2026-11-28 20:30:45.787331400 +0700
+@@ -240,6 +240,10 @@
+     int (*setAsyncNotifyCallback)(FFAMediaCodec *codec,
+                                   const FFAMediaCodecOnAsyncNotifyCallback *callback,
+                                   void *userdata);
++
++    // The input format chosen at configure(): stride, slice-height and crop
++    // of the buffers an encoder wants. NULL when the system doesn't have it.
++    FFAMediaFormat* (*getInputFormat)(FFAMediaCodec* codec);
+ };
+ 
+ static inline char *ff_AMediaCodec_getName(FFAMediaCodec *codec)
+@@ -309,6 +313,13 @@
+     return codec->getOutputFormat(codec);
+ }
+ 
++static inline FFAMediaFormat* ff_AMediaCodec_getInputFormat(FFAMediaCodec* codec)
++{
++    if (!codec->getInputFormat)
++        return NULL;
++    return codec->getInputFormat(codec);
++}
++
+ static inline int ff_AMediaCodec_releaseOutputBuffer(FFAMediaCodec* codec, size_t idx, int render)
+ {
+     return codec->releaseOutputBuffer(codec, idx, render);
+diff -ru a/libavcodec/mediacodecenc.c b/libavcodec/mediacodecenc.c
+--- a/libavcodec/mediacodecenc.c	2026-11-28 20:30:45.778268400 +0700
++++ b/libavcodec/mediacodecenc.c	2026-11-28 20:30:45.789607400 +0700
+@@ -72,6 +72,14 @@
+     int width;
+     int height;
+ 
++    // The layout of the encoder's input buffers, from getInputFormat():
++    // rows are `stride` bytes apart and the chroma plane starts
++    // `slice_height` rows after the luma one. Many Qualcomm and MediaTek
++    // encoders pad both, and copying tightly packed planes into them skews
++    // the picture or turns it green.
++    int stride;
++    int slice_height;
++
+     uint8_t *extradata;
+     int extradata_size;
+     int eof_sent;
+@@ -218,26 +226,81 @@
+     return ret;
+ }
+ 
++static void mediacodec_input_layout(AVCodecContext *avctx)
++{
++    MediaCodecEncContext *s = avctx->priv_data;
++    FFAMediaFormat *in_format;
++    int32_t width = s->width, height = s->height;
++    int32_t stride = 0, slice_height = 0;
++    int32_t crop_left = 0, crop_right = -1, crop_top = 0, crop_bottom = -1;
++    int crop_w, crop_h;
++
++    s->stride = s->width;
++    s->slice_height = s->height;
++
++    if (avctx->pix_fmt == AV_PIX_FMT_MEDIACODEC)
++        return;
++
++    in_format = ff_AMediaCodec_getInputFormat(s->codec);
++    if (!in_format)
++        return;
++
++    ff_AMediaFormat_getInt32(in_format, "width", &width);
++    ff_AMediaFormat_getInt32(in_format, "height", &height);
++    ff_AMediaFormat_getInt32(in_format, "stride", &stride);
++    ff_AMediaFormat_getInt32(in_format, "slice-height", &slice_height);
++    ff_AMediaFormat_getInt32(in_format, "crop-left", &crop_left);
++    ff_AMediaFormat_getInt32(in_format, "crop-right", &crop_right);
++    ff_AMediaFormat_getInt32(in_format, "crop-top", &crop_top);
++    ff_AMediaFormat_getInt32(in_format, "crop-bottom", &crop_bottom);
++    ff_AMediaFormat_delete(in_format);
++
++    crop_w = crop_right >= crop_left ? crop_right - crop_left + 1 : width;
++    crop_h = crop_bottom >= crop_top ? crop_bottom - crop_top + 1 : height;
++
++    av_log(avctx, AV_LOG_INFO,
++           "MediaCodec encoder input format: width=%d, height=%d, crop_w=%d, crop_h=%d, stride=%d, slice-height=%d\n",
++           width, height, crop_w, crop_h, stride, slice_height);
++
++    // A stride or slice height below the picture's is an unset or broken
++    // value, not a layout: keep the tight one.
++    s->stride = stride >= s->width ? stride : s->width;
++    s->slice_height = slice_height >= s->height ? slice_height : s->height;
++}
++
+ static void copy_frame_to_buffer(AVCodecContext *avctx, const AVFrame *frame,
+                                  uint8_t *dst, size_t size)
+ {
+     MediaCodecEncContext *s = avctx->priv_data;
+     uint8_t *dst_data[4] = {};
+     int dst_linesize[4] = {};
++    int stride = s->stride > 0 ? s->stride : s->width;
++    int slice_height = s->slice_height > 0 ? s->slice_height : s->height;
++    size_t needed = (size_t)stride * slice_height * 3 / 2;
++
++    if (needed > size) {
++        av_log(avctx, AV_LOG_WARNING,
++               "Buffer size %zu too small for stride %d * slice_height %d (needed %zu), falling back to %dx%d\n",
++               size, stride, slice_height, needed, s->width, s->height);
++        stride = s->width;
++        slice_height = s->height;
++        s->stride = stride;
++        s->slice_height = slice_height;
++    }
+ 
+     if (avctx->pix_fmt == AV_PIX_FMT_YUV420P) {
+         dst_data[0] = dst;
+-        dst_data[1] = dst + s->width * s->height;
+-        dst_data[2] = dst_data[1] + s->width * s->height / 4;
++        dst_data[1] = dst + (size_t)stride * slice_height;
++        dst_data[2] = dst_data[1] + (size_t)(stride / 2) * (slice_height / 2);
+ 
+-        dst_linesize[0] = s->width;
+-        dst_linesize[1] = dst_linesize[2] = s->width / 2;
++        dst_linesize[0] = stride;
++        dst_linesize[1] = dst_linesize[2] = stride / 2;
+     } else if (avctx->pix_fmt == AV_PIX_FMT_NV12) {
+         dst_data[0] = dst;
+-        dst_data[1] = dst + s->width * s->height;
++        dst_data[1] = dst + (size_t)stride * slice_height;
+ 
+-        dst_linesize[0] = s->width;
+-        dst_linesize[1] = s->width;
++        dst_linesize[0] = stride;
++        dst_linesize[1] = stride;
+     } else {
+         av_assert0(0);
+     }
+@@ -601,6 +664,7 @@
+     if (ret)
+         goto bailout;
+ 
++    mediacodec_input_layout(avctx);
+     mediacodec_output_format(avctx);
+ 
+     s->frame = av_frame_alloc();

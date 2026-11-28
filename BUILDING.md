@@ -30,6 +30,16 @@ bash scripts/ffmpeg-mobile.sh aarch64-linux-android
 bash scripts/sherpa-mobile.sh aarch64-linux-android
 ```
 
+FFmpeg is patched: `ffmpeg-mobile.sh` applies every `engine/scripts/patches/ffmpeg-<version>-*.patch` before
+configure and stops if one does not apply. `ffmpeg-8.1-mediacodecenc-stride.patch` makes the MediaCodec encoder
+copy frames with the encoder's own stride and slice-height (without it, hardware export is skewed or green on
+many Qualcomm and MediaTek phones); the built library logs "MediaCodec encoder input format: ...". Keep any
+change to FFmpeg as a patch file there, never as an edit to the unpacked source only.
+
+`engine/vendor/` holds these builds and is not in the repository. If you copy the engine into another build
+directory by hand (for example `rsync` into WSL), exclude `vendor/` and `target/`, and never pass `--delete`
+without those excludes: it removes the FFmpeg, vid.stab and sherpa-onnx builds.
+
 ## 2. Build the engine
 
 ```bash

@@ -264,11 +264,12 @@ impl MobileSession {
                 }))?,
                 Command::SetClipCutout {
                     clip_id: copy.clone(),
+                    // the person cut out of the copy with the Soft edge preset
                     cutout: Some(Cutout {
                         mode: CutoutMode::Auto,
                         subject: Subject::Auto,
-                        feather: 0.002,
-                        strokes: Vec::new(),
+                        edge: Some(concat_project::model::EdgePreset::Soft),
+                        ..Cutout::auto()
                     }),
                 },
                 command(json!({

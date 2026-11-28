@@ -57,7 +57,7 @@ internal data class CutSummary(
     fun line(): String = buildList {
         add(if (clips == 1) "1 clip" else "$clips clips")
         add("${((durationMs + 500) / 1000)} s")
-        if (bpm > 0f) add("${bpm.toInt()} BPM")
+        if (bpm > 0f) add("${kotlin.math.round(bpm).toInt()} BPM")
         if (shotsFound > 0) add("$shotsFound shots found")
     }.joinToString(" · ")
 }

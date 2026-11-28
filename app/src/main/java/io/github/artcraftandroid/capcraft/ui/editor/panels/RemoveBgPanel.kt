@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -147,6 +148,22 @@ internal class RemoveBgState {
     var token = 0
     /** Clips whose background came off in this editor, so opening the tool again offers to put it back. */
     val done = mutableSetOf<String>()
+    /** Change background asked for the removal: its sheet opens when the background is off. */
+    var thenChange = false
+}
+
+/**
+ * Change background on [clip]: its sheet at once when the background is already off, else
+ * Remove background first, then the sheet.
+ */
+fun openChangeBackground(vm: EditorViewModel, clip: ClipView) {
+    vm.selected = clip.id
+    if (cutoutOn(vm, clip) && removeBgState(vm).clipId == null) {
+        vm.panel = Panel.Background(tab = 4, change = true)
+    } else {
+        removeBgState(vm).thenChange = true
+        vm.panel = Panel.RemoveBg
+    }
 }
 
 private val removeBgStates = java.util.WeakHashMap<EditorViewModel, RemoveBgState>()
@@ -229,8 +246,12 @@ private fun startRemoval(context: Context, vm: EditorViewModel, st: RemoveBgStat
                 st.clipId = null
                 st.done += clipId
                 result?.let { vm.applyView(it) }
-                if (vm.panel is Panel.RemoveBg) vm.panel = null
+                // the sheet stays open on the edge choices and Change background
                 vm.message = "Background removed"
+                if (st.thenChange) {
+                    st.thenChange = false
+                    vm.panel = Panel.Background(tab = 4, change = true)
+                }
             }
         }
 
@@ -238,6 +259,7 @@ private fun startRemoval(context: Context, vm: EditorViewModel, st: RemoveBgStat
             scope.launch(Dispatchers.Main) {
                 if (st.token != token) return@launch
                 st.clipId = null
+                st.thenChange = false
                 if (vm.clip(clipId)?.let { cutoutOn(vm, it) } == true) restoreBackground(vm, clipId)
                 if (!message.contains("cancel", ignoreCase = true)) vm.message = "Could not remove the background: $message"
                 if (vm.panel is Panel.RemoveBg) vm.panel = null
@@ -290,7 +312,8 @@ fun RemoveBgPanel(vm: EditorViewModel) {
             else -> startRemoval(context, vm, st, clip.id)
         }
     }
-    PanelFrame("Remove background", vm, height = 170.dp) {
+    val choosing = st.clipId == null && (offered || (clip.id in st.done && cutoutOn(vm, clip)))
+    PanelFrame("Remove background", vm, height = if (choosing) 250.dp else 170.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
             val running = st.clipId
             when {
@@ -324,13 +347,25 @@ fun RemoveBgPanel(vm: EditorViewModel) {
                         style = Type.Tiny.copy(color = Palette.TextSecondary),
                     )
                 }
-                offered -> {
+                offered || (clip.id in st.done && cutoutOn(vm, clip)) -> {
                     Text(
-                        if (clip.id in st.done) "The background is removed." else "This clip is set to have its background removed.",
+                        if (clip.id in st.done) "The background is removed. Pick the edge:" else "This clip is set to have its background removed. Pick the edge:",
                         style = Type.Small.copy(color = Palette.Text),
                     )
+                    Spacer(Modifier.height(8.dp))
+                    EdgeChips(vm, clip.id)
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            "Change background",
+                            style = Type.Small.copy(color = Palette.OnAccent),
+                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Accent)
+                                .clickable { vm.panel = Panel.Background(tab = 4, change = true) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
                         Text(
                             "Put the background back",
                             style = Type.Small.copy(color = Palette.Text),
@@ -344,8 +379,8 @@ fun RemoveBgPanel(vm: EditorViewModel) {
                         )
                         Text(
                             "Remove again",
-                            style = Type.Small.copy(color = Palette.OnAccent),
-                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Accent)
+                            style = Type.Small.copy(color = Palette.Text),
+                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Card)
                                 .clickable { offered = false; startRemoval(context, vm, st, clip.id) }
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                         )
@@ -354,6 +389,38 @@ fun RemoveBgPanel(vm: EditorViewModel) {
             }
         }
     }
+}
+
+/** The three edge presets, as the chips name them, with the line under them. */
+private val EDGES = listOf(
+    Triple("hard", "Hard", "Crisp edges for products and objects."),
+    Triple("soft", "Soft", "Natural edges for hair and people."),
+    Triple("aggressive", "Aggressive", "Removes more of a busy background."),
+)
+
+/**
+ * Hard, Soft and Aggressive for [clipId]'s cutout: one tap is one undo step, and instant, since the
+ * masks the model found are kept and only their edge is worked out again.
+ */
+@Composable
+internal fun EdgeChips(vm: EditorViewModel, clipId: String) {
+    val edge = vm.clipJson(clipId)?.optJSONObject("cutout")?.optString("edge").orEmpty()
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        EDGES.forEach { (id, label, _) ->
+            val on = edge == id
+            Text(
+                label,
+                style = Type.Small.copy(color = if (on) Palette.OnInverse else Palette.Text),
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Inverse else Palette.Field)
+                    .then(if (on) Modifier else Modifier.border(1.dp, Palette.Track, RoundedCornerShape(16.dp)))
+                    .clickable(enabled = !on) { vm.edit { setCutoutEdge(clipId, id) } }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+    }
+    val line = EDGES.firstOrNull { it.first == edge }?.third ?: "The plain edge from before presets."
+    Spacer(Modifier.height(6.dp))
+    Text(line, style = Type.Tiny.copy(color = Palette.TextSecondary))
 }
 
 // ── Chroma key ──

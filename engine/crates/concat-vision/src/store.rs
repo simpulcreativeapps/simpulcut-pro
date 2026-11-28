@@ -19,7 +19,8 @@ use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use concat_project::model::{Cutout, CutoutMode, Stroke, Subject};
+use concat_project::model::{Cutout, CutoutMode, EdgePreset, Stroke, Subject};
+use concat_refine::{Plane, Preset, Refine};
 
 use crate::{MASK_RATE, Mask, strokes};
 
@@ -220,6 +221,12 @@ impl MaskStore {
         if !corrected && auto.is_blank() {
             return None;
         }
+        // The preset's steps at the mask's size, before the strokes, so a
+        // choke never eats what a person painted back in.
+        let auto = match refine_of(cutout) {
+            Some(refine) => Arc::new(prepared(&auto, &refine)),
+            None => auto,
+        };
         let painted = match cutout.mode {
             CutoutMode::Custom if !cutout.strokes.is_empty() => {
                 let regions = move |stroke: &Stroke| {
@@ -232,8 +239,83 @@ impl MaskStore {
             }
             _ => (*auto).clone(),
         };
-        let radius = cutout.feather as f32 * painted.width() as f32;
-        let mask = Arc::new(painted.blurred(radius));
+        let mask = Arc::new(match refine_of(cutout) {
+            // A preset's feather comes later, at the picture's size (see
+            // `concat_refine::pipeline::snap`).
+            Some(_) => painted,
+            None => {
+                let radius = cutout.feather as f32 * painted.width() as f32;
+                painted.blurred(radius)
+            }
+        });
+        if let Ok(mut cache) = resolved_cache().lock() {
+            cache.put(key, Arc::clone(&mask));
+        }
+        Some(mask)
+    }
+
+    /// [`MaskStore::resolved`] for a moving picture: with an edge preset,
+    /// the two analysed instants around `seconds` are each smoothed with
+    /// their neighbours along the edge and blended by where `seconds` falls
+    /// between them, so the edge moves with the picture instead of jumping
+    /// ten times a second, and hair does not flicker. Stateless: a seek
+    /// draws what an export draws. Without a preset, or with a single mask
+    /// (a still), the same as `resolved`.
+    pub fn resolved_at(&self, seconds: f64, cutout: &Cutout, aspect: f32) -> Option<Arc<Mask>> {
+        let Some(refine) = refine_of(cutout) else {
+            return self.resolved(seconds, cutout, aspect);
+        };
+        if self.times.len() < 2 {
+            return self.resolved(seconds, cutout, aspect);
+        }
+        let wanted = (seconds.max(0.0) * 1000.0).round() as u64;
+        let index = self.times.partition_point(|&at| at <= wanted);
+        let (Some(before), Some(after)) = (
+            index.checked_sub(1).and_then(|i| self.times.get(i).copied()),
+            self.times.get(index).copied(),
+        ) else {
+            return self.resolved(seconds, cutout, aspect);
+        };
+        if after.saturating_sub(before) > 2 * REACH_MS {
+            // a gap in the analysis: the nearest, as before
+            return self.resolved(seconds, cutout, aspect);
+        }
+        let fraction = (wanted.saturating_sub(before)) as f32 / (after - before).max(1) as f32;
+        // a sixteenth of a step is finer than anyone sees, and keeps the cache useful
+        let step = (fraction * 16.0).round() as u32;
+        let key = ResolvedKey {
+            file: mask_file(&self.dir, before).join(format!("{after}-{step}")),
+            settings: settings_key(cutout, aspect, &[], before),
+        };
+        if let Some(hit) = resolved_cache().lock().ok().and_then(|cache| cache.get(&key)) {
+            return Some(hit);
+        }
+        let at = |millis: u64| self.resolved(millis as f64 / 1000.0, cutout, aspect);
+        let neighbour = |i: usize| self.times.get(i).copied().and_then(at);
+        let smoothed = |i: usize| -> Option<Plane> {
+            let current = plane(&*at(self.times[i])?);
+            let previous = i.checked_sub(1).and_then(neighbour).map(|mask| plane(&mask));
+            let next = neighbour(i + 1).map(|mask| plane(&mask));
+            let same = |p: &Plane| p.width == current.width && p.height == current.height;
+            Some(concat_refine::temporal::smooth3(
+                previous.as_ref().filter(|p| same(p)),
+                &current,
+                next.as_ref().filter(|p| same(p)),
+                refine.temporal,
+                refine.temporal_gate,
+            ))
+        };
+        let first = smoothed(index - 1);
+        let second = smoothed(index);
+        let mixed = match (first, second) {
+            (Some(a), Some(b)) if a.width == b.width && a.height == b.height => {
+                concat_refine::temporal::blend(&a, &b, step as f32 / 16.0)
+            }
+            (Some(a), _) => a,
+            (None, Some(b)) => b,
+            (None, None) => return None,
+        };
+        let mask = Arc::new(Mask::from_bytes(mixed.width as u32, mixed.height as u32, mixed.to_u8())?);
         if let Ok(mut cache) = resolved_cache().lock() {
             cache.put(key, Arc::clone(&mask));
         }
@@ -313,6 +395,11 @@ fn settings_key(
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     (cutout.mode == CutoutMode::Custom).hash(&mut hasher);
     cutout.feather.to_bits().hash(&mut hasher);
+    cutout.edge.hash(&mut hasher);
+    if let Some(tuning) = cutout.tuning {
+        tuning.shift.map(f64::to_bits).hash(&mut hasher);
+        tuning.feather.map(f64::to_bits).hash(&mut hasher);
+    }
     aspect.to_bits().hash(&mut hasher);
     if cutout.mode == CutoutMode::Custom {
         for stroke in &cutout.strokes {
@@ -326,6 +413,39 @@ fn settings_key(
         }
     }
     hasher.finish()
+}
+
+/// The preset's numbers for a cutout, with its fine-tuning over them;
+/// `None` for a cutout with no preset, which keeps the plain feathered mask.
+pub fn refine_of(cutout: &Cutout) -> Option<Refine> {
+    let preset = match cutout.edge? {
+        EdgePreset::Hard => Preset::Hard,
+        EdgePreset::Soft => Preset::Soft,
+        EdgePreset::Aggressive => Preset::Aggressive,
+    };
+    let mut refine = Refine::for_preset(preset);
+    if let Some(tuning) = cutout.tuning {
+        if let Some(shift) = tuning.shift {
+            refine.shift = shift as f32;
+        }
+        if let Some(feather) = tuning.feather {
+            refine.feather = feather as f32;
+        }
+    }
+    Some(refine.tidied())
+}
+
+/// A mask as the refining steps take it.
+pub fn plane(mask: &Mask) -> Plane {
+    Plane::from_u8(mask.width() as usize, mask.height() as usize, mask.bytes())
+        .unwrap_or_else(|| Plane::filled(1, 1, 0.0))
+}
+
+/// Steps 1–3 of the preset (contrast, edge shift, specks and holes) on the
+/// model's mask.
+fn prepared(mask: &Mask, refine: &Refine) -> Mask {
+    let (alpha, _) = concat_refine::pipeline::prepare(&plane(mask), refine, None);
+    Mask::from_bytes(alpha.width as u32, alpha.height as u32, alpha.to_u8()).unwrap_or_else(|| mask.clone())
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -476,6 +596,9 @@ mod tests {
             mode: CutoutMode::Custom,
             subject: Subject::Auto,
             feather: 0.0,
+            edge: None,
+            tuning: None,
+            shadow: None,
             strokes: vec![Stroke {
                 at: None,
                 tool: BrushTool::Brush,
@@ -509,6 +632,9 @@ mod tests {
             mode: CutoutMode::Custom,
             subject: Subject::Auto,
             feather: 0.0,
+            edge: None,
+            tuning: None,
+            shadow: None,
             strokes: vec![Stroke {
                 at: None,
                 tool: BrushTool::Brush,
@@ -546,5 +672,45 @@ mod tests {
         assert!(store.is_empty());
         assert!(!dir.exists());
         assert!(MaskStore::open(&dir).mask_at(0.0).is_none());
+    }
+
+    #[test]
+    fn an_edge_preset_changes_the_mask_and_its_cache_key() {
+        let dir = scratch("edge-preset");
+        let mut store = MaskStore::open(&dir);
+        // a soft disc with a stray speck in the corner
+        let mut bytes = vec![0u8; 64 * 64];
+        for y in 0..64 {
+            for x in 0..64 {
+                let d = ((x as f32 - 32.0).powi(2) + (y as f32 - 32.0).powi(2)).sqrt();
+                bytes[y * 64 + x] = ((20.0 - d) * 40.0 + 128.0).clamp(0.0, 255.0) as u8;
+            }
+        }
+        bytes[2 * 64 + 2] = 230;
+        store.put(0, &Mask::from_bytes(64, 64, bytes).unwrap()).unwrap();
+        let plain = Cutout::auto();
+        let hard = Cutout { edge: Some(EdgePreset::Hard), ..Cutout::auto() };
+        let a = store.resolved(0.0, &plain, 1.0).unwrap();
+        let b = store.resolved(0.0, &hard, 1.0).unwrap();
+        assert_ne!(a.bytes(), b.bytes(), "the preset is its own picture, not the cached plain one");
+        assert!(b.at(2, 2) < 30, "Hard drops the speck");
+        assert!(b.at(32, 32) > 240, "and keeps the subject");
+        assert!(refine_of(&plain).is_none());
+        assert!(refine_of(&hard).is_some());
+    }
+
+    #[test]
+    fn a_moving_picture_blends_between_instants() {
+        let dir = scratch("edge-blend");
+        let mut store = MaskStore::open(&dir);
+        store.put(0, &Mask::filled(16, 16, 0)).unwrap();
+        store.put(100, &Mask::filled(16, 16, 255)).unwrap();
+        store.put(200, &Mask::filled(16, 16, 255)).unwrap();
+        let soft = Cutout { edge: Some(EdgePreset::Soft), ..Cutout::auto() };
+        let halfway = store.resolved_at(0.05, &soft, 1.0);
+        // instant 0 is blank (nobody), so the answer comes from 100 alone or a blend
+        assert!(halfway.is_some());
+        let plain = store.resolved_at(0.05, &Cutout::auto(), 1.0);
+        assert_eq!(plain.map(|m| m.at(8, 8)), store.resolved(0.05, &Cutout::auto(), 1.0).map(|m| m.at(8, 8)), "no preset: as before");
     }
 }

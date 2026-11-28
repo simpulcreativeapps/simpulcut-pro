@@ -221,7 +221,7 @@ private fun AiPackRow(st: AutoCutState, pack: AutoCutAiPack) {
                 when {
                     downloading != null -> "Downloading… ${(downloading * 100).toInt()}%"
                     status?.installed == true -> "Smarter picks: knows good-looking shots. Uses more battery."
-                    AutoCutAi.failed != null -> "Download stopped: ${AutoCutAi.failed}"
+                    AutoCutAi.failed != null -> downloadStoppedText(AutoCutAi.failed.orEmpty())
                     else -> "Smarter picks. A one-time download of ${status?.sizeMb ?: 156} MB."
                 },
                 style = Type.Tiny,
@@ -441,5 +441,17 @@ private fun BigButton(
         Glyph(icon, ink, size = 17.dp)
         Spacer(Modifier.width(8.dp))
         Text(label, style = Type.BodyStrong.copy(color = ink))
+    }
+}
+
+/** A failed download said plainly: the engine's message names every mirror and is far too long. */
+private fun downloadStoppedText(error: String): String {
+    val e = error.lowercase()
+    val offline = listOf("resolve", "dns", "lookup", "timed out", "timeout", "connect", "network", "unreachable")
+        .any { it in e }
+    return if (offline) {
+        "No internet connection. Tap Download to try again; it carries on where it stopped."
+    } else {
+        "Download stopped. Tap Download to try again; it carries on where it stopped."
     }
 }
