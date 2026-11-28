@@ -70,6 +70,39 @@ pub enum Progress {
 /// Below this share of the picture, the person model found no person.
 const MIN_PERSON_COVERAGE: f32 = 0.03;
 
+/// Below this share of the frame a person found in a video's first frame is
+/// checked against the object model before it is trusted: a hand or a leg at
+/// the edge is not the subject when a pet fills the middle.
+const SMALL_PERSON: f32 = 0.25;
+
+/// Marks a footage mask store whose model was chosen with the first-frame
+/// subject check, so an older store without it is read again once.
+const SUBJECT_CHECKED: &str = "subject-checked";
+
+/// Whether the person model's mask is the subject, given what the object
+/// model found in the same frame. Not when the object model found something
+/// clearly bigger that the person mask hardly covers.
+fn person_is_subject(person: &concat_vision::Mask, object: &concat_vision::Mask) -> bool {
+    const GRID: usize = 64;
+    let (mut p, mut o, mut both) = (0usize, 0usize, 0usize);
+    for y in 0..GRID {
+        for x in 0..GRID {
+            let (u, v) = ((x as f32 + 0.5) / GRID as f32, (y as f32 + 0.5) / GRID as f32);
+            let in_p = person.sample(u, v) > 0.5;
+            let in_o = object.sample(u, v) > 0.5;
+            p += usize::from(in_p);
+            o += usize::from(in_o);
+            both += usize::from(in_p && in_o);
+        }
+    }
+    if p == 0 {
+        return false;
+    }
+    let bigger = o as f32 >= 1.5 * p as f32;
+    let elsewhere = (both as f32) < 0.5 * o as f32;
+    !(bigger && elsewhere)
+}
+
 /// The analysis service: the models, loaded once each, and the one-job
 /// slot.
 pub struct Cutouts {
@@ -250,9 +283,18 @@ impl Cutouts {
             // product) was a miss, kept by an older version: read it again, so
             // the object model gets its turn.
             (Subject::Auto, Some(model)) => {
-                request.still
-                    && model != ModelId::Object.name()
-                    && store.mask_at(0.0).is_some_and(|mask| mask.coverage() < MIN_PERSON_COVERAGE)
+                let person = model != ModelId::Object.name();
+                if request.still {
+                    person && store.mask_at(0.0).is_some_and(|mask| mask.coverage() < MIN_PERSON_COVERAGE)
+                } else {
+                    // Footage read by the person model before the first frame was
+                    // checked against the object model (a hand beside a cat): read
+                    // it again once, so the check gets its turn.
+                    person
+                        && !store.dir().join(SUBJECT_CHECKED).exists()
+                        && store.nearest_millis(0.0).and_then(|ms| store.mask_at(ms as f64 / 1000.0))
+                            .is_some_and(|mask| mask.coverage() < SMALL_PERSON)
+                }
             }
         };
         if stale {
@@ -385,7 +427,22 @@ impl Cutouts {
                     // Automatic, undecided: the person model has just
                     // looked at the first frame. Nobody there means the
                     // object model takes the whole run, from this frame.
-                    if mask.is_blank() && active.kind() != Kind::Object {
+                    // Nobody there, or the person model holding only part of
+                    // a person while something else is the subject (a cat
+                    // with a hand beside it): the object model's turn too.
+                    let mut switch = mask.is_blank() || mask.coverage() < MIN_PERSON_COVERAGE;
+                    if !switch && active.kind() != Kind::Object && mask.coverage() < SMALL_PERSON {
+                        let object = self.downloaded(ModelId::Object, &cancel, progress)?;
+                        let (w, h) = size_for(&object);
+                        let options = DecodeOptions::default().starting_at(start).scaled_to(w, h).limited_to(1);
+                        let mut probe = Decoder::open(&request.media_path, &options).map_err(|error| error.to_string())?;
+                        if let Some(first) = probe.next_frame().map_err(|error| error.to_string())? {
+                            object.begin();
+                            let other = object.mask(&first)?;
+                            switch = !person_is_subject(&mask, &other);
+                        }
+                    }
+                    if switch && active.kind() != Kind::Object {
                         active = self.downloaded(ModelId::Object, &cancel, progress)?;
                         decoder = open(&active)?;
                         active.begin();
@@ -397,6 +454,7 @@ impl Cutouts {
                         mask = active.mask(&again)?;
                     }
                     store.set_model(active.name())?;
+                    let _ = std::fs::write(store.dir().join(SUBJECT_CHECKED), b"1");
                     segmenter = Some(Arc::clone(&active));
                 } else if store.model().is_none() {
                     store.set_model(active.name())?;
@@ -492,5 +550,35 @@ mod tests {
             vec![vec![0, 100, 200], vec![500, 600], vec![900]]
         );
         assert!(runs(&[], 100).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod subject_tests {
+    use super::person_is_subject;
+    use concat_vision::Mask;
+
+    fn rect(x0: u32, y0: u32, x1: u32, y1: u32) -> Mask {
+        let mut data = vec![0u8; 100 * 100];
+        for y in y0..y1 {
+            for x in x0..x1 {
+                data[(y * 100 + x) as usize] = 255;
+            }
+        }
+        Mask::from_bytes(100, 100, data).unwrap()
+    }
+
+    #[test]
+    fn a_hand_beside_a_cat_is_not_the_subject() {
+        let hand = rect(0, 80, 20, 100); // 4 %, bottom corner
+        let cat = rect(20, 20, 80, 80); // 36 %, the middle
+        assert!(!person_is_subject(&hand, &cat));
+    }
+
+    #[test]
+    fn a_person_the_object_model_also_finds_is_the_subject() {
+        let person = rect(30, 10, 70, 100);
+        let same = rect(28, 8, 72, 100);
+        assert!(person_is_subject(&person, &same));
     }
 }

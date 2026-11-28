@@ -673,6 +673,9 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
 
     val selectedRow: RowKind? get() = selected?.let { rowOf(it)?.kind }
 
+    /** The kind of row clip [id] sits on. */
+    fun rowKindOf(id: String): RowKind? = rowOf(id)?.kind
+
     /** The main-track clip under the playhead. */
     fun mainClipAtPlayhead(): ClipView? {
         val main = timeline?.rows?.firstOrNull { it.kind == RowKind.MAIN } ?: return null

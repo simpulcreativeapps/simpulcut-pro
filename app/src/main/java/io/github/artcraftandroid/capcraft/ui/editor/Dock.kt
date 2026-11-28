@@ -682,14 +682,23 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
     val pickers = rememberPickers()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
-    val selected = vm.selectedClip
-    val row = vm.selectedRow
+    // Nothing selected: search the tools of the main clip under the playhead too, and select
+    // it when one of them is chosen, so "hapus latar" finds Remove background with no tap first.
+    val picked = vm.selectedClip
+    val selected = picked ?: vm.mainClipAtPlayhead()
+    val row = if (picked != null) vm.selectedRow else selected?.let { vm.rowKindOf(it.id) }
     // every tool the bars can show from here: the selected clip's (and its second levels'), then the
     // top level's and every group's, so the search offers exactly what the bars do
     val all = buildList {
         if (selected != null && row != null) {
-            addAll(clipTools(vm, selected, row, pickers))
-            for (level in CLIP_LEVELS) addAll(clipSubTools(vm, selected, level))
+            val clipLevel = buildList {
+                addAll(clipTools(vm, selected, row, pickers))
+                for (level in CLIP_LEVELS) addAll(clipSubTools(vm, selected, level))
+            }
+            addAll(
+                if (picked != null) clipLevel
+                else clipLevel.map { tool -> tool.copy(action = { vm.select(selected.id); tool.action() }) },
+            )
         }
         addAll(rootTools(vm))
         for (group in TOP_GROUPS) addAll(groupTools(vm, group, pickers))
