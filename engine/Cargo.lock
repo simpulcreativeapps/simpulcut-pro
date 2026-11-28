@@ -408,16 +408,26 @@ dependencies = [
  "android_logger",
  "base64 0.22.1",
  "concat-assist",
+ "concat-audio-ai",
+ "concat-autoblur",
  "concat-autocut",
+ "concat-beats-ai",
+ "concat-clip",
  "concat-core",
+ "concat-depthzoom",
  "concat-effects",
+ "concat-erase",
  "concat-export",
  "concat-host",
+ "concat-lottie",
  "concat-media",
  "concat-project",
+ "concat-refine",
  "concat-speech",
  "concat-text",
+ "concat-track",
  "concat-vision",
+ "concat-vittrack",
  "ed25519-dalek",
  "getrandom 0.3.4",
  "gif",
@@ -646,6 +656,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "concat-audio-ai"
+version = "0.2.8"
+dependencies = [
+ "regex",
+]
+
+[[package]]
+name = "concat-autoblur"
+version = "0.2.8"
+dependencies = [
+ "concat-vision",
+ "log",
+ "ort",
+]
+
+[[package]]
 name = "concat-autocut"
 version = "0.2.8"
 dependencies = [
@@ -653,8 +679,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "concat-beats-ai"
+version = "0.2.8"
+dependencies = [
+ "concat-vision",
+ "log",
+ "ort",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "concat-clip"
+version = "0.2.8"
+dependencies = [
+ "concat-vision",
+ "log",
+ "ort",
+ "sha2",
+ "tokenizers",
+]
+
+[[package]]
 name = "concat-core"
 version = "0.2.8"
+
+[[package]]
+name = "concat-depthzoom"
+version = "0.2.8"
+dependencies = [
+ "concat-vision",
+ "log",
+ "ort",
+]
 
 [[package]]
 name = "concat-effects"
@@ -669,6 +726,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "concat-erase"
+version = "0.2.8"
+dependencies = [
+ "concat-vision",
+ "log",
+ "ort",
+]
+
+[[package]]
 name = "concat-export"
 version = "0.2.8"
 dependencies = [
@@ -676,6 +742,7 @@ dependencies = [
  "concat-effects",
  "concat-media",
  "concat-project",
+ "concat-refine",
  "concat-render",
  "concat-vision",
  "log",
@@ -711,6 +778,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "concat-lottie"
+version = "0.2.8"
+dependencies = [
+ "cc",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "concat-media"
 version = "0.2.8"
 dependencies = [
@@ -734,6 +810,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "concat-refine"
+version = "0.2.8"
+
+[[package]]
 name = "concat-render"
 version = "0.2.8"
 dependencies = [
@@ -751,6 +831,7 @@ name = "concat-speech"
 version = "0.2.8"
 dependencies = [
  "bzip2 0.6.1",
+ "concat-audio-ai",
  "concat-host",
  "concat-media",
  "concat-vision",
@@ -780,13 +861,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "concat-track"
+version = "0.2.8"
+dependencies = [
+ "concat-vision",
+ "log",
+ "ort",
+ "sha2",
+]
+
+[[package]]
 name = "concat-vision"
 version = "0.2.8"
 dependencies = [
  "concat-core",
  "concat-project",
+ "concat-refine",
  "ort",
  "png 0.17.16",
+]
+
+[[package]]
+name = "concat-vittrack"
+version = "0.2.8"
+dependencies = [
+ "concat-vision",
+ "log",
+ "ort",
 ]
 
 [[package]]

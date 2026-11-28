@@ -629,6 +629,29 @@ ONNX: Xenova/opus-mt-id-en (c38ef36c…), Xenova/opus-mt-en-id (b3b41f65…). Li
 
 Copy the full MIT and Apache-2.0 texts already present in THIRD_PARTY_NOTICES. The OpenRAIL-M text itself must be fetched from the pinned revision's LICENSE and bundled in full.
 
+### Animated titles and stickers (concat-lottie)
+
+```
+ThorVG 1.1.4 — https://github.com/thorvg/thorvg (tag v1.1.4,
+tarball sha256 efd8162187992d2ab33851a6da1668f05e2b5e725b307b344d2c1bdff44d7b0d).
+MIT License. Copyright (c) 2020 - 2026 ThorVG Project. Vendored in
+engine/third_party/thorvg-1.1.4 (CPU engine, Lottie and TrueType loaders, C API);
+its LICENSE file is beside the source.
+
+RapidJSON — bundled inside ThorVG's Lottie loader
+(engine/third_party/thorvg-1.1.4/src/modules/lottie/rapidjson/LICENSE).
+MIT License. Copyright (C) 2015 THL A29 Limited, a Tencent company, and Milo Yip.
+
+The ten animated title templates (Pop In, Slide Up, Zoom Out, Bounce, Typewriter,
+Highlight Bar, Underline, Split Reveal, Lower Third, Follow Button) are SimpulCut's
+own work, AGPL-3.0-or-later like the app.
+
+Fluent Emoji — https://github.com/microsoft/fluentui-emoji (revision
+1ffb34c752ecf5d402f04cfb4b392c77f57c54bc), 24 of its 3D pictures bundled in
+app/src/main/assets/fluent-emoji for the Animated sticker shelf.
+MIT License. Copyright (c) Microsoft Corporation.
+```
+
 ## 8. Effect Preview Photography
 
 The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.

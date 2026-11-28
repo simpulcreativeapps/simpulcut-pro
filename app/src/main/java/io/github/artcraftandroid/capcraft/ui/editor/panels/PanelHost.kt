@@ -138,6 +138,7 @@ fun PanelHost(vm: EditorViewModel) {
                 Panel.AutoBlur -> AutoBlurPanel(vm)
                 Panel.AudioAi -> AudioAiPanel(vm)
                 is Panel.DepthZoom -> DepthZoomPanel(vm, p.photoEditor)
+                is Panel.AnimatedTitle -> AnimatedTitlePanel(vm, p.clipId)
                 Panel.Graphs -> GraphsPanel(vm)
                 Panel.Layer -> LayerPanel(vm)
                 Panel.EffectObject -> EffectObjectPanel(vm)

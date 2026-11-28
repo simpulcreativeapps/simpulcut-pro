@@ -1,5 +1,13 @@
 # concat-lottie: integration
 
+> **As integrated (first pass).** Instead of a new clip kind in the renderer, an animated title is
+> written by `capcraft-android/src/animated.rs` to a ProRes 4444 `.mov` that keeps its alpha, and
+> the app places it as an ordinary overlay clip (preview, prefetch and export already show such a
+> clip). The template and edits live in the timeline extra `capcraftAnimated` (by clip id), so
+> "Edit title" re-writes the file and `replaceMedia` points the clip at it. Fluent stickers are the
+> bundled 3D PNGs with a loop motion from the Animations panel. A true `Animated` clip kind (steps
+> 2–3 below) remains the next step if file size or re-render time on the phone turns out too high.
+
 concat-lottie provides animated title templates with editable words, font and colours, plus animated stickers. They are drawn to RGBA frames on the CPU by ThorVG. Work lives outside the engine workspace until it is wired in.
 
 ## What is in it
@@ -27,7 +35,7 @@ concat-lottie provides animated title templates with editable words, font and co
 
 ## Steps to wire it in
 
-1. **Vendor ThorVG.** Put the v1.1.4 tree under `engine/third_party/thorvg-1.1.4` using `tools/fetch_thorvg.sh`.
+1. **Vendor ThorVG.** Done: the trimmed v1.1.4 tree is in `engine/third_party/thorvg-1.1.4`, and `build.rs` finds it there by default (`THORVG_DIR` overrides).
    - Keep only `inc/`, `src/common`, `src/renderer` (without `gpu_engine`), `src/modules/{raw,sfnt,lottie}` (without `jerryscript`), `src/bindings/capi`, `LICENSE` and `meson.build`. That is about 2 MB.
    - Set `THORVG_DIR` from a `.cargo/config.toml` `[env]` entry relative to the workspace, so `~/build_simpulcut.sh` needs no change.
    - Move the crate to `engine/crates/concat-lottie` with workspace lints, and turn the `thorvg` feature on from `capcraft-android`.

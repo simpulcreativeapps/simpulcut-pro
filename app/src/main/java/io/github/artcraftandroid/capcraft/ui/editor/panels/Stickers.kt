@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import org.json.JSONObject
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -75,8 +76,17 @@ private class Badge(val text: String, val plate: Int, val ink: Int, val shape: B
  * engine's own (a shape clip, by the name the engine keeps, whose fill and outline Style changes);
  * [words] are what search finds it by, the first of them a figure's name.
  */
-private class Sticker(val words: String, val emoji: String? = null, val shape: Shape? = null, val figure: String? = null, val badge: Badge? = null) {
-    val key: String = emoji?.codePoints()?.toArray()?.joinToString("-") { Integer.toHexString(it) }
+private class Sticker(
+    val words: String,
+    val emoji: String? = null,
+    val shape: Shape? = null,
+    val figure: String? = null,
+    val badge: Badge? = null,
+    /** A Fluent Emoji 3D picture bundled in assets/fluent-emoji (MIT, (c) Microsoft), placed moving. */
+    val fluent: String? = null,
+) {
+    val key: String = fluent?.let { "fluent-" + it.removeSuffix("_3d.png") }
+        ?: emoji?.codePoints()?.toArray()?.joinToString("-") { Integer.toHexString(it) }
         ?: figure?.let { "figure-$it" }
         ?: badge?.let { "label-" + it.text.lowercase().replace(Regex("[^a-z0-9]+"), "-") }
         ?: "shape-" + shape!!.name.lowercase()
@@ -92,7 +102,43 @@ private class Shelf(val name: String, val emoji: String?, val stickers: List<Sti
 
 private fun emoji(vararg pairs: Pair<String, String>) = pairs.map { (e, words) -> Sticker(words, emoji = e) }
 
+/**
+ * Animated stickers: Fluent Emoji 3D pictures (MIT, (c) Microsoft, pinned at the fluentui-emoji
+ * revision 1ffb34c7, each file's sha256 checked when they were vendored) that land with a motion of
+ * the user's choice, made from the clip's own keys as the Animations panel's loops are.
+ */
+private val ANIMATED = listOf(
+    "grinning_face_3d.png" to "grin smile happy",
+    "face_with_tears_of_joy_3d.png" to "laugh lol tears joy",
+    "smiling_face_with_heart-eyes_3d.png" to "love heart eyes",
+    "star-struck_3d.png" to "wow star struck",
+    "partying_face_3d.png" to "party celebrate",
+    "smiling_face_with_sunglasses_3d.png" to "cool sunglasses",
+    "thinking_face_3d.png" to "think hmm",
+    "loudly_crying_face_3d.png" to "cry sad",
+    "exploding_head_3d.png" to "mind blown shock",
+    "face_blowing_a_kiss_3d.png" to "kiss love",
+    "fire_3d.png" to "fire hot lit",
+    "red_heart_3d.png" to "heart love",
+    "sparkles_3d.png" to "sparkles shine magic",
+    "party_popper_3d.png" to "party popper celebrate",
+    "hundred_points_3d.png" to "100 hundred perfect",
+    "rocket_3d.png" to "rocket launch",
+    "light_bulb_3d.png" to "idea light bulb tip",
+    "money_bag_3d.png" to "money cash",
+    "trophy_3d.png" to "trophy win",
+    "glowing_star_3d.png" to "star glow",
+    "collision_3d.png" to "boom collision",
+    "ghost_3d.png" to "ghost boo",
+    "rainbow_3d.png" to "rainbow",
+    "check_mark_button_3d.png" to "check done tick",
+).map { (file, words) -> Sticker("$words animated", fluent = file) }
+
+/** The motions an animated sticker lands with: loops of the Animations panel, by its names. */
+private val MOTIONS = listOf("Bounce", "Zoom pulse", "Wobble", "Sway", "Jump", "Spin", "Breathe")
+
 private val SHELVES = listOf(
+    Shelf("Animated", "\u2728", ANIMATED),
     Shelf("Shapes", null, listOf(
         Sticker("rectangle square box", figure = "square"),
         Sticker("circle ellipse oval round", figure = "circle"),
@@ -222,6 +268,8 @@ fun StickersPanel(vm: EditorViewModel) {
     var query by remember { mutableStateOf("") }
     // -1 is the bookmark: the stickers kept by a long press
     var shelf by remember { mutableIntStateOf(0) }
+    // the motion an animated sticker lands with
+    var motion by remember { mutableStateOf(MOTIONS.first()) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val kept = remember(Favorites.version.intValue) { Favorites.of(context, "sticker") }
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -233,8 +281,18 @@ fun StickersPanel(vm: EditorViewModel) {
             return
         }
         scope.launch {
-            val file = withContext(Threads.thumbnails) { stickerFile(vm.path, s) }
-            if (file != null) vm.addSticker(file)
+            val fluent = s.fluent
+            val file = withContext(Threads.thumbnails) {
+                if (fluent != null) fluentFile(context, vm.path, fluent) else stickerFile(vm.path, s)
+            }
+            if (file == null) {
+                vm.message = "Could not add that sticker"
+            } else if (fluent != null) {
+                val chosen = motion
+                vm.addSticker(file) { id -> moveSticker(vm, id, chosen) }
+            } else {
+                vm.addSticker(file)
+            }
         }
     }
     PanelFrame("Stickers", vm, tall = true, titleOnTop = true, header = { SearchField(query, { query = it }, "Search stickers") }) {
@@ -266,6 +324,24 @@ fun StickersPanel(vm: EditorViewModel) {
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Timeline))
+        if (query.isBlank() && shelf >= 0 && SHELVES[shelf].stickers === ANIMATED) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Moves with", style = Type.Small.copy(color = Palette.TextSecondary))
+                MOTIONS.forEach { m ->
+                    val on = m == motion
+                    Text(
+                        m,
+                        style = Type.Small.copy(color = if (on) Palette.OnAccent else Palette.Text),
+                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Accent else Palette.Raised)
+                            .clickable { motion = m }.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
         val shown = if (query.isBlank() && shelf == -1) {
             SHELVES.flatMap { it.stickers }.filter { it.key in kept }
         } else if (query.isBlank()) SHELVES[shelf].stickers else {
@@ -285,7 +361,14 @@ fun StickersPanel(vm: EditorViewModel) {
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (s.emoji != null) {
+                if (s.fluent != null) {
+                    val picture by produceState<Bitmap?>(ShapeTiles.get(s.key), s.key) {
+                        value = ShapeTiles.get(s.key) ?: withContext(Threads.thumbnails) {
+                            runCatching { context.assets.open("fluent-emoji/${s.fluent}").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
+                        }?.also { ShapeTiles.put(s.key, it) }
+                    }
+                    picture?.let { Image(it.asImageBitmap(), contentDescription = s.words, modifier = Modifier.fillMaxSize().padding(8.dp)) }
+                } else if (s.emoji != null) {
                     Text(s.emoji, fontSize = 40.sp)
                 } else if (s.figure != null) {
                     FigureGlyph(s.figure)
@@ -381,6 +464,26 @@ private object ShapeTiles {
 }
 
 /** A sticker as a transparent square PNG in the project's media folder, drawn once. */
+/** A bundled Fluent Emoji copied into the project, once. */
+private fun fluentFile(context: android.content.Context, projectPath: String, name: String): File? = runCatching {
+    val dir = File(projectPath, "media").apply { mkdirs() }
+    val file = File(dir, "sticker-fluent-$name")
+    if (!file.exists()) {
+        context.assets.open("fluent-emoji/$name").use { input -> FileOutputStream(file).use { input.copyTo(it) } }
+    }
+    file
+}.getOrNull()
+
+/** Gives the sticker just placed its motion, one undo step after the one that placed it. */
+private fun moveSticker(vm: EditorViewModel, clipId: String, motion: String) {
+    val choice = JSONObject().put("loop", JSONObject().put("name", motion).put("seconds", 1.0))
+    val batch = animationCommands(vm, clipId, choice) ?: return
+    val all = storedAnimations(vm)
+    all.put(clipId, choice)
+    batch.put(JSONObject().put("op", "setTimelineExtra").put("key", "capcraftAnimations").put("value", all))
+    vm.edit { applyBatch(batch.toString()) }
+}
+
 private fun stickerFile(projectPath: String, s: Sticker): File? = runCatching {
     val dir = File(projectPath, "media").apply { mkdirs() }
     val file = File(dir, "sticker-${s.key}.png")

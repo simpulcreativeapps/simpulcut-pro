@@ -97,6 +97,7 @@ object ToolSearchIndex {
         put(listOf("copystyle"), listOf("salin gaya", "copy style", "salin efek", "salin warna"))
         put(listOf("pastestyle"), listOf("tempel gaya", "paste style", "terapkan ke semua", "apply to all", "samakan gaya"))
         put(listOf("search"), listOf("cari", "cari alat"))
+        put(listOf("animatedtext", "editanimated"), listOf("judul animasi", "teks animasi", "animated title", "animated text", "lottie", "intro", "lower third"))
         put(listOf("autoblur"), listOf("blur wajah", "sensor wajah", "sensor plat", "blur plat", "samarkan wajah", "auto blur", "privasi", "mosaic wajah", "face blur"))
         put(listOf("depthzoom"), listOf("zoom 3d", "3d zoom", "efek 3d", "parallax", "foto bergerak", "dolly zoom", "kedalaman"))
         put(listOf("studiosound"), listOf("suara studio", "studio sound", "jernihkan suara", "hapus noise", "bersihkan suara", "auto duck", "musik turun", "audio ai", "ubah suara", "suara jernih"))
