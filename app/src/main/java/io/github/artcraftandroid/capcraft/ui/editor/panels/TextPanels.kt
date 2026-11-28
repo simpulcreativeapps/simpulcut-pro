@@ -1708,14 +1708,6 @@ private fun ColourMixer(start: String, onPick: (String) -> Unit) {
     }
 }
 
-@Composable
-private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(6.dp)).background(if (on) Palette.Inverse else Palette.Card).clickable { onChange(!on) }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) { Text(label, style = Type.Small.copy(color = if (on) Palette.OnInverse else Palette.Text, fontWeight = FontWeight.Medium)) }
-}
-
 // ── Stickers ──
 
 /** Emoji the sticker panel offers, drawn by the phone's own emoji font. */

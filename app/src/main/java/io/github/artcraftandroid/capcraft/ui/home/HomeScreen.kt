@@ -3075,19 +3075,6 @@ private fun DiagnosticsScreen(onBack: () -> Unit, onMessage: (String) -> Unit) {
     io.github.artcraftandroid.capcraft.ui.DiagnosticsScreen(onBack = onBack, onMessage = onMessage)
 }
 
-@Composable
-private fun DiagButton(label: String, modifier: Modifier, filled: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier
-            .height(44.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (filled) Palette.Accent else Home.Field)
-            .then(if (filled) Modifier else Modifier.border(1.dp, Home.Hairline, RoundedCornerShape(10.dp)))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, style = ink(13.5f, FontWeight.SemiBold, if (filled) Palette.OnAccent else Home.Ink)) }
-}
-
 /** A dimmed backdrop that closes what sits on it when tapped. */
 @Composable
 private fun Scrim(onDismiss: () -> Unit, alignment: Alignment, content: @Composable () -> Unit) {

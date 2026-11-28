@@ -1,5 +1,8 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -163,46 +166,29 @@ fun DubPanel(vm: EditorViewModel) {
         }
     }
     PanelFrame("Dubbing", vm, height = 320.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(
-                "Translates what is said and reads it out in the other language, timed to the original. Everything runs on your phone.",
-                style = Type.Small.copy(color = Palette.TextSecondary),
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                DubChip("ID to EN", st.from == "id") { st.from = "id" }
-                DubChip("EN to ID", st.from == "en") { st.from = "en" }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Original voice", style = Type.Small.copy(color = Palette.Text))
-                DubChip("Lower", !st.mute) { st.mute = false }
-                DubChip("Mute", st.mute) { st.mute = true }
-            }
+        val running = st.running
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = io.github.artcraftandroid.capcraft.ui.common.kit.Space.l).padding(top = io.github.artcraftandroid.capcraft.ui.common.kit.Space.s, bottom = io.github.artcraftandroid.capcraft.ui.common.kit.Space.m),
+        ) {
+            Text("Translates what is said and reads it out in the other language, timed to the original.", style = Type.Support)
+            io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Language")
+            io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Indonesian to English", "English to Indonesian"), if (st.from == "en") 1 else 0, { st.from = if (it == 1) "en" else "id" })
+            io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Original voice")
+            io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Lower", "Mute"), if (st.mute) 1 else 0, { st.mute = it == 1 })
             packBytes?.takeIf { it > 0 }?.let {
-                Spacer(Modifier.height(6.dp))
-                Text("First time: a one-time download of about ${it / 1_000_000} MB for this direction, plus the voice if needed.", style = Type.Tiny.copy(color = Palette.TextSecondary))
+                io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info, "First time: a one-time download of about ${it / 1_000_000} MB, plus the voice if needed.")
             }
-            Spacer(Modifier.height(10.dp))
-            val running = st.running
-            when {
-                clip == null -> Text("Select a clip with speech.", style = Type.Small.copy(color = Palette.Text))
-                running != null -> io.github.artcraftandroid.capcraft.ui.common.WorkProgress("${running.first}…", running.second, onCancel = {
-                        runCatching { dubCancel() }; st.ticket++; st.running = null
-                    })
-                else -> Text(
-                    "Dub",
-                    style = Type.Small.copy(color = Palette.OnAccent),
-                    modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Accent)
-                        .clickable { runDub(vm, st, clip.id) }.padding(horizontal = 18.dp, vertical = 8.dp),
-                )
+            if (clip == null) io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.Languages, "Select a clip with speech", "The dub goes on a row of its own.")
+        }
+        if (clip != null) io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            if (running != null) {
+                io.github.artcraftandroid.capcraft.ui.common.WorkProgress(running.first, running.second, Modifier.weight(1f), onCancel = {
+                    runCatching { dubCancel() }; st.ticket++; st.running = null
+                })
+            } else {
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Dub", { runDub(vm, st, clip.id) }, Modifier.weight(1f))
             }
-            Spacer(Modifier.height(6.dp))
         }
     }
-}
-
-@Composable
-private fun DubChip(label: String, on: Boolean, onClick: () -> Unit) {
-    io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(listOf(io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption(label, label)), if (on) setOf(label) else emptySet(), multi = false, onToggle = { onClick() }, scroll = false)
 }

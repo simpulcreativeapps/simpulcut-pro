@@ -140,11 +140,12 @@ private fun ColumnScope.Choices(vm: EditorViewModel, st: AutoCutState) {
 
     Spacer(Modifier.height(10.dp))
     Heading("Length")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(0 to "Auto", 15 to "15 s", 30 to "30 s", 60 to "60 s").forEach { (sec, label) ->
-            Pill(label, selected = st.targetSec == sec, modifier = Modifier.weight(1f)) { st.targetSec = sec }
-        }
-    }
+    val lengths = listOf(0 to "Auto", 15 to "15 s", 30 to "30 s", 60 to "60 s")
+    io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(
+        lengths.map { it.second },
+        lengths.indexOfFirst { it.first == st.targetSec }.coerceAtLeast(0),
+        { st.targetSec = lengths[it].first },
+    )
 
     Spacer(Modifier.height(14.dp))
     Heading("Music")
@@ -179,39 +180,26 @@ private fun MusicRow(vm: EditorViewModel, st: AutoCutState, tracks: List<MusicTr
         }
         adding = false
     }
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        tracks.take(3).forEach { track ->
-            Pill(
-                track.name.ifBlank { "Music" },
-                selected = st.music != MusicPick.None && music == track.mediaId,
-                icon = LucideIcons.Music,
-                modifier = Modifier.widthIn(max = 180.dp),
-            ) { st.music = MusicPick.Media(track.mediaId) }
-        }
-        Pill(
-            if (st.waitingForMusic) "Adding…" else "Add music…",
-            selected = adding,
-            icon = LucideIcons.Plus,
-        ) { adding = !adding }
-        Pill("No music", selected = st.music == MusicPick.None || music == null, icon = LucideIcons.VolumeX) {
-            st.music = MusicPick.None
-        }
-    }
-    if (adding) {
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Browse sounds", selected = false, icon = LucideIcons.Music2, modifier = Modifier.weight(1f)) {
-                adding = false
+    // the songs to cut to are a choice; adding one is an action, set apart after them
+    val options = tracks.take(3).map { io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption(it.mediaId, it.name.ifBlank { "Music" }.take(24), LucideIcons.Music) } +
+        io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption("none", "No music", LucideIcons.VolumeX)
+    val picked = if (st.music == MusicPick.None || music == null) "none" else music
+    io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(
+        options,
+        setOf(picked),
+        multi = false,
+        onToggle = { id -> st.music = if (id == "none") MusicPick.None else MusicPick.Media(id) },
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton(
+            if (st.waitingForMusic) "Adding…" else "Browse sounds",
+            {
                 awaitMusic(vm, st, reopen = true)
                 vm.panel = Panel.Sounds
-            }
-            Pill("From your files", selected = false, icon = LucideIcons.Download, modifier = Modifier.weight(1f)) {
-                picker.launch(arrayOf("audio/*"))
-            }
-        }
+            },
+            Modifier.weight(1f),
+        )
+        io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("From your files", { picker.launch(arrayOf("audio/*")) }, Modifier.weight(1f))
     }
     Spacer(Modifier.height(6.dp))
     Text(
@@ -220,7 +208,7 @@ private fun MusicRow(vm: EditorViewModel, st: AutoCutState, tracks: List<MusicTr
             tracks.isEmpty() -> "No music on the timeline. The cut follows your clips' own sound."
             else -> "The cut follows your clips' own sound."
         },
-        style = Type.Tiny.copy(color = Palette.TextSecondary),
+        style = Type.Support,
     )
 }
 
@@ -229,37 +217,31 @@ private fun AiPackRow(st: AutoCutState, pack: AutoCutAiPack) {
     val changes = AutoCutAi.changes
     val status = remember(changes) { runCatching { pack.status() }.getOrNull() }
     val downloading = AutoCutAi.downloading
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(Palette.Card)
-            .border(1.dp, Palette.Hairline, RoundedCornerShape(11.dp)).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(io.github.artcraftandroid.capcraft.ui.common.kit.Radius.card)).background(Palette.Card)
+            .border(1.dp, Palette.Hairline, RoundedCornerShape(io.github.artcraftandroid.capcraft.ui.common.kit.Radius.card)).padding(io.github.artcraftandroid.capcraft.ui.common.kit.Space.m),
     ) {
-        if (downloading != null) {
-            WorkProgress("Downloading AutoCut AI", downloading, onCancel = { AutoCutAi.cancel() })
-            return@Row
-        }
-        Column(Modifier.weight(1f)) {
-            Text("AutoCut AI", style = Type.BodyStrong)
-            Text(
-                when {
-                    status?.installed == true -> "Smarter picks: knows good-looking shots. Uses more battery."
-                    AutoCutAi.failed != null -> downloadStoppedText(AutoCutAi.failed.orEmpty())
-                    else -> "Smarter picks. A one-time download of ${status?.sizeMb ?: 156} MB."
-                },
-                style = Type.Tiny,
+        when {
+            downloading != null -> WorkProgress("Downloading AutoCut AI", downloading, onCancel = { AutoCutAi.cancel() })
+            status?.installed == true -> io.github.artcraftandroid.capcraft.ui.common.kit.ToggleRow(
+                "AutoCut AI",
+                st.useAi,
+                { st.useAi = it },
+                support = "Smarter picks: knows good-looking shots. Uses more battery.",
             )
-        }
-        Spacer(Modifier.width(8.dp))
-        if (downloading != null) {
-            Pill("Cancel", selected = false) { AutoCutAi.cancel() }
-        } else if (status?.installed == true) {
-            Pill(if (st.useAi) "On" else "Off", selected = st.useAi) { st.useAi = !st.useAi }
-            Spacer(Modifier.width(6.dp))
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).clickable {
-                AutoCutAi.delete()
-            }, contentAlignment = Alignment.Center) { Glyph(LucideIcons.Trash2, Palette.TextSecondary, size = 16.dp) }
-        } else {
-            Pill("Download", selected = false, icon = LucideIcons.Download) { AutoCutAi.download() }
+            else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("AutoCut AI", style = Type.BodyStrong)
+                    Text(
+                        if (AutoCutAi.failed != null) downloadStoppedText(AutoCutAi.failed.orEmpty())
+                        else "Smarter picks · ${status?.sizeMb ?: 156} MB, one-time download",
+                        style = Type.Support.copy(color = if (AutoCutAi.failed != null) Palette.Danger else Palette.TextSecondary),
+                        maxLines = 2,
+                    )
+                }
+                Spacer(Modifier.width(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(if (AutoCutAi.failed != null) "Try again" else "Download", { AutoCutAi.download() })
+            }
         }
     }
 }
@@ -342,76 +324,6 @@ private fun StyleCard(style: CutStyle, selected: Boolean, onClick: () -> Unit) {
             Text(style.line, style = Type.Small)
         }
         if (selected) Glyph(LucideIcons.Check, Palette.AccentInk, size = 16.dp)
-    }
-}
-
-@Composable
-private fun Pill(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier
-            .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Palette.Accent else Palette.Card)
-            .border(1.dp, if (selected) Palette.Accent else Palette.Hairline, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        if (icon != null) {
-            Glyph(icon, if (selected) Palette.OnAccent else Palette.Text, size = 14.dp)
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(
-            label,
-            style = Type.BodyStrong.copy(color = if (selected) Palette.OnAccent else Palette.Text),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun BigButton(
-    label: String,
-    icon: ImageVector?,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    quiet: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val fill = when {
-        !enabled -> Palette.Field
-        quiet -> Palette.Card
-        else -> Palette.Accent
-    }
-    val ink = when {
-        !enabled -> Palette.TextSecondary
-        quiet -> Palette.Text
-        else -> Palette.OnAccent
-    }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(fill)
-            .then(if (quiet) Modifier.border(1.dp, Palette.Hairline, RoundedCornerShape(12.dp)) else Modifier)
-            .clickable(enabled = enabled, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        if (icon != null) {
-            Glyph(icon, ink, size = 17.dp)
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(label, style = Type.BodyStrong.copy(color = ink))
     }
 }
 

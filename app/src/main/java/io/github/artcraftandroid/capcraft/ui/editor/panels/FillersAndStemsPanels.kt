@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.foundation.verticalScroll
+import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -154,79 +156,66 @@ fun RemoveFillersPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip?.takeIf { it.kind == "video" || it.kind == "audio" } ?: vm.mainClipAtPlayhead()
     val st = remember(vm) { fillersState(vm) }
     PanelFrame("Remove fillers", vm, height = 340.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        val running = st.running
+        val found = st.found?.takeIf { clip != null && st.clipId == clip.id }
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = io.github.artcraftandroid.capcraft.ui.common.kit.Space.l).padding(top = io.github.artcraftandroid.capcraft.ui.common.kit.Space.s, bottom = io.github.artcraftandroid.capcraft.ui.common.kit.Space.m),
+        ) {
             Text(
-                "Finds “eh”, “em”, “anu”, words said twice and long pauses, so the talk runs smoothly. Nothing is cut until you apply.",
-                style = Type.Small.copy(color = Palette.TextSecondary),
+                "Finds “eh”, “em”, “anu”, words said twice and long pauses. Nothing is cut until you choose.",
+                style = Type.Support,
             )
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillChip("Gentle", !st.strong) { st.strong = false }
-                PillChip("Strong", st.strong) { st.strong = true }
-                PillChip("Shorten pauses", st.pauses) { st.pauses = !st.pauses }
-            }
-            Spacer(Modifier.height(10.dp))
-            val running = st.running
-            val found = st.found
+            io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("How much")
+            io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Gentle", "Strong"), if (st.strong) 1 else 0, { st.strong = it == 1 })
+            io.github.artcraftandroid.capcraft.ui.common.kit.CheckRow("Shorten long pauses", st.pauses, { st.pauses = it })
             when {
-                clip == null -> Text("Select a clip with talk on the main track.", style = Type.Small.copy(color = Palette.Text))
-                running != null -> io.github.artcraftandroid.capcraft.ui.common.WorkProgress("${running.first}…", running.second, onCancel = {
-                        runCatching { cancelSpeech() }; st.ticket++; st.running = null
-                    })
-                found != null && found.isNotEmpty() && st.clipId == clip.id -> {
+                clip == null -> io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.AudioWaveform, "Select a clip with talk", "It has to be on the main track.")
+                found != null && found.isEmpty() -> io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.Check, "No fillers found", "The talk already runs smoothly.")
+                found != null -> {
                     val saved = found.filterIndexed { i, _ -> i in st.ticked }.sumOf { it.endUs - it.startUs } / 1_000_000.0
                     val fillers = found.count { it.reason != "pause" }
                     val pauses = found.count { it.reason == "pause" }
-                    Text(
-                        "$fillers fillers · $pauses pauses · %.1f s shorter".format(saved),
-                        style = Type.BodyStrong.copy(color = Palette.Text),
-                    )
-                    LazyColumn(Modifier.fillMaxWidth().height(150.dp)) {
-                        itemsIndexed(found) { i, cut ->
-                            val on = i in st.ticked
-                            Row(
-                                Modifier.fillMaxWidth().clickable {
-                                    st.ticked = if (on) st.ticked - i else st.ticked + i
-                                    vm.scrub(cut.startUs)
-                                }.padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    Modifier.size(18.dp).clip(RoundedCornerShape(5.dp))
-                                        .then(if (on) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, RoundedCornerShape(5.dp))),
-                                    contentAlignment = Alignment.Center,
-                                ) { if (on) io.github.artcraftandroid.capcraft.ui.Glyph(io.github.artcraftandroid.capcraft.ui.LucideIcons.Check, Palette.OnAccent, size = 12.dp) }
-                                Spacer(Modifier.width(10.dp))
-                                Text(formatTime(cut.startUs), style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.width(56.dp))
-                                Text(
-                                    when (cut.reason) {
-                                        "pause" -> "Long pause"
-                                        "repeat" -> "Said twice: “${cut.text}”"
-                                        else -> "“${cut.text.ifBlank { "eh" }}”"
-                                    },
-                                    style = Type.Small.copy(color = Palette.Text),
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill("Cut ${st.ticked.size}", enabled = st.ticked.isNotEmpty()) {
-                            val s = vm.session ?: return@ActionPill
-                            val chosen = found.filterIndexed { i, _ -> i in st.ticked }
-                            vm.viewModelScope.launch {
-                                val result = withContext(Threads.commands) { runCatching { s.cutFillers(chosen) } }
-                                result.onSuccess {
-                                    vm.applyView(it)
-                                    st.found = null
-                                    vm.offerUndo("Fillers cut")
-                                }.onFailure { vm.message = it.userMessage }
-                            }
-                        }
-                        PillChip("Search again", false) { findFillers(vm, st, clip.id) }
+                    io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("$fillers fillers · $pauses pauses · %.1f s shorter".format(saved))
+                    found.forEachIndexed { i, cut ->
+                        io.github.artcraftandroid.capcraft.ui.common.kit.CheckRow(
+                            when (cut.reason) {
+                                "pause" -> "Long pause"
+                                "repeat" -> "Said twice: “${cut.text}”"
+                                else -> "“${cut.text.ifBlank { "eh" }}”"
+                            },
+                            i in st.ticked,
+                            { on ->
+                                st.ticked = if (on) st.ticked + i else st.ticked - i
+                                vm.scrub(cut.startUs)
+                            },
+                            trailing = formatTime(cut.startUs),
+                        )
                     }
                 }
-                else -> ActionPill("Find fillers") { findFillers(vm, st, clip.id) }
+            }
+        }
+        if (clip != null) io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            when {
+                running != null -> io.github.artcraftandroid.capcraft.ui.common.WorkProgress(running.first, running.second, Modifier.weight(1f), onCancel = {
+                    runCatching { cancelSpeech() }; st.ticket++; st.running = null
+                })
+                st.found != null && st.clipId == clip.id && st.found!!.isNotEmpty() -> {
+                    val chosen = st.found!!.filterIndexed { i, _ -> i in st.ticked }
+                    io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Search again", { findFillers(vm, st, clip.id) })
+                    io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Cut ${chosen.size}", {
+                        val s = vm.session ?: return@PrimaryButton
+                        vm.viewModelScope.launch {
+                            val result = withContext(Threads.commands) { runCatching { s.cutFillers(chosen) } }
+                            result.onSuccess {
+                                vm.applyView(it)
+                                st.found = null
+                                vm.offerUndo("Cut ${chosen.size} fillers")
+                            }.onFailure { vm.message = it.userMessage }
+                        }
+                    }, Modifier.weight(1f), enabled = chosen.isNotEmpty())
+                }
+                else -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Find fillers", { findFillers(vm, st, clip.id) }, Modifier.weight(1f))
             }
         }
     }
@@ -290,37 +279,31 @@ fun SplitVocalsPanel(vm: EditorViewModel) {
     val st = remember(vm) { splitState(vm) }
     if (st.installed == null) st.installed = runCatching { splitPackStatus().installed }.getOrDefault(false)
     PanelFrame("Split vocals", vm, height = 260.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp),
+        ) {
             Text(
-                "Parts the sound into the voice and the music (Spleeter, on your phone), each on its own row so you can mute, fade or replace one.",
-                style = Type.Small.copy(color = Palette.TextSecondary),
+                "Parts the sound into the voice and the music, each on its own row so you can mute, fade or replace one.",
+                style = Type.Support,
             )
             if (st.installed == false) {
                 Spacer(Modifier.height(4.dp))
                 Text("A one-time download the first time. Runs on this phone.", style = Type.Support)
             }
-            Spacer(Modifier.height(10.dp))
-            val running = st.running
-            when {
-                clip == null -> Text("Select a clip with sound.", style = Type.Small.copy(color = Palette.Text))
-                running != null -> io.github.artcraftandroid.capcraft.ui.common.WorkProgress("${running.first}…", running.second, onCancel = {
-                        runCatching { cancelSplitVocals() }; st.ticket++; st.running = null
-                    })
-                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionPill("Split vocals") { runSplit(vm, st, clip.id) }
-                    PillChip("Higher quality, slower", false) { vm.panel = io.github.artcraftandroid.capcraft.ui.editor.Panel.IsolateVoice }
-                }
+        }
+        val running = st.running
+        if (clip == null) {
+            io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.AudioWaveform, "Select a clip with sound", "Its voice and music go on rows of their own.")
+        } else io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
+            if (running != null) {
+                io.github.artcraftandroid.capcraft.ui.common.WorkProgress(running.first, running.second, Modifier.weight(1f), onCancel = {
+                    runCatching { cancelSplitVocals() }; st.ticket++; st.running = null
+                })
+            } else {
+                io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Higher quality", { vm.panel = io.github.artcraftandroid.capcraft.ui.editor.Panel.IsolateVoice })
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Split vocals", { runSplit(vm, st, clip.id) }, Modifier.weight(1f))
             }
         }
     }
-}
-
-@Composable
-private fun PillChip(label: String, on: Boolean, onClick: () -> Unit) {
-    io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(listOf(io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption(label, label)), if (on) setOf(label) else emptySet(), multi = false, onToggle = { onClick() }, scroll = false)
-}
-
-@Composable
-private fun ActionPill(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(label, onClick, enabled = enabled)
 }
