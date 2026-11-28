@@ -138,7 +138,12 @@ impl<G: Graphs> Tracker<G> {
             None => self.no_memory(&features.feats2),
         };
         let (points, labels) = prompt.encode(picture.width, picture.height);
-        let chosen = choose(&self.graphs.decode(&features, &top, &points, &labels)?)?;
+        let taps: Vec<crate::masks::Tap> = prompt
+            .clicks
+            .iter()
+            .map(|c| (c.x / picture.width.max(1) as f32, c.y / picture.height.max(1) as f32, c.keep))
+            .collect();
+        let chosen = crate::masks::choose_for(&self.graphs.decode(&features, &top, &points, &labels)?, &taps)?;
         let entry = self.entry(&features.feats2, &chosen, true)?;
         self.bank.clear_tracked();
         self.visited.clear();

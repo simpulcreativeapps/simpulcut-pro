@@ -32,12 +32,26 @@ pub struct Chosen {
 
 /// Picks the candidate with the best predicted IoU.
 pub fn choose(decoded: &Decoded) -> Result<Chosen, String> {
+    choose_for(decoded, &[])
+}
+
+/// A tap, as a fraction of the picture across and down, and whether it
+/// means "this" (`true`) or "not this".
+pub type Tap = (f32, f32, bool);
+
+/// Picks the candidate for taps the user made. One tap (or none): the best
+/// predicted IoU, as upstream. Several: the export has only the three
+/// multi-mask answers, whose best-rated one with many points is often the
+/// whole picture, so the pick is the smallest candidate that holds every
+/// "this" tap and none of the "not this" ones, among those rated close to the
+/// best; a candidate covering nearly the whole frame loses to any that does not.
+pub fn choose_for(decoded: &Decoded, taps: &[Tap]) -> Result<Chosen, String> {
     let plane = LOW_RES * LOW_RES;
     let count = decoded.low_res.len() / plane;
     if count == 0 || !decoded.low_res.len().is_multiple_of(plane) {
         return Err(format!("mask decoder: {} logits are not 256² masks", decoded.low_res.len()));
     }
-    let index = decoded
+    let best = decoded
         .iou
         .iter()
         .take(count)
@@ -45,6 +59,34 @@ pub fn choose(decoded: &Decoded) -> Result<Chosen, String> {
         .max_by(|a, b| a.1.total_cmp(b.1))
         .map(|(i, _)| i)
         .unwrap_or(0);
+    let index = if taps.len() < 2 {
+        best
+    } else {
+        let at = |c: usize, u: f32, v: f32| {
+            let x = ((u.clamp(0.0, 1.0) * LOW_RES as f32) as usize).min(LOW_RES - 1);
+            let y = ((v.clamp(0.0, 1.0) * LOW_RES as f32) as usize).min(LOW_RES - 1);
+            decoded.low_res[c * plane + y * LOW_RES + x] > 0.0
+        };
+        let area = |c: usize| decoded.low_res[c * plane..(c + 1) * plane].iter().filter(|l| **l > 0.0).count();
+        let top = decoded.iou.get(best).copied().unwrap_or(0.0);
+        let mut fits: Vec<usize> = (0..count)
+            .filter(|c| taps.iter().all(|(u, v, keep)| at(*c, *u, *v) == *keep))
+            .collect();
+        if fits.is_empty() {
+            // none holds every tap: the one that holds the most
+            let held = |c: usize| taps.iter().filter(|(u, v, keep)| at(c, *u, *v) == *keep).count();
+            let most = (0..count).map(held).max().unwrap_or(0);
+            fits = (0..count).filter(|c| held(*c) == most).collect();
+        }
+        let nearly_all = plane * 85 / 100;
+        let rated: Vec<usize> = fits.iter().copied()
+            .filter(|c| decoded.iou.get(*c).copied().unwrap_or(0.0) >= top - 0.15)
+            .collect();
+        let pool = if rated.is_empty() { fits } else { rated };
+        let sane: Vec<usize> = pool.iter().copied().filter(|c| area(*c) < nearly_all).collect();
+        let pool = if sane.is_empty() { pool } else { sane };
+        pool.into_iter().min_by_key(|c| area(*c)).unwrap_or(best)
+    };
     let low_res = decoded.low_res[index * plane..(index + 1) * plane].to_vec();
     let big = IMAGE_SIZE * IMAGE_SIZE;
     let high_res = if decoded.high_res.len() >= big * count && decoded.high_res.len().is_multiple_of(big) {
@@ -181,5 +223,23 @@ mod tests {
         // the crossing lands in the middle of the bigger mask
         assert!(up.data[15] > 128 && up.data[16] < 128);
         assert!((up.coverage() - 0.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn several_taps_take_the_smallest_mask_that_holds_them_not_the_whole_frame() {
+        let plane = super::LOW_RES * super::LOW_RES;
+        let n = super::LOW_RES;
+        let mut low = vec![-1.0f32; plane * 3];
+        // 0: a small blob (the eye) at (0.3, 0.3)
+        for y in 70..90 { for x in 70..90 { low[y * n + x] = 1.0; } }
+        // 1: the cat, a big middle square holding both taps
+        for y in 40..230 { for x in 40..220 { low[plane + y * n + x] = 1.0; } }
+        // 2: the whole frame, rated best
+        for v in &mut low[2 * plane..3 * plane] { *v = 1.0; }
+        let d = Decoded { low_res: low, high_res: Vec::new(), iou: vec![0.8, 0.85, 0.9], pointers: vec![0.0; 256 * 3], object_logit: 1.0 };
+        let c = super::choose_for(&d, &[(0.3, 0.3, true), (0.5, 0.8, true)]).unwrap();
+        assert_eq!(c.index, 1);
+        // one tap keeps upstream's pick
+        assert_eq!(super::choose_for(&d, &[(0.3, 0.3, true)]).unwrap().index, 2);
     }
 }
