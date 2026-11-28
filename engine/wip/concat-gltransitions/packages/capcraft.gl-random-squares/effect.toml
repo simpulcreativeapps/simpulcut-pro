@@ -1,0 +1,45 @@
+format = 2
+
+# Random Squares, ported from gl-transitions (RandomSquares.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-random-squares"
+name = "Random Squares"
+version = 1
+kind = "transition"
+category = "Shape"
+order = 146
+description = "The incoming image appears in random squares"
+
+[[param]]
+key = "size_x"
+label = "Size X"
+type = "int"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 1
+
+[[param]]
+key = "size_y"
+label = "Size Y"
+type = "int"
+min = -20.0
+max = 20.0
+default = 10.0
+step = 1
+
+[[param]]
+key = "smoothness"
+label = "Smoothness"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "dissolve"
+fallback = "cross-fade"

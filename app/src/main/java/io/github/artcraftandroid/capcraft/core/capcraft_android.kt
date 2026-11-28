@@ -883,6 +883,18 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_simpulsync_align_files(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_beat_grid(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_beats_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_beats_pack_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_beats_pack_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_beats_pack_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_beats_pack_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_deflicker(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_enhance(
@@ -1522,6 +1534,18 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_simpulsync_align_files(`referencePath`: RustBuffer.ByValue,`targetPath`: RustBuffer.ByValue,`project`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_beat_grid(`path`: RustBuffer.ByValue,`project`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_beats_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_beats_pack_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_beats_pack_delete(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_beats_pack_download(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_beats_pack_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_deflicker(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_cancel_enhance(uniffi_out_err: UniffiRustCallStatus, 
@@ -1836,6 +1860,24 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_simpulsync_align_files() and 0xFFFF) != 21804) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_beat_grid() and 0xFFFF) != 37291) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_beats_cancel() and 0xFFFF) != 13150) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_beats_pack_cancel() and 0xFFFF) != 9433) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_beats_pack_delete() and 0xFFFF) != 44270) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_beats_pack_download() and 0xFFFF) != 54601) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_beats_pack_status() and 0xFFFF) != 10206) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_deflicker() and 0xFFFF) != 54493) {
@@ -7733,6 +7775,148 @@ public object FfiConverterTypeAutocutAiStatus: FfiConverterRustBuffer<AutocutAiS
 
 
 /**
+ * A song's beats and bars, seconds into the file.
+ */
+data class BeatGrid (
+    /**
+     * Every beat, rising.
+     */
+    var `beatsS`: List<kotlin.Double>
+    , 
+    /**
+     * The beats that start bars.
+     */
+    var `downbeatsS`: List<kotlin.Double>
+    , 
+    /**
+     * Beats a minute.
+     */
+    var `bpm`: kotlin.Float
+    , 
+    /**
+     * How sure the grid is, 0..1.
+     */
+    var `confidence`: kotlin.Float
+    , 
+    /**
+     * Beats a bar, 3 or 4.
+     */
+    var `bar`: kotlin.UInt
+    , 
+    /**
+     * "ai" (the beat model) or "dsp" (the basic tracker).
+     */
+    var `source`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBeatGrid: FfiConverterRustBuffer<BeatGrid> {
+    override fun read(buf: ByteBuffer): BeatGrid {
+        return BeatGrid(
+            FfiConverterSequenceDouble.read(buf),
+            FfiConverterSequenceDouble.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BeatGrid) = (
+            FfiConverterSequenceDouble.allocationSize(value.`beatsS`) +
+            FfiConverterSequenceDouble.allocationSize(value.`downbeatsS`) +
+            FfiConverterFloat.allocationSize(value.`bpm`) +
+            FfiConverterFloat.allocationSize(value.`confidence`) +
+            FfiConverterUInt.allocationSize(value.`bar`) +
+            FfiConverterString.allocationSize(value.`source`)
+    )
+
+    override fun write(value: BeatGrid, buf: ByteBuffer) {
+            FfiConverterSequenceDouble.write(value.`beatsS`, buf)
+            FfiConverterSequenceDouble.write(value.`downbeatsS`, buf)
+            FfiConverterFloat.write(value.`bpm`, buf)
+            FfiConverterFloat.write(value.`confidence`, buf)
+            FfiConverterUInt.write(value.`bar`, buf)
+            FfiConverterString.write(value.`source`, buf)
+    }
+}
+
+
+
+/**
+ * The beat pack's state, for the panels and Manage storage.
+ */
+data class BeatsPackStatus (
+    /**
+     * Every file is downloaded.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * What it takes on the phone now, in bytes.
+     */
+    var `bytes`: kotlin.ULong
+    , 
+    /**
+     * What the whole download is, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    , 
+    /**
+     * The memory it needs while running, in MB (an estimate).
+     */
+    var `ramMb`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBeatsPackStatus: FfiConverterRustBuffer<BeatsPackStatus> {
+    override fun read(buf: ByteBuffer): BeatsPackStatus {
+        return BeatsPackStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BeatsPackStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`bytes`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`) +
+            FfiConverterULong.allocationSize(value.`ramMb`)
+    )
+
+    override fun write(value: BeatsPackStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`bytes`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+            FfiConverterULong.write(value.`ramMb`, buf)
+    }
+}
+
+
+
+/**
  * Where a picture or title sits on the frame at one instant. Positions and
  * sizes are fractions of the frame's width and height.
  */
@@ -9818,6 +10002,34 @@ public object FfiConverterSequenceFloat: FfiConverterRustBuffer<List<kotlin.Floa
 /**
  * @suppress
  */
+public object FfiConverterSequenceDouble: FfiConverterRustBuffer<List<kotlin.Double>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Double> {
+        val len = buf.getInt()
+        return List<kotlin.Double>(len) {
+            FfiConverterDouble.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Double>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterDouble.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Double>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterDouble.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -10630,6 +10842,91 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterString.lower(`referencePath`),
         FfiConverterString.lower(`targetPath`),
         FfiConverterString.lower(`project`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The beats of the sound file `path` (an audio or video file), with
+         * `project` the project folder its grid is cached in. Blocks: call it off
+         * the main thread. The beat model when its pack is installed and sure,
+         * else the basic tracker. Errors with "cancelled" after [`beats_cancel`].
+         */
+    @Throws(MobileException::class) fun `beatGrid`(`path`: kotlin.String, `project`: kotlin.String): BeatGrid {
+            return FfiConverterTypeBeatGrid.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_beat_grid(
+    
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`project`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Stops the beat detection running now.
+         */ fun `beatsCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_beats_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Stops the pack's download; what came in stays for next time.
+         */ fun `beatsPackCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_beats_pack_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes the pack (it can be downloaded again).
+         */
+    @Throws(MobileException::class) fun `beatsPackDelete`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_beats_pack_delete(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Downloads the pack on a thread of its own: progress as "download",
+         * `on_done(None)` when it is in, `on_failed` otherwise.
+         */
+    @Throws(MobileException::class) fun `beatsPackDownload`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_beats_pack_download(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The pack's state.
+         */
+    @Throws(MobileException::class) fun `beatsPackStatus`(): BeatsPackStatus {
+            return FfiConverterTypeBeatsPackStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_beats_pack_status(
+    
+        _status)
 }
     )
     }

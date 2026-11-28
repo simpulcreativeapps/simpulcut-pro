@@ -1,0 +1,102 @@
+[
+  {
+    "id": "capcraft.title-pop-in",
+    "file": "pop-in.json",
+    "name": "Pop In",
+    "description": "Pops in, holds, pops out.",
+    "subtitle": false,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-slide-up",
+    "file": "slide-up.json",
+    "name": "Slide Up",
+    "description": "Rises in from below and leaves upward.",
+    "subtitle": false,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-zoom-out",
+    "file": "zoom-out.json",
+    "name": "Zoom Out",
+    "description": "Settles from big to its size.",
+    "subtitle": false,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-bounce",
+    "file": "bounce.json",
+    "name": "Bounce",
+    "description": "Drops in and bounces to rest.",
+    "subtitle": false,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-typewriter",
+    "file": "typewriter.json",
+    "name": "Typewriter",
+    "description": "Typed out a letter at a time.",
+    "subtitle": false,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-highlight-bar",
+    "file": "highlight-bar.json",
+    "name": "Highlight Bar",
+    "description": "A marker bar sweeps behind the words.",
+    "subtitle": false,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-underline",
+    "file": "underline.json",
+    "name": "Underline",
+    "description": "A line draws itself under the words.",
+    "subtitle": false,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-split-reveal",
+    "file": "split-reveal.json",
+    "name": "Split Reveal",
+    "description": "Two lines part to reveal the title.",
+    "subtitle": true,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-lower-third",
+    "file": "lower-third.json",
+    "name": "Lower Third",
+    "description": "A name and a line, bottom left.",
+    "subtitle": true,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  },
+  {
+    "id": "capcraft.title-follow-button",
+    "file": "follow-button.json",
+    "name": "Follow Button",
+    "description": "A round button that pops and taps.",
+    "subtitle": false,
+    "seconds": 3.0,
+    "in_end": 0.6,
+    "out_start": 2.4
+  }
+]

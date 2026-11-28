@@ -1,0 +1,54 @@
+format = 2
+
+# Brush Stroke, ported from gl-transitions (BrushWipe.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-brush-wipe"
+name = "Brush Stroke"
+version = 1
+kind = "transition"
+category = "Wipe"
+order = 104
+description = "A few broad brush strokes sweep across the frame in turn, back and forth, painting in the incoming image with streaky bristle edges and dry, ragged ends"
+
+[[param]]
+key = "strokes"
+label = "Strokes"
+type = "float"
+min = 1.0
+max = 8.0
+default = 4.0
+step = 0.07
+
+[[param]]
+key = "angle"
+label = "Angle"
+type = "float"
+min = -45.0
+max = 45.0
+default = -7.0
+step = 0.9
+
+[[param]]
+key = "roughness"
+label = "Roughness"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.6
+step = 0.01
+
+[[param]]
+key = "waviness"
+label = "Waviness"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "wiperight"
+fallback = "cross-fade"

@@ -1,0 +1,45 @@
+format = 2
+
+# Pixelate, ported from gl-transitions (Pixelize.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-pixelize"
+name = "Pixelate"
+version = 1
+kind = "transition"
+category = "Glitch"
+order = 135
+description = "Both images pixelate, crossfade, then sharpen again"
+
+[[param]]
+key = "squares_min_x"
+label = "Squares min X"
+type = "int"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 1
+
+[[param]]
+key = "squares_min_y"
+label = "Squares min Y"
+type = "int"
+min = -40.0
+max = 40.0
+default = 20.0
+step = 1
+
+[[param]]
+key = "steps"
+label = "Steps"
+type = "int"
+min = 0.0
+max = 100.0
+default = 50.0
+step = 1
+
+[transition]
+entry = "effect.wgsl"
+xfade = "pixelize"
+fallback = "cross-fade"

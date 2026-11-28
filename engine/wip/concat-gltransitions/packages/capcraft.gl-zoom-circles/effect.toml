@@ -1,0 +1,18 @@
+format = 2
+
+# Zoom Circles, ported from gl-transitions (ZoomInCircles.glsl) by tools/port.py.
+# Original author: dycm8009; licence MIT.
+
+[effect]
+id = "capcraft.gl-zoom-circles"
+name = "Zoom Circles"
+version = 1
+kind = "transition"
+category = "Zoom"
+order = 123
+description = "Concentric rings of the outgoing image zoom at different speeds before revealing the incoming one"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"
+fallback = "cross-fade"

@@ -1,0 +1,71 @@
+format = 2
+
+# Warp Speed, ported from gl-transitions (WarpSpeed.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-warp-speed"
+name = "Warp Speed"
+version = 1
+kind = "transition"
+category = "Zoom"
+order = 124
+description = "The camera jumps to light speed: star streaks shoot out from the center and stretch longer and longer while the outgoing image is pulled into a radial smear, then after a flash the incoming image emerges from the center as the streaks shrink back"
+
+[[param]]
+key = "center_x"
+label = "Center X"
+type = "float"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 0.08
+
+[[param]]
+key = "center_y"
+label = "Center Y"
+type = "float"
+min = -1.0
+max = 1.0
+default = 0.5
+step = 0.02
+
+[[param]]
+key = "streaks"
+label = "Streaks"
+type = "float"
+min = 20.0
+max = 400.0
+default = 160.0
+step = 3.8
+
+[[param]]
+key = "streak_color"
+label = "Streak color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4291289343
+
+[[param]]
+key = "strength"
+label = "Strength"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.6
+step = 0.01
+
+[[param]]
+key = "flash"
+label = "Flash"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "zoomin"
+fallback = "cross-fade"

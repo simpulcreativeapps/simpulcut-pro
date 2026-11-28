@@ -1,0 +1,45 @@
+format = 2
+
+# Kaleidoscope, ported from gl-transitions (Kaleidoscope.glsl) by tools/port.py.
+# Original author: nwoeanhinnogaehr; licence MIT.
+
+[effect]
+id = "capcraft.gl-kaleidoscope"
+name = "Kaleidoscope"
+version = 1
+kind = "transition"
+category = "Shape"
+order = 143
+description = "A crossfade through a spinning kaleidoscope"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "float"
+min = 0.0
+max = 2.0
+default = 1.0
+step = 0.02
+
+[[param]]
+key = "angle"
+label = "Angle"
+type = "float"
+min = 0.0
+max = 2.0
+default = 1.0
+step = 0.02
+
+[[param]]
+key = "power"
+label = "Power"
+type = "float"
+min = 0.0
+max = 3.0
+default = 1.5
+step = 0.03
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fade"
+fallback = "cross-fade"

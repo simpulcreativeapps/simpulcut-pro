@@ -142,6 +142,26 @@ pub fn analyse(envelope: &Envelope, duration: f64) -> Option<MusicAnalysis> {
     })
 }
 
+/// The analysis around beats found elsewhere (the beat model): energy per
+/// beat and the sections from the envelope, the bar phase as given
+/// (`downbeat` is the index of the first beat on the bar grid; bars are
+/// taken as four beats).
+pub fn analyse_with_beats(envelope: &Envelope, duration: f64, beats: &[f64], downbeat: usize, bpm: f32) -> Option<MusicAnalysis> {
+    let n = envelope.onset.len();
+    if n == 0 || beats.len() < 4 {
+        return None;
+    }
+    let beats: Vec<f64> = beats.iter().copied().filter(|b| *b >= 0.0 && *b <= duration).collect();
+    if beats.len() < 4 {
+        return None;
+    }
+    let beat_frames: Vec<usize> = beats.iter().map(|b| ((b * FRAMES_PER_SECOND).round() as usize).min(n - 1)).collect();
+    let downbeat = downbeat % 4;
+    let energy = beat_energy(envelope, &beat_frames);
+    let sections = sections(envelope, &beat_frames, &energy, downbeat);
+    Some(MusicAnalysis { bpm, beats, downbeat, energy, sections, duration })
+}
+
 /// The onset strength with its slow drift taken out, scaled to unit
 /// standard deviation.
 fn normalised_onset(onset: &[f32]) -> Vec<f32> {

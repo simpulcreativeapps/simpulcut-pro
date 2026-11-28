@@ -1,0 +1,27 @@
+format = 2
+
+# Morph, ported from gl-transitions (Morph.glsl) by tools/port.py.
+# Original author: paniq; licence MIT.
+
+[effect]
+id = "capcraft.gl-morph"
+name = "Morph"
+version = 1
+kind = "transition"
+category = "Distort"
+order = 171
+description = "A crossfade in which each image is displaced by the other's colors, like a morph"
+
+[[param]]
+key = "strength"
+label = "Strength of the displacement"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.1
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fade"
+fallback = "cross-fade"

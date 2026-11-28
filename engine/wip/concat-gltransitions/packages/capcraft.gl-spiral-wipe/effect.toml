@@ -1,0 +1,44 @@
+format = 2
+
+# Spiral, ported from gl-transitions (SpiralWipe.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-spiral-wipe"
+name = "Spiral"
+version = 1
+kind = "transition"
+category = "Wipe"
+order = 105
+description = "A spiral arm winds out from the center and widens to reveal the incoming image"
+
+[[param]]
+key = "turns"
+label = "Turns"
+type = "float"
+min = 2.0
+max = 8.0
+default = 3.0
+step = 0.06
+
+[[param]]
+key = "smoothness"
+label = "Softness of the arm's edges"
+type = "float"
+min = 0.0
+max = 0.5
+default = 0.05
+step = 0.005
+
+[[param]]
+key = "clockwise"
+label = "Clockwise"
+type = "bool"
+min = 0
+max = 1
+default = 1.0
+
+[transition]
+entry = "effect.wgsl"
+xfade = "radial"
+fallback = "cross-fade"

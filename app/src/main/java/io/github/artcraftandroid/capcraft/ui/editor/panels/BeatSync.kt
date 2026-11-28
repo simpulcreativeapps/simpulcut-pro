@@ -23,7 +23,7 @@ interface BeatGridSource {
 object BeatSync {
     /** The AI tracker, once it is wired in; it is asked first. */
     @Volatile
-    var ai: BeatGridSource? = null
+    var ai: BeatGridSource? = AiBeats
 
     /** Per clip: whether ramps follow the beat (absent = on when there is music under the clip). */
     val on = mutableStateMapOf<String, Boolean>()
@@ -83,4 +83,45 @@ object TimelineBeats : BeatGridSource {
         val downbeats = beats.filterIndexed { i, _ -> i % 4 == 0 }
         return BeatRamp.BeatGrid.relativeTo(clip.startUs / 1e6, beats, downbeats, bpm)
     }
+}
+
+/**
+ * The beat model (Beat This!), or the engine's basic tracker when its pack is not downloaded: the
+ * grid of the whole music file, shifted onto the timeline under [clip]. Shown in Running processes
+ * with a Terminate that stops it.
+ */
+object AiBeats : BeatGridSource {
+    override suspend fun gridFor(vm: EditorViewModel, clip: ClipView): BeatRamp.BeatGrid? {
+        val music = BeatSync.musicUnder(vm, clip) ?: return null
+        val speed = music.speed.takeIf { it > 0 } ?: 1.0
+        val handle = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.begin(
+            id = "beats-ai",
+            name = "Finding the beat",
+            category = io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AI_EFFECT,
+            ramHintMb = 120f,
+            cancel = { runCatching { io.github.artcraftandroid.capcraft.core.beatsCancel() } },
+        )
+        val grid = try {
+            withContext(Threads.commands) {
+                io.github.artcraftandroid.capcraft.engine.Busy.track {
+                    runCatching { io.github.artcraftandroid.capcraft.core.beatGrid(music.path, vm.path) }.getOrNull()
+                }
+            }
+        } finally {
+            handle.end()
+        }
+        grid ?: return null
+        lastSource = grid.source
+        val fileStart = music.sourceStartUs / 1e6
+        val toTimeline = { t: Double -> music.startUs / 1e6 + (t - fileStart) / speed }
+        val end = (music.startUs + music.durationUs) / 1e6
+        val beats = grid.beatsS.map(toTimeline).filter { it >= music.startUs / 1e6 && it <= end }
+        if (beats.size < 4) return null
+        val downbeats = grid.downbeatsS.map(toTimeline).filter { it >= music.startUs / 1e6 && it <= end }
+        return BeatRamp.BeatGrid.relativeTo(clip.startUs / 1e6, beats, downbeats, grid.bpm.toDouble() * speed)
+    }
+
+    /** "ai" or "dsp": where the last grid came from, for the panel's badge. */
+    @Volatile
+    var lastSource: String? = null
 }

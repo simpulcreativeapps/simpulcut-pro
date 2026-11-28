@@ -22,6 +22,7 @@ concat-text = { path = "crates/concat-text" }
 concat-vision = { path = "crates/concat-vision" }
 concat-assist = { path = "crates/concat-assist" }
 concat-autocut = { path = "crates/concat-autocut" }
+concat-beats-ai = { path = "crates/concat-beats-ai" }
 concat-refine = { path = "crates/concat-refine" }
 concat-clip = { path = "crates/concat-clip" }
 

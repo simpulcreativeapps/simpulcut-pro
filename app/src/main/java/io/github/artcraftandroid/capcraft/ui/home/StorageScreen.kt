@@ -240,6 +240,14 @@ fun scanModules(context: Context): List<DownloadedModule> {
     File(engine, "autocut-clip").takeIf { it.isDirectory }?.let {
         out += DownloadedModule("autocut-clip", "AutoCut AI", "AI vision", sizeOf(it), listOf(it))
     }
+    // The other on-demand AI packs, one folder each.
+    listOf(
+        "beats-ai" to ("AI beat detection" to "Audio"),
+    ).forEach { (folder, info) ->
+        File(engine, folder).takeIf { it.isDirectory }?.let {
+            out += DownloadedModule(folder, info.first, info.second, sizeOf(it), listOf(it))
+        }
+    }
     File(engine, "sounds").takeIf { it.isDirectory }?.let {
         out += DownloadedModule("sounds", "Sound library", "Audio", sizeOf(it), listOf(it))
     }

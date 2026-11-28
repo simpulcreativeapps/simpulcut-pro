@@ -1,0 +1,63 @@
+format = 2
+
+# Shockwave, ported from gl-transitions (Shockwave.glsl) by tools/port.py.
+# Original author: Gilad Levi, github @Giladx; licence MIT.
+
+[effect]
+id = "capcraft.gl-shockwave"
+name = "Shockwave"
+version = 1
+kind = "transition"
+category = "Distort"
+order = 173
+description = "A diagonal shockwave breaks the outgoing image into tiny falling glass tiles. Each tile slips away with a brief chromatic split and neon edge glow, revealing the incoming image beneath it."
+
+[[param]]
+key = "tile_size"
+label = "Tile size"
+type = "float"
+min = 0.012
+max = 0.1
+default = 0.035
+step = 0.00088
+
+[[param]]
+key = "scatter"
+label = "Scatter"
+type = "float"
+min = 0.0
+max = 1.5
+default = 0.85
+step = 0.015
+
+[[param]]
+key = "diagonal"
+label = "Diagonal"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.9
+step = 0.01
+
+[[param]]
+key = "prism"
+label = "Prism"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.65
+step = 0.01
+
+[[param]]
+key = "glow"
+label = "Glow"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.75
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"
+fallback = "cross-fade"

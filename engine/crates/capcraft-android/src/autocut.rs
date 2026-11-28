@@ -421,7 +421,8 @@ impl MobileSession {
         let mut song: Option<MusicAnalysis> = None;
         if let Some(music) = &job.music {
             listener.on_progress(0.7, "music".to_owned());
-            let key = cache_key("autocut-music", &music.path);
+            let with_model = crate::beats_ai::model_installed();
+            let key = cache_key(if with_model { "autocut-music-v2" } else { "autocut-music" }, &music.path);
             let cached = key
                 .as_deref()
                 .and_then(|k| concat_host::media::read_artwork(&job.project, k).ok())
@@ -432,7 +433,25 @@ impl MobileSession {
                     let samples = decode_sound(&music.path, LONGEST_SONG, &cancelled)?;
                     let envelope = cut_audio::envelope(&samples, &cancelled).ok_or_else(|| CANCELLED.to_owned())?;
                     let duration = samples.len() as f64 / f64::from(cut_audio::RATE);
-                    let found = concat_autocut::music::analyse(&envelope, duration);
+                    // The beat model's beats when its pack is in, the energy and
+                    // sections still from the envelope; else the basic tracker.
+                    let by_model = if with_model {
+                        let flag = AtomicBool::new(false);
+                        crate::beats_ai::grid_for(std::path::Path::new(&music.path), std::path::Path::new(&job.project), &flag)
+                            .ok()
+                            .flatten()
+                            .filter(|g| g.source == concat_beats_ai::grid::Source::Ai)
+                    } else {
+                        None
+                    };
+                    let found = match &by_model {
+                        Some(g) => concat_autocut::music::analyse_with_beats(&envelope, duration, &g.beats_s, g.first_downbeat, g.bpm)
+                            .or_else(|| concat_autocut::music::analyse(&envelope, duration)),
+                        None => concat_autocut::music::analyse(&envelope, duration),
+                    };
+                    if let (Some(g), Some(_)) = (&by_model, &found) {
+                        notes.push(format!("Beats found by the beat model ({:.0} BPM).", g.bpm));
+                    }
                     if let (Some(k), Ok(bytes)) = (key.as_deref(), serde_json::to_vec(&found)) {
                         let _ = concat_host::media::write_artwork(&job.project, k, &bytes);
                     }

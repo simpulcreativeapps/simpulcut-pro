@@ -1,0 +1,54 @@
+format = 2
+
+# VHS Tracking, ported from gl-transitions (VhsTracking.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-vhs-tracking"
+name = "VHS Tracking"
+version = 1
+kind = "transition"
+category = "Glitch"
+order = 132
+description = "Tape-tracking bands of white snow roll down the frame, tearing the lines around them, with smeared color, wobbling lines, a jittering strip at the bottom and a dropout flash, as the incoming image is recorded over the outgoing one under the densest band"
+
+[[param]]
+key = "bands"
+label = "Bands"
+type = "int"
+min = 1.0
+max = 4.0
+default = 3.0
+step = 1
+
+[[param]]
+key = "noise"
+label = "Noise"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.6
+step = 0.01
+
+[[param]]
+key = "bleed"
+label = "Bleed"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[[param]]
+key = "wobble"
+label = "Wobble"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fade"
+fallback = "cross-fade"

@@ -1,0 +1,45 @@
+format = 2
+
+# Warp, ported from gl-transitions (DirectionalWarp.glsl) by tools/port.py.
+# Original author: pschroen; licence MIT.
+
+[effect]
+id = "capcraft.gl-directional-warp"
+name = "Warp"
+version = 1
+kind = "transition"
+category = "Distort"
+order = 175
+description = "A diagonal wipe with a warped, smeared edge"
+
+[[param]]
+key = "smoothness"
+label = "Softness of the edge"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.1
+step = 0.01
+
+[[param]]
+key = "direction_x"
+label = "Direction of the wipe X"
+type = "float"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 0.08
+
+[[param]]
+key = "direction_y"
+label = "Direction of the wipe Y"
+type = "float"
+min = -2.0
+max = 2.0
+default = -1.0
+step = 0.04
+
+[transition]
+entry = "effect.wgsl"
+xfade = "smoothleft"
+fallback = "cross-fade"

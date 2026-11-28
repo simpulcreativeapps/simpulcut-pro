@@ -1,0 +1,72 @@
+format = 2
+
+# Water Drop, ported from gl-transitions (WaterDrop.glsl) by tools/port.py.
+# Original author: Paweł Płóciennik; licence MIT.
+
+[effect]
+id = "capcraft.gl-water-drop"
+name = "Water Drop"
+version = 1
+kind = "transition"
+category = "Distort"
+order = 172
+description = "A drop falls into the image like into still water: round ripples spread out from where it hits, bending the image with glints on their slopes, the incoming image shows up inside the leading ripple, and the water calms down"
+
+[[param]]
+key = "amplitude"
+label = "Amplitude"
+type = "float"
+min = 10.0
+max = 80.0
+default = 30.0
+step = 0.7
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "float"
+min = 0.0
+max = 80.0
+default = 30.0
+step = 0.8
+
+[[param]]
+key = "center_x"
+label = "Center X"
+type = "float"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 0.08
+
+[[param]]
+key = "center_y"
+label = "Center Y"
+type = "float"
+min = -1.0
+max = 1.0
+default = 0.5
+step = 0.02
+
+[[param]]
+key = "refraction"
+label = "Refraction"
+type = "float"
+min = 0.0
+max = 0.08
+default = 0.015
+step = 0.0008
+
+[[param]]
+key = "highlight"
+label = "Highlight"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"
+fallback = "cross-fade"

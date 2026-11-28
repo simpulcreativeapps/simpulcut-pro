@@ -38,6 +38,7 @@ pub mod autocut;
 pub mod autocut_ai;
 pub mod background;
 pub mod beats;
+pub mod beats_ai;
 pub mod body;
 pub mod cutout;
 pub mod deflicker;

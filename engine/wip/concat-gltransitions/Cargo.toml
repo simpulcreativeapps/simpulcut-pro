@@ -1,0 +1,23 @@
+# Work in progress, outside the engine workspace on purpose: `crates/*` are
+# workspace members, and a crate that is not wired in yet would change every
+# engine build. Its packages move into concat-effects/packages when it is
+# integrated (see INTEGRATION.md).
+[workspace]
+
+[package]
+name = "concat-gltransitions"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+description = "Transitions from the gl-transitions collection (MIT), ported to SimpulCut's WGSL transition packages."
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+# The checks the app itself runs: each package loads the way the catalogue
+# loads it (manifest, knobs, the stitched WGSL parsed and validated by
+# naga), and its probes are drawn by the real compositor when a GPU adapter
+# (a software one does) is there.
+concat-effects = { path = "../../crates/concat-effects" }
+concat-render = { path = "../../crates/concat-render" }

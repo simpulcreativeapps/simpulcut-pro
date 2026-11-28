@@ -1,0 +1,45 @@
+format = 2
+
+# Book Page, ported from gl-transitions (BookFlip.glsl) by tools/port.py.
+# Original author: hong; licence MIT.
+
+[effect]
+id = "capcraft.gl-book-flip"
+name = "Book Page"
+version = 1
+kind = "transition"
+category = "3D"
+order = 152
+description = "The right half of the outgoing image is a book page that turns over from right to left on the spine at the middle of the frame, curling near its free edge, its back bringing the left half of the incoming image"
+
+[[param]]
+key = "perspective"
+label = "Perspective"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[[param]]
+key = "shading"
+label = "Shading"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.6
+step = 0.01
+
+[[param]]
+key = "curl"
+label = "Curl"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "revealleft"
+fallback = "cross-fade"

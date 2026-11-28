@@ -1,0 +1,18 @@
+format = 2
+
+# Glitch Memories, ported from gl-transitions (GlitchMemories.glsl) by tools/port.py.
+# Original author: Gunnar Roth; licence MIT.
+
+[effect]
+id = "capcraft.gl-glitch-memories"
+name = "Glitch Memories"
+version = 1
+kind = "transition"
+category = "Glitch"
+order = 130
+description = "A crossfade with glitchy, color-shifted blocks"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "pixelize"
+fallback = "cross-fade"

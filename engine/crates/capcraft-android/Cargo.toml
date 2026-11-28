@@ -22,6 +22,7 @@ concat-assist.workspace = true
 concat-autocut.workspace = true
 concat-clip.workspace = true
 concat-refine.workspace = true
+concat-beats-ai.workspace = true
 concat-media.workspace = true
 concat-export.workspace = true
 concat-effects.workspace = true

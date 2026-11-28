@@ -1,0 +1,62 @@
+format = 2
+
+# Inside Cube, ported from gl-transitions (InsideCube.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-inside-cube"
+name = "Inside Cube"
+version = 1
+kind = "transition"
+category = "3D"
+order = 155
+description = "The camera stands inside a cube: the outgoing image covers the wall in front of it and the view turns toward the next inner wall, so the outgoing image swings away in perspective as the incoming one turns into view, the walls darkening into the shaded inner corner between them"
+
+[[param]]
+key = "direction_x"
+label = "Direction X"
+type = "float"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 0.08
+
+[[param]]
+key = "direction_y"
+label = "Direction Y"
+type = "float"
+min = -2.0
+max = 2.0
+default = 1.0
+step = 0.04
+
+[[param]]
+key = "fov"
+label = "Fov"
+type = "float"
+min = 60.0
+max = 120.0
+default = 90.0
+step = 0.6
+
+[[param]]
+key = "shading"
+label = "Shading"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.6
+step = 0.01
+
+[[param]]
+key = "background"
+label = "Background"
+type = "color"
+min = 0
+max = 4294967295
+default = 4279703322
+
+[transition]
+entry = "effect.wgsl"
+xfade = "slideleft"
+fallback = "cross-fade"

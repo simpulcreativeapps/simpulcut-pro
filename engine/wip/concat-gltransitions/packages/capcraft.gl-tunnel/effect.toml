@@ -1,0 +1,36 @@
+format = 2
+
+# Tunnel, ported from gl-transitions (Tunnel.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-tunnel"
+name = "Tunnel"
+version = 1
+kind = "transition"
+category = "Zoom"
+order = 125
+description = "The camera flies down a tunnel lined with the outgoing image toward the incoming one, which opens at its far end and grows to fill the frame"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "float"
+min = 0.5
+max = 10.0
+default = 6.0
+step = 0.095
+
+[[param]]
+key = "twist"
+label = "Twist"
+type = "float"
+min = -2.0
+max = 2.0
+default = 0.5
+step = 0.04
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"
+fallback = "cross-fade"

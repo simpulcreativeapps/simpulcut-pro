@@ -1,0 +1,63 @@
+format = 2
+
+# Vortex, ported from gl-transitions (Vortex.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-vortex"
+name = "Vortex"
+version = 1
+kind = "transition"
+category = "Distort"
+order = 179
+description = "The outgoing image breaks into hundreds of small squares that a tornado carries away along a spiral around the center, from the eye outward, uncovering the incoming image"
+
+[[param]]
+key = "grid"
+label = "Number of rows of squares"
+type = "int"
+min = 4.0
+max = 40.0
+default = 24.0
+step = 1
+
+[[param]]
+key = "center_x"
+label = "Center X"
+type = "float"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 0.08
+
+[[param]]
+key = "center_y"
+label = "Center Y"
+type = "float"
+min = -1.0
+max = 1.0
+default = 0.5
+step = 0.02
+
+[[param]]
+key = "spin"
+label = "Spin"
+type = "float"
+min = -4.0
+max = 4.0
+default = 1.0
+step = 0.08
+
+[[param]]
+key = "randomness"
+label = "Randomness"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.2
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "radial"
+fallback = "cross-fade"

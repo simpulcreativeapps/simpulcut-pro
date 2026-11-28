@@ -1,0 +1,27 @@
+format = 2
+
+# Zoom Wipe, ported from gl-transitions (ZoomWipeLeft.glsl) by tools/port.py.
+# Original author: Handk; licence MIT.
+
+[effect]
+id = "capcraft.gl-zoom-wipe"
+name = "Zoom Wipe"
+version = 1
+kind = "transition"
+category = "Wipe"
+order = 110
+description = "Zooms into the outgoing image, then the incoming one wipes in from right to left"
+
+[[param]]
+key = "zoom_quickness"
+label = "Zoom quickness"
+type = "float"
+min = 0.0
+max = 1.6
+default = 0.8
+step = 0.016
+
+[transition]
+entry = "effect.wgsl"
+xfade = "wipeleft"
+fallback = "cross-fade"

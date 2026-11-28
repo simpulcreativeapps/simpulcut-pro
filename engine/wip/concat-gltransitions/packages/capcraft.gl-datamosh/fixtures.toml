@@ -1,0 +1,16 @@
+# The ends of the cut: nothing of the incoming picture before it starts,
+# nothing of the outgoing one after it ends.
+
+[[probe]]
+name = "start"
+input = [0.8, 0.5, 0.3, 1.0]
+to = [0.05, 0.15, 0.4, 1.0]
+progress = 0.0
+expect = [0.8, 0.5, 0.3, 1.0]
+
+[[probe]]
+name = "end"
+input = [0.8, 0.5, 0.3, 1.0]
+to = [0.05, 0.15, 0.4, 1.0]
+progress = 1.0
+expect = [0.05, 0.15, 0.4, 1.0]

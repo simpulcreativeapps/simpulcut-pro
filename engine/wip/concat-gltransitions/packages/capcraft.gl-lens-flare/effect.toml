@@ -1,0 +1,53 @@
+format = 2
+
+# Lens Flare, ported from gl-transitions (LensFlare.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-lens-flare"
+name = "Lens Flare"
+version = 1
+kind = "transition"
+category = "Light"
+order = 160
+description = "A bright light sweeps across the frame and flares the lens: a long thin horizontal streak, a glowing core and a trail of colored ghost reflections; at its peak the incoming image spreads out from the light under its glare"
+
+[[param]]
+key = "angle"
+label = "Angle"
+type = "float"
+min = -90.0
+max = 90.0
+default = -12.0
+step = 1.8
+
+[[param]]
+key = "height"
+label = "Height"
+type = "float"
+min = -0.5
+max = 0.5
+default = 0.18
+step = 0.01
+
+[[param]]
+key = "power"
+label = "Brightness of the flare"
+type = "float"
+min = 0.0
+max = 2.0
+default = 1.0
+step = 0.02
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4284062207
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fadewhite"
+fallback = "cross-fade"

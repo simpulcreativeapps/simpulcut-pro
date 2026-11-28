@@ -1,0 +1,63 @@
+format = 2
+
+# Sphere, ported from gl-transitions (Sphere.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-sphere"
+name = "Sphere"
+version = 1
+kind = "transition"
+category = "3D"
+order = 153
+description = "The outgoing image wraps itself onto a shaded ball that shrinks and rolls away, revealing the incoming image under its shadow"
+
+[[param]]
+key = "direction_x"
+label = "Direction X"
+type = "float"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 0.08
+
+[[param]]
+key = "direction_y"
+label = "Direction Y"
+type = "float"
+min = -2.0
+max = 2.0
+default = 1.0
+step = 0.04
+
+[[param]]
+key = "size"
+label = "Size"
+type = "float"
+min = 0.1
+max = 0.5
+default = 0.3
+step = 0.004
+
+[[param]]
+key = "shading"
+label = "Shading"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.6
+step = 0.01
+
+[[param]]
+key = "shadow"
+label = "Shadow"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"
+fallback = "cross-fade"

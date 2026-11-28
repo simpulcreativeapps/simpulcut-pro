@@ -1,0 +1,33 @@
+[package]
+name = "concat-beats-ai"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Where a song's beats and bars fall: Beat This! (small0, MIT) on ONNX Runtime, with the reference preprocessing and minimal postprocessing, and the DSP tracker as the fallback."
+publish = false
+
+[features]
+# The model runner. Off, the crate is the pure logic (resampling, the log-mel
+# spectrogram, chunking, postprocessing, the grid, cache and download loop),
+# which is what the PC tests run: model inference is only ever tested on the
+# phone.
+default = ["onnx"]
+onnx = ["dep:ort", "dep:concat-vision"]
+
+[dependencies]
+# The grid is cached beside the project as JSON, like AutoCut's analysis.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+concat-vision = { workspace = true, features = ["infer"], optional = true }
+
+# The ONNX Runtime API: the same split concat-vision and concat-assist make.
+[target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
+ort = { workspace = true, features = ["api-27"], optional = true }
+
+[target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
+ort = { workspace = true, features = ["api-23", "load-dynamic"], optional = true }
+
+[lints]
+workspace = true

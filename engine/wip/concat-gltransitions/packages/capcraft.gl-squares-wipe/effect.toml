@@ -1,0 +1,63 @@
+format = 2
+
+# Squares Wipe, ported from gl-transitions (SquaresWipe.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-squares-wipe"
+name = "Squares Wipe"
+version = 1
+kind = "transition"
+category = "Wipe"
+order = 107
+description = "Squares grow along a diagonal sweep to reveal the incoming image"
+
+[[param]]
+key = "squares_x"
+label = "Squares X"
+type = "int"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 1
+
+[[param]]
+key = "squares_y"
+label = "Squares Y"
+type = "int"
+min = -20.0
+max = 20.0
+default = 10.0
+step = 1
+
+[[param]]
+key = "direction_x"
+label = "Direction of the sweep X"
+type = "float"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 0.08
+
+[[param]]
+key = "direction_y"
+label = "Direction of the sweep Y"
+type = "float"
+min = -2.0
+max = 2.0
+default = 1.0
+step = 0.04
+
+[[param]]
+key = "smoothness"
+label = "Softness of the sweep"
+type = "float"
+min = 0.0
+max = 3.2
+default = 1.6
+step = 0.032
+
+[transition]
+entry = "effect.wgsl"
+xfade = "wiperight"
+fallback = "cross-fade"

@@ -1,0 +1,35 @@
+format = 2
+
+# TV Off, ported from gl-transitions (TvTurnOff.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-tv-off"
+name = "TV Off"
+version = 1
+kind = "transition"
+category = "Glitch"
+order = 136
+description = "The outgoing image collapses into a glowing line and a dot, like an old TV turned off, then the incoming image powers on from the dot"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4278190080
+
+[[param]]
+key = "glow"
+label = "Glow"
+type = "float"
+min = 0.0
+max = 2.0
+default = 1.0
+step = 0.02
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fadeblack"
+fallback = "cross-fade"

@@ -1,0 +1,45 @@
+format = 2
+
+# Polka Dots, ported from gl-transitions (PolkaDotsCurtain.glsl) by tools/port.py.
+# Original author: bobylito; licence MIT.
+
+[effect]
+id = "capcraft.gl-polka-dots"
+name = "Polka Dots"
+version = 1
+kind = "transition"
+category = "Shape"
+order = 145
+description = "The incoming image appears through growing polka dots"
+
+[[param]]
+key = "dots"
+label = "Dots"
+type = "float"
+min = 0.0
+max = 40.0
+default = 20.0
+step = 0.4
+
+[[param]]
+key = "center_x"
+label = "Center X"
+type = "float"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 0.08
+
+[[param]]
+key = "center_y"
+label = "Center Y"
+type = "float"
+min = -1.0
+max = 1.0
+default = 0.0
+step = 0.02
+
+[transition]
+entry = "effect.wgsl"
+xfade = "circleopen"
+fallback = "cross-fade"

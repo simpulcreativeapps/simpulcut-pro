@@ -1,0 +1,18 @@
+format = 2
+
+# Dreamy, ported from gl-transitions (Dreamy.glsl) by tools/port.py.
+# Original author: mikolalysenko; licence MIT.
+
+[effect]
+id = "capcraft.gl-dreamy"
+name = "Dreamy"
+version = 1
+kind = "transition"
+category = "Distort"
+order = 178
+description = "A crossfade with a gentle wavy distortion"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fade"
+fallback = "cross-fade"

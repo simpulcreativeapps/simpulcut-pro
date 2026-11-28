@@ -1,0 +1,27 @@
+format = 2
+
+# TV Static, ported from gl-transitions (TvStatic.glsl) by tools/port.py.
+# Original author: Brandon Anzaldi; licence MIT.
+
+[effect]
+id = "capcraft.gl-tv-static"
+name = "TV Static"
+version = 1
+kind = "transition"
+category = "Glitch"
+order = 133
+description = "Cuts to full-screen TV static, then to the incoming image"
+
+[[param]]
+key = "offset"
+label = "Offset"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.05
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fadegrays"
+fallback = "cross-fade"

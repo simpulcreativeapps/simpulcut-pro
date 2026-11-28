@@ -1,0 +1,54 @@
+format = 2
+
+# Bokeh, ported from gl-transitions (BokehDissolve.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-bokeh"
+name = "Bokeh"
+version = 1
+kind = "transition"
+category = "Light"
+order = 166
+description = "The image falls out of focus like a camera lens, its highlights swelling into large bright bokeh discs, and the incoming image sharpens back out of its own bokeh"
+
+[[param]]
+key = "radius"
+label = "Radius"
+type = "float"
+min = 0.01
+max = 0.15
+default = 0.05
+step = 0.0014
+
+[[param]]
+key = "blades"
+label = "Blades"
+type = "int"
+min = 0.0
+max = 9.0
+default = 0.0
+step = 1
+
+[[param]]
+key = "threshold"
+label = "Threshold"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.7
+step = 0.01
+
+[[param]]
+key = "power"
+label = "Intensity"
+type = "float"
+min = 0.0
+max = 3.0
+default = 1.0
+step = 0.03
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fade"
+fallback = "cross-fade"

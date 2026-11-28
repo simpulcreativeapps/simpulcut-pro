@@ -1,0 +1,18 @@
+format = 2
+
+# Flip, ported from gl-transitions (SimpleFlip.glsl) by tools/port.py.
+# Original author: nwoeanhinnogaehr; licence MIT.
+
+[effect]
+id = "capcraft.gl-flip"
+name = "Flip"
+version = 1
+kind = "transition"
+category = "3D"
+order = 150
+description = "The outgoing image flips around the vertical axis into the incoming one"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "squeezeh"
+fallback = "cross-fade"

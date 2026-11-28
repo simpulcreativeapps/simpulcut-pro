@@ -1,0 +1,71 @@
+format = 2
+
+# Grid Flip, ported from gl-transitions (GridFlip.glsl) by tools/port.py.
+# Original author: TimDonselaar; licence MIT.
+
+[effect]
+id = "capcraft.gl-grid-flip"
+name = "Grid Flip"
+version = 1
+kind = "transition"
+category = "3D"
+order = 151
+description = "The image splits into a grid of cards that lift apart and turn over in perspective one after another, each one showing its part of the incoming image on its back"
+
+[[param]]
+key = "size_x"
+label = "Size X"
+type = "int"
+min = -4.0
+max = 4.0
+default = 2.0
+step = 1
+
+[[param]]
+key = "size_y"
+label = "Size Y"
+type = "int"
+min = -8.0
+max = 8.0
+default = 4.0
+step = 1
+
+[[param]]
+key = "pause"
+label = "Pause"
+type = "float"
+min = 0.0
+max = 0.4
+default = 0.1
+step = 0.004
+
+[[param]]
+key = "divider_width"
+label = "Divider width"
+type = "float"
+min = 0.0
+max = 0.4
+default = 0.05
+step = 0.004
+
+[[param]]
+key = "bgcolor"
+label = "Color behind the tiles"
+type = "color"
+min = 0
+max = 4294967295
+default = 4278190080
+
+[[param]]
+key = "randomness"
+label = "Randomness"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.1
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "dissolve"
+fallback = "cross-fade"

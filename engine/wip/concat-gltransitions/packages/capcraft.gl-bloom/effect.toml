@@ -1,0 +1,53 @@
+format = 2
+
+# Bloom, ported from gl-transitions (BloomDissolve.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-bloom"
+name = "Bloom"
+version = 1
+kind = "transition"
+category = "Light"
+order = 162
+description = "The highlights of the outgoing image blow out into a soft, wide glow that floods the frame; under it the incoming image takes over, then the glow subsides back into its highlights while the image stays sharp"
+
+[[param]]
+key = "spread"
+label = "Spread"
+type = "float"
+min = 0.0
+max = 0.6
+default = 0.25
+step = 0.006
+
+[[param]]
+key = "threshold"
+label = "Threshold"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.6
+step = 0.01
+
+[[param]]
+key = "power"
+label = "Brightness of the glow"
+type = "float"
+min = 0.0
+max = 4.0
+default = 1.5
+step = 0.04
+
+[[param]]
+key = "tint"
+label = "Tint"
+type = "color"
+min = 0
+max = 4294967295
+default = 4294960831
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fadewhite"
+fallback = "cross-fade"

@@ -1,0 +1,52 @@
+format = 2
+
+# Gooey, ported from gl-transitions (GooeyWipe.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-gooey-wipe"
+name = "Gooey"
+version = 1
+kind = "transition"
+category = "Wipe"
+order = 108
+description = "Soft, glossy blobs of liquid pop up over the outgoing image, swell and melt into each other, revealing the incoming image until they cover the whole frame"
+
+[[param]]
+key = "blobs"
+label = "Blobs"
+type = "float"
+min = 2.0
+max = 12.0
+default = 5.0
+step = 0.1
+
+[[param]]
+key = "smoothness"
+label = "Smoothness"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.5
+step = 0.01
+
+[[param]]
+key = "highlight"
+label = "Highlight"
+type = "color"
+min = 0
+max = 4294967295
+default = 4294967295
+
+[[param]]
+key = "shadow"
+label = "Shadow"
+type = "color"
+min = 0
+max = 4294967295
+default = 4278190080
+
+[transition]
+entry = "effect.wgsl"
+xfade = "wipedown"
+fallback = "cross-fade"

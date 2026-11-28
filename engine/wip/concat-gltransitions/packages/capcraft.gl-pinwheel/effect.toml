@@ -1,0 +1,27 @@
+format = 2
+
+# Pinwheel, ported from gl-transitions (Pinwheel.glsl) by tools/port.py.
+# Original author: Mr Speaker; licence MIT.
+
+[effect]
+id = "capcraft.gl-pinwheel"
+name = "Pinwheel"
+version = 1
+kind = "transition"
+category = "Shape"
+order = 142
+description = "A spinning pinwheel reveals the incoming image"
+
+[[param]]
+key = "speed"
+label = "Rotation speed"
+type = "float"
+min = 0.0
+max = 4.0
+default = 2.0
+step = 0.04
+
+[transition]
+entry = "effect.wgsl"
+xfade = "radial"
+fallback = "cross-fade"

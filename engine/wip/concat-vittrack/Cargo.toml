@@ -1,0 +1,30 @@
+# Work in progress, outside the engine workspace on purpose: `crates/*` are
+# workspace members, and a crate that is not wired in yet would change every
+# engine build. Moves to `engine/crates/concat-vittrack` when it is
+# integrated (see INTEGRATION.md).
+[workspace]
+
+[package]
+name = "concat-vittrack"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+description = "Follows a box through a clip: OpenCV Zoo's VitTrack (Apache-2.0, 0.7 MB, compiled in) with its exact pre- and post-processing, lost/re-acquire and a light smoothing."
+publish = false
+
+[features]
+# The model runner. Off, the crate is the pure logic (crops, the Hann
+# window, the score map, the box maths, the clip loop), which is what the
+# PC tests run: model inference is only ever tested on the phone.
+default = ["onnx"]
+onnx = ["dep:ort"]
+
+[dependencies]
+log = "0.4"
+
+# The ONNX Runtime API: the same split concat-vision makes, and says why.
+[target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-native", "copy-dylibs", "api-27"], optional = true }
+
+[target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-native", "copy-dylibs", "api-23", "load-dynamic"], optional = true }

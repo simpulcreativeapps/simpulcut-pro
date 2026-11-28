@@ -1,0 +1,27 @@
+format = 2
+
+# Honeycomb, ported from gl-transitions (Honeycomb.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-honeycomb"
+name = "Honeycomb"
+version = 1
+kind = "transition"
+category = "Shape"
+order = 147
+description = "The image splits into hexagons that spin and shrink away in a wave from the center, uncovering the incoming image"
+
+[[param]]
+key = "size"
+label = "Size"
+type = "float"
+min = 2.0
+max = 30.0
+default = 6.0
+step = 0.28
+
+[transition]
+entry = "effect.wgsl"
+xfade = "dissolve"
+fallback = "cross-fade"

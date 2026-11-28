@@ -1,0 +1,27 @@
+format = 2
+
+# Overexposure, ported from gl-transitions (Overexposure.glsl) by tools/port.py.
+# Original author: Ben Zhang; licence MIT.
+
+[effect]
+id = "capcraft.gl-overexposure"
+name = "Overexposure"
+version = 1
+kind = "transition"
+category = "Light"
+order = 163
+description = "A crossfade through a washed-out, overexposed white"
+
+[[param]]
+key = "strength"
+label = "Amount of overexposure"
+type = "float"
+min = 0.0
+max = 1.2
+default = 0.6
+step = 0.012
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fadewhite"
+fallback = "cross-fade"

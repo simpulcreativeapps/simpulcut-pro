@@ -1,0 +1,26 @@
+format = 2
+
+# Burn Through, ported from gl-transitions (BurnThrough.glsl) by tools/port.py.
+# Original author: liubailin2020@gmail.com; licence MIT.
+
+[effect]
+id = "capcraft.gl-burn-through"
+name = "Burn Through"
+version = 1
+kind = "transition"
+category = "Distort"
+order = 177
+description = "The outgoing image burns away in noisy, glowing patches"
+
+[[param]]
+key = "burn_color"
+label = "Color of the burning edges"
+type = "color"
+min = 0
+max = 4294967295
+default = 4294934528
+
+[transition]
+entry = "effect.wgsl"
+xfade = "fadewhite"
+fallback = "cross-fade"

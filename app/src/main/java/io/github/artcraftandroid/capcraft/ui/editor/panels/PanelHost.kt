@@ -703,6 +703,13 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                             )
                         }
                     }
+                    if (music != null && syncing) {
+                        io.github.artcraftandroid.capcraft.ui.common.PackRow(
+                            io.github.artcraftandroid.capcraft.ui.common.Packs.beats,
+                            Modifier.padding(top = 8.dp),
+                            installedText = "On: beats come from the beat model",
+                        )
+                    }
                     val slow = current != null && ramps.wantsSmoothing(current) && clip.kind == "video"
                     if (slow) {
                         val running = RampSmoothing.progress[clip.id]

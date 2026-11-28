@@ -1,0 +1,53 @@
+format = 2
+
+# Shutter, ported from gl-transitions (ShutterWipe.glsl) by tools/port.py.
+# Original author: gre; licence MIT.
+
+[effect]
+id = "capcraft.gl-shutter-wipe"
+name = "Shutter"
+version = 1
+kind = "transition"
+category = "Wipe"
+order = 109
+description = "A camera's focal-plane shutter fires across the frame, seen through the camera's gate: thin metal blades fan down from a tight stack above it until they overlap over the whole frame, then keep running down and stack below it, uncovering the incoming image from the top"
+
+[[param]]
+key = "blades"
+label = "Number of metal blades"
+type = "int"
+min = 3.0
+max = 10.0
+default = 5.0
+step = 1
+
+[[param]]
+key = "tilt"
+label = "Tilt"
+type = "float"
+min = 0.0
+max = 0.2
+default = 0.06
+step = 0.002
+
+[[param]]
+key = "gate"
+label = "Gate"
+type = "float"
+min = 0.0
+max = 0.08
+default = 0.035
+step = 0.0008
+
+[[param]]
+key = "color"
+label = "Color of the metal blades"
+type = "color"
+min = 0
+max = 4294967295
+default = 4279703322
+
+[transition]
+entry = "effect.wgsl"
+xfade = "vertopen"
+fallback = "cross-fade"

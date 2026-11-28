@@ -1,0 +1,27 @@
+format = 2
+
+# Cross Zoom, ported from gl-transitions (CrossZoom.glsl) by tools/port.py.
+# Original author: rectalogic; licence MIT.
+
+[effect]
+id = "capcraft.gl-cross-zoom"
+name = "Cross Zoom"
+version = 1
+kind = "transition"
+category = "Zoom"
+order = 120
+description = "A crossfade through a strong zoom blur"
+
+[[param]]
+key = "strength"
+label = "Blur strength"
+type = "float"
+min = 0.0
+max = 1.0
+default = 0.4
+step = 0.01
+
+[transition]
+entry = "effect.wgsl"
+xfade = "zoomin"
+fallback = "cross-fade"

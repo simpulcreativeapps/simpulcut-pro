@@ -1,0 +1,18 @@
+format = 2
+
+# Glitch Displace, ported from gl-transitions (GlitchDisplace.glsl) by tools/port.py.
+# Original author: Matt DesLauriers; licence MIT.
+
+[effect]
+id = "capcraft.gl-glitch-displace"
+name = "Glitch Displace"
+version = 1
+kind = "transition"
+category = "Glitch"
+order = 131
+description = "Blocks of the image are displaced in a glitch that flashes into the incoming image"
+
+[transition]
+entry = "effect.wgsl"
+xfade = "pixelize"
+fallback = "cross-fade"
