@@ -869,6 +869,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_assist_warm(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_autoblur_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_autoblur_pack_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_autoblur_pack_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_autoblur_pack_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_autoblur_pack_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_autocut_cancel(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_autocut_ai_cancel(
@@ -1048,6 +1058,16 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_assist_apply(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_assist_plan(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_autoblur_apply(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_autoblur_boxes(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_autoblur_find(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_autoblur_restore(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_autoblur_toggle(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_autocut_last_summary(
     ): Int
@@ -1304,6 +1324,16 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_assist_plan(`ptr`: Long,`modelId`: RustBuffer.ByValue,`request`: RustBuffer.ByValue,`selected`: RustBuffer.ByValue,`playheadUs`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_autoblur_apply(`ptr`: Long,`clipId`: RustBuffer.ByValue,`faces`: Byte,`plates`: Byte,`mosaic`: Byte,`strength`: Float,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_autoblur_boxes(`ptr`: Long,`clipId`: RustBuffer.ByValue,`seconds`: Double,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_autoblur_find(`ptr`: Long,`clipId`: RustBuffer.ByValue,`faces`: Byte,`plates`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_autoblur_restore(`ptr`: Long,`clipId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_autoblur_toggle(`ptr`: Long,`clipId`: RustBuffer.ByValue,`track`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_autocut_last_summary(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_autocut_run(`ptr`: Long,`sources`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1556,6 +1586,16 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_func_assist_warm(`modelId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_autoblur_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_autoblur_pack_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_autoblur_pack_delete(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_autoblur_pack_download(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_autoblur_pack_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_autocut_cancel(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_autocut_ai_cancel(uniffi_out_err: UniffiRustCallStatus, 
@@ -1897,6 +1937,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_assist_warm() and 0xFFFF) != 11188) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_autoblur_cancel() and 0xFFFF) != 12184) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_autoblur_pack_cancel() and 0xFFFF) != 11330) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_autoblur_pack_delete() and 0xFFFF) != 48270) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_autoblur_pack_download() and 0xFFFF) != 38676) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_autoblur_pack_status() and 0xFFFF) != 22100) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_autocut_cancel() and 0xFFFF) != 34834) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2165,6 +2220,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_assist_plan() and 0xFFFF) != 53839) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_autoblur_apply() and 0xFFFF) != 55939) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_autoblur_boxes() and 0xFFFF) != 37446) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_autoblur_find() and 0xFFFF) != 32237) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_autoblur_restore() and 0xFFFF) != 56441) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_autoblur_toggle() and 0xFFFF) != 11168) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_autocut_last_summary() and 0xFFFF) != 53440) {
@@ -3427,6 +3497,35 @@ public interface MobileSessionInterface {
     fun `assistPlan`(`modelId`: kotlin.String, `request`: kotlin.String, `selected`: kotlin.String, `playheadUs`: kotlin.Long): AssistPlan
     
     /**
+     * Writes the blurred copy and points the clip at it (one undo step), on a
+     * thread of its own: progress "write", then `on_done(view)`.
+     */
+    fun `autoblurApply`(`clipId`: kotlin.String, `faces`: kotlin.Boolean, `plates`: kotlin.Boolean, `mosaic`: kotlin.Boolean, `strength`: kotlin.Float, `listener`: SpeechListener)
+    
+    /**
+     * The boxes found on clip `clip_id`'s file at `seconds` (file time).
+     */
+    fun `autoblurBoxes`(`clipId`: kotlin.String, `seconds`: kotlin.Double): List<BlurBox>
+    
+    /**
+     * Finds the faces (`faces`) and plates (`plates`, when the pack is in)
+     * through video clip `clip_id`'s file, on a thread of its own:
+     * progress "find", then `on_done(None)`; the boxes are then read with
+     * [`MobileSession::autoblur_boxes`].
+     */
+    fun `autoblurFind`(`clipId`: kotlin.String, `faces`: kotlin.Boolean, `plates`: kotlin.Boolean, `listener`: SpeechListener)
+    
+    /**
+     * Points `clip_id` back at the file it was blurred from.
+     */
+    fun `autoblurRestore`(`clipId`: kotlin.String): TimelineView
+    
+    /**
+     * Keeps followed thing `track` clear (or blurs it again).
+     */
+    fun `autoblurToggle`(`clipId`: kotlin.String, `track`: kotlin.UInt)
+    
+    /**
      * What the last AutoCut finished in this project did.
      */
     fun `autocutLastSummary`(): AutoCutSummary?
@@ -4180,6 +4279,105 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
     }
     )
     }
+    
+
+    
+    /**
+     * Writes the blurred copy and points the clip at it (one undo step), on a
+     * thread of its own: progress "write", then `on_done(view)`.
+     */
+    @Throws(MobileException::class)override fun `autoblurApply`(`clipId`: kotlin.String, `faces`: kotlin.Boolean, `plates`: kotlin.Boolean, `mosaic`: kotlin.Boolean, `strength`: kotlin.Float, `listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_autoblur_apply(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterBoolean.lower(`faces`),
+        FfiConverterBoolean.lower(`plates`),
+        FfiConverterBoolean.lower(`mosaic`),
+        FfiConverterFloat.lower(`strength`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The boxes found on clip `clip_id`'s file at `seconds` (file time).
+     */override fun `autoblurBoxes`(`clipId`: kotlin.String, `seconds`: kotlin.Double): List<BlurBox> {
+            return FfiConverterSequenceTypeBlurBox.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_autoblur_boxes(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterDouble.lower(`seconds`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Finds the faces (`faces`) and plates (`plates`, when the pack is in)
+     * through video clip `clip_id`'s file, on a thread of its own:
+     * progress "find", then `on_done(None)`; the boxes are then read with
+     * [`MobileSession::autoblur_boxes`].
+     */
+    @Throws(MobileException::class)override fun `autoblurFind`(`clipId`: kotlin.String, `faces`: kotlin.Boolean, `plates`: kotlin.Boolean, `listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_autoblur_find(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterBoolean.lower(`faces`),
+        FfiConverterBoolean.lower(`plates`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Points `clip_id` back at the file it was blurred from.
+     */
+    @Throws(MobileException::class)override fun `autoblurRestore`(`clipId`: kotlin.String): TimelineView {
+            return FfiConverterTypeTimelineView.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_autoblur_restore(
+        it,
+        
+        FfiConverterString.lower(`clipId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Keeps followed thing `track` clear (or blurs it again).
+     */override fun `autoblurToggle`(`clipId`: kotlin.String, `track`: kotlin.UInt)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_autoblur_toggle(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterUInt.lower(`track`),_status)
+}
+    }
+    
     
 
     
@@ -7926,6 +8124,53 @@ public object FfiConverterTypeAutoCutSummary: FfiConverterRustBuffer<AutoCutSumm
 
 
 /**
+ * The plates pack's state.
+ */
+data class AutoblurPackStatus (
+    /**
+     * Downloaded.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * The download, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAutoblurPackStatus: FfiConverterRustBuffer<AutoblurPackStatus> {
+    override fun read(buf: ByteBuffer): AutoblurPackStatus {
+        return AutoblurPackStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AutoblurPackStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`)
+    )
+
+    override fun write(value: AutoblurPackStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+    }
+}
+
+
+
+/**
  * The pack's state, for the AutoCut panel and Manage storage.
  */
 data class AutocutAiStatus (
@@ -8125,6 +8370,93 @@ public object FfiConverterTypeBeatsPackStatus: FfiConverterRustBuffer<BeatsPackS
             FfiConverterULong.write(value.`bytes`, buf)
             FfiConverterULong.write(value.`downloadBytes`, buf)
             FfiConverterULong.write(value.`ramMb`, buf)
+    }
+}
+
+
+
+/**
+ * One box on the frame asked about, as fractions.
+ */
+data class BlurBox (
+    /**
+     * The followed thing it belongs to (what a tap keeps clear).
+     */
+    var `track`: kotlin.UInt
+    , 
+    /**
+     * "face" or "plate".
+     */
+    var `kind`: kotlin.String
+    , 
+    /**
+     * Left.
+     */
+    var `x`: kotlin.Float
+    , 
+    /**
+     * Top.
+     */
+    var `y`: kotlin.Float
+    , 
+    /**
+     * Width.
+     */
+    var `w`: kotlin.Float
+    , 
+    /**
+     * Height.
+     */
+    var `h`: kotlin.Float
+    , 
+    /**
+     * Kept clear by a tap.
+     */
+    var `excluded`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBlurBox: FfiConverterRustBuffer<BlurBox> {
+    override fun read(buf: ByteBuffer): BlurBox {
+        return BlurBox(
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BlurBox) = (
+            FfiConverterUInt.allocationSize(value.`track`) +
+            FfiConverterString.allocationSize(value.`kind`) +
+            FfiConverterFloat.allocationSize(value.`x`) +
+            FfiConverterFloat.allocationSize(value.`y`) +
+            FfiConverterFloat.allocationSize(value.`w`) +
+            FfiConverterFloat.allocationSize(value.`h`) +
+            FfiConverterBoolean.allocationSize(value.`excluded`)
+    )
+
+    override fun write(value: BlurBox, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`track`, buf)
+            FfiConverterString.write(value.`kind`, buf)
+            FfiConverterFloat.write(value.`x`, buf)
+            FfiConverterFloat.write(value.`y`, buf)
+            FfiConverterFloat.write(value.`w`, buf)
+            FfiConverterFloat.write(value.`h`, buf)
+            FfiConverterBoolean.write(value.`excluded`, buf)
     }
 }
 
@@ -10716,6 +11048,34 @@ public object FfiConverterSequenceTypeAssistSfx: FfiConverterRustBuffer<List<Ass
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeBlurBox: FfiConverterRustBuffer<List<BlurBox>> {
+    override fun read(buf: ByteBuffer): List<BlurBox> {
+        val len = buf.getInt()
+        return List<BlurBox>(len) {
+            FfiConverterTypeBlurBox.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<BlurBox>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeBlurBox.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<BlurBox>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeBlurBox.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeClipBox: FfiConverterRustBuffer<List<ClipBox>> {
     override fun read(buf: ByteBuffer): List<ClipBox> {
         val len = buf.getInt()
@@ -11396,6 +11756,71 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterString.lower(`modelId`),_status)
 }
     
+    
+
+        /**
+         * Stops the finding or writing running now.
+         */ fun `autoblurCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autoblur_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Stops the plates pack's download.
+         */ fun `autoblurPackCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autoblur_pack_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes the plates pack.
+         */
+    @Throws(MobileException::class) fun `autoblurPackDelete`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autoblur_pack_delete(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Downloads the plates pack.
+         */
+    @Throws(MobileException::class) fun `autoblurPackDownload`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autoblur_pack_download(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The plates pack's state.
+         */
+    @Throws(MobileException::class) fun `autoblurPackStatus`(): AutoblurPackStatus {
+            return FfiConverterTypeAutoblurPackStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_autoblur_pack_status(
+    
+        _status)
+}
+    )
+    }
     
 
         /**

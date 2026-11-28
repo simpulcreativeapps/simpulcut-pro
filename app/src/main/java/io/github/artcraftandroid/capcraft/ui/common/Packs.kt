@@ -12,6 +12,10 @@ import io.github.artcraftandroid.capcraft.core.eraserPackCancel
 import io.github.artcraftandroid.capcraft.core.eraserPackDelete
 import io.github.artcraftandroid.capcraft.core.eraserPackDownload
 import io.github.artcraftandroid.capcraft.core.eraserPackStatus
+import io.github.artcraftandroid.capcraft.core.autoblurPackCancel
+import io.github.artcraftandroid.capcraft.core.autoblurPackDelete
+import io.github.artcraftandroid.capcraft.core.autoblurPackDownload
+import io.github.artcraftandroid.capcraft.core.autoblurPackStatus
 
 /** Every downloadable AI pack the app offers, one instance each so its state is shared. */
 object Packs {
@@ -57,5 +61,16 @@ object Packs {
         start = { eraserPackDownload(true, it) },
         stop = { eraserPackCancel() },
         remove = { eraserPackDelete(true) },
+    )
+
+    val autoblurPlates = ModelPack(
+        id = "autoblur-plates",
+        title = "Plate finder",
+        pitch = "Finds number plates for Auto blur.",
+        installed = { autoblurPackStatus().installed },
+        downloadBytes = { autoblurPackStatus().downloadBytes.toLong() },
+        start = { autoblurPackDownload(it) },
+        stop = { autoblurPackCancel() },
+        remove = { autoblurPackDelete() },
     )
 }

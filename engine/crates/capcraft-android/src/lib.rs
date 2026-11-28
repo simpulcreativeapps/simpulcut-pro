@@ -36,6 +36,7 @@ pub mod android;
 pub mod assist;
 pub mod autocut;
 pub mod autocut_ai;
+pub mod autoblur;
 pub mod background;
 pub mod beats;
 pub mod beats_ai;

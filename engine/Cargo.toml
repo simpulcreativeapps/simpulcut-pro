@@ -26,6 +26,7 @@ concat-beats-ai = { path = "crates/concat-beats-ai" }
 concat-track = { path = "crates/concat-track" }
 concat-erase = { path = "crates/concat-erase" }
 concat-vittrack = { path = "crates/concat-vittrack" }
+concat-autoblur = { path = "crates/concat-autoblur" }
 concat-refine = { path = "crates/concat-refine" }
 concat-clip = { path = "crates/concat-clip" }
 

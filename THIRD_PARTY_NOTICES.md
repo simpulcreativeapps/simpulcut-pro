@@ -560,6 +560,16 @@ Contributed by Pengyu Liu (GSoC 2023). Licensed under the Apache License, Versio
 SHA-256 2990f0b7cd44d92afa48cd97db6de7be113fc1d9594fddb74e2725c10478e91d
 ```
 
+### Auto blur plate finder (concat-autoblur)
+
+```
+LPD-YuNet (license_plate_detection_lpd_yunet_2023mar.onnx), downloaded on first use
+OpenCV Zoo, https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/license_plate_detection_yunet
+Licensed under the Apache License, Version 2.0.
+```
+
+YuNet is already listed.
+
 ## 8. Effect Preview Photography
 
 The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.

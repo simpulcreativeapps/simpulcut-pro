@@ -135,6 +135,7 @@ fun PanelHost(vm: EditorViewModel) {
                 Panel.Retouch -> RetouchPanel(vm)
                 Panel.SelectObject -> SelectObjectPanel(vm)
                 Panel.MagicEraser -> MagicEraserPanel(vm)
+                Panel.AutoBlur -> AutoBlurPanel(vm)
                 Panel.Graphs -> GraphsPanel(vm)
                 Panel.Layer -> LayerPanel(vm)
                 Panel.EffectObject -> EffectObjectPanel(vm)

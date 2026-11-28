@@ -520,6 +520,7 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
     add(Tool("retouch", "Retouch", LucideIcons.Smile, spotlight = true, ai = true) { vm.panel = Panel.Retouch })
     add(Tool("selectobject", "Select object", LucideIcons.Crosshair, spotlight = true, ai = true) { vm.panel = Panel.SelectObject })
     add(Tool("magiceraser", "Magic Eraser", LucideIcons.Eraser, spotlight = true, ai = true) { vm.panel = Panel.MagicEraser })
+    if (video) add(Tool("autoblur", "Auto blur", LucideIcons.ScanText, spotlight = true, ai = true) { vm.panel = Panel.AutoBlur })
 }
 
 private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers: Pickers): List<Tool> {
