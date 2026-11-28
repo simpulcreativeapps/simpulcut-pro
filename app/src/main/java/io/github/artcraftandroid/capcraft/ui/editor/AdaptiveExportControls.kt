@@ -485,6 +485,27 @@ data class AdaptiveExportThemeColors(
 @ReadOnlyComposable
 fun resolveAdaptiveExportThemeColors(editorChrome: Boolean = true): AdaptiveExportThemeColors {
     val studioTheme = ActiveStudioThemeState.value
+    if (editorChrome && !studioTheme.isDark) {
+        // Light and Expressive editors are light surfaces: take every colour
+        // from the editor palette so cards, pills and borders follow it
+        // (the dark constants below made dark cards with dark text here).
+        val accent = Palette.Accent
+        return AdaptiveExportThemeColors(
+            containerBg = Palette.Timeline,
+            cardBg = Palette.Card,
+            pillUnselectedBg = Palette.Chip,
+            pillSelectedBg = accent.copy(alpha = 0.18f),
+            borderSubtle = Palette.Hairline,
+            accent = accent,
+            onAccent = Palette.OnAccent,
+            textPrimary = Palette.Text,
+            textSecondary = Palette.DockText,
+            textMuted = Palette.TextSecondary,
+            badgeBg = accent.copy(alpha = 0.14f),
+            badgeBorder = accent.copy(alpha = 0.42f),
+            trackInactive = Palette.Hairline,
+        )
+    }
     if (editorChrome) {
         val accent = when (studioTheme) {
             SimpulStudioTheme.LIGHT -> Palette.Accent // #00CAE0
