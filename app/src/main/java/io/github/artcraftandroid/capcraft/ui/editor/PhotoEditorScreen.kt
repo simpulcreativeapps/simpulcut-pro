@@ -134,6 +134,7 @@ private val PHOTO_CATEGORIES = listOf(
             PhotoTool("changebg", "Change background", LucideIcons.Replace),
             PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
             PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
+            PhotoTool("depthzoom", "3D Zoom", LucideIcons.ZoomIn),
             PhotoTool("background", "Background", LucideIcons.Palette),
         ),
     ),
@@ -152,6 +153,7 @@ private val PHOTO_CATEGORIES = listOf(
             PhotoTool("changebg", "Change background", LucideIcons.Replace),
             PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
             PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
+            PhotoTool("depthzoom", "3D Zoom", LucideIcons.ZoomIn),
             PhotoTool("autofix", "Auto fix", LucideIcons.WandSparkles),
             PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
             PhotoTool("enhance", "Enhance", LucideIcons.Sparkles),
@@ -461,6 +463,7 @@ private fun openPhotoTool(vm: EditorViewModel, id: String, main: ClipView) {
         "changebg" -> openChangeBackground(vm, main)
         "selectobject" -> vm.panel = Panel.SelectObject
         "magiceraser" -> vm.panel = Panel.MagicEraser
+        "depthzoom" -> vm.panel = Panel.DepthZoom(photoEditor = true)
         "retouch" -> vm.panel = Panel.Retouch
         "relight" -> vm.panel = Panel.Relight
         "enhance" -> vm.panel = Panel.Quality

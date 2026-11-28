@@ -43,6 +43,7 @@ pub mod beats_ai;
 pub mod body;
 pub mod cutout;
 pub mod deflicker;
+pub mod depthzoom;
 pub mod edge;
 pub mod enhance;
 pub mod erase;

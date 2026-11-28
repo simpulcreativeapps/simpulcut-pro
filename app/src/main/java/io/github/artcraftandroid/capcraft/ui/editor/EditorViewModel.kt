@@ -90,6 +90,7 @@ sealed interface Panel {
     data object SelectObject : Panel
     data object MagicEraser : Panel
     data object AutoBlur : Panel
+    data class DepthZoom(val photoEditor: Boolean = false) : Panel
     data object CustomCutout : Panel
     data object ShapeStyle : Panel
     data object CaptionTemplates : Panel

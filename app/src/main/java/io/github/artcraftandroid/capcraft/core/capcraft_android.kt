@@ -907,6 +907,18 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_deflicker(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_depthzoom_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_depthzoom_make(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_depthzoom_pack_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_depthzoom_pack_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_depthzoom_pack_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_depthzoom_pack_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_enhance(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_erase(
@@ -1624,6 +1636,18 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_deflicker(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_depthzoom_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_depthzoom_make(`path`: RustBuffer.ByValue,`project`: RustBuffer.ByValue,`preset`: RustBuffer.ByValue,`seconds`: Float,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_depthzoom_pack_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_depthzoom_pack_delete(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_depthzoom_pack_download(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_depthzoom_pack_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_enhance(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_cancel_erase(uniffi_out_err: UniffiRustCallStatus, 
@@ -1992,6 +2016,24 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_deflicker() and 0xFFFF) != 54493) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_depthzoom_cancel() and 0xFFFF) != 7358) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_depthzoom_make() and 0xFFFF) != 48626) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_depthzoom_pack_cancel() and 0xFFFF) != 18000) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_depthzoom_pack_delete() and 0xFFFF) != 20263) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_depthzoom_pack_download() and 0xFFFF) != 37947) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_depthzoom_pack_status() and 0xFFFF) != 11405) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_enhance() and 0xFFFF) != 23979) {
@@ -8798,6 +8840,53 @@ public object FfiConverterTypeClipView: FfiConverterRustBuffer<ClipView> {
 
 
 /**
+ * The depth pack's state.
+ */
+data class DepthPackStatus (
+    /**
+     * Downloaded.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * The download, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDepthPackStatus: FfiConverterRustBuffer<DepthPackStatus> {
+    override fun read(buf: ByteBuffer): DepthPackStatus {
+        return DepthPackStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DepthPackStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`)
+    )
+
+    override fun write(value: DepthPackStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+    }
+}
+
+
+
+/**
  * One brush stroke painted over what to erase.
  */
 data class EraseStroke (
@@ -12025,6 +12114,93 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         _status)
 }
     
+    
+
+        /**
+         * Stops the 3D Zoom being made.
+         */ fun `depthzoomCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_depthzoom_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Makes a 3D Zoom of photo `path` (`project` the project folder) with
+         * camera move `preset` ("push_in", "dolly_zoom", "swing", "rise") lasting
+         * `seconds` (3–6), on a thread of its own: progress "depth" / "fill" /
+         * "render", then `on_failed` or `on_progress(1, "done:<mp4 path>")`
+         * followed by `on_done(None)`.
+         */
+    @Throws(MobileException::class) fun `depthzoomMake`(`path`: kotlin.String, `project`: kotlin.String, `preset`: kotlin.String, `seconds`: kotlin.Float, `listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_depthzoom_make(
+    
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`project`),
+        FfiConverterString.lower(`preset`),
+        FfiConverterFloat.lower(`seconds`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * Stops the depth pack's download.
+         */ fun `depthzoomPackCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_depthzoom_pack_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes the depth pack.
+         */
+    @Throws(MobileException::class) fun `depthzoomPackDelete`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_depthzoom_pack_delete(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Downloads the depth pack.
+         */
+    @Throws(MobileException::class) fun `depthzoomPackDownload`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_depthzoom_pack_download(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The depth pack's state.
+         */
+    @Throws(MobileException::class) fun `depthzoomPackStatus`(): DepthPackStatus {
+            return FfiConverterTypeDepthPackStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_depthzoom_pack_status(
+    
+        _status)
+}
+    )
+    }
     
 
         /**

@@ -29,6 +29,7 @@ impl DepthAnything {
     /// Loads the pack's model from `dir` on at most `threads` threads. In
     /// the engine, call `concat_vision::runtime::ready()?` first.
     pub fn load(dir: &Path, threads: usize) -> Result<DepthAnything, String> {
+        concat_vision::runtime::ready()?;
         let path = dir.join(crate::catalog::MODEL);
         if !path.is_file() {
             return Err(format!("could not read {}: not found", path.display()));

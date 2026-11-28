@@ -570,6 +570,15 @@ Licensed under the Apache License, Version 2.0.
 
 YuNet is already listed.
 
+### 3D Zoom depth model (concat-depthzoom)
+
+```
+Depth Anything V2 Small (ONNX, 8-bit), downloaded on first use
+https://huggingface.co/onnx-community/depth-anything-v2-small (revision 4472b7362082ad9968fee890ca0f1e5aca36b93d)
+Base model: https://huggingface.co/depth-anything/Depth-Anything-V2-Small (Lihe Yang et al.)
+Licensed under the Apache License, Version 2.0.
+```
+
 ## 8. Effect Preview Photography
 
 The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.

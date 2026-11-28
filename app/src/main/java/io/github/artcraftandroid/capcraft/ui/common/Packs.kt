@@ -16,6 +16,10 @@ import io.github.artcraftandroid.capcraft.core.autoblurPackCancel
 import io.github.artcraftandroid.capcraft.core.autoblurPackDelete
 import io.github.artcraftandroid.capcraft.core.autoblurPackDownload
 import io.github.artcraftandroid.capcraft.core.autoblurPackStatus
+import io.github.artcraftandroid.capcraft.core.depthzoomPackCancel
+import io.github.artcraftandroid.capcraft.core.depthzoomPackDelete
+import io.github.artcraftandroid.capcraft.core.depthzoomPackDownload
+import io.github.artcraftandroid.capcraft.core.depthzoomPackStatus
 
 /** Every downloadable AI pack the app offers, one instance each so its state is shared. */
 object Packs {
@@ -72,5 +76,16 @@ object Packs {
         start = { autoblurPackDownload(it) },
         stop = { autoblurPackCancel() },
         remove = { autoblurPackDelete() },
+    )
+
+    val depth = ModelPack(
+        id = "depthzoom-depth",
+        title = "Depth model",
+        pitch = "Reads a photo's depth for 3D Zoom.",
+        installed = { depthzoomPackStatus().installed },
+        downloadBytes = { depthzoomPackStatus().downloadBytes.toLong() },
+        start = { depthzoomPackDownload(it) },
+        stop = { depthzoomPackCancel() },
+        remove = { depthzoomPackDelete() },
     )
 }

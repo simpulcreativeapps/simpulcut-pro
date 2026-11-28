@@ -27,6 +27,7 @@ concat-track.workspace = true
 concat-erase.workspace = true
 concat-vittrack.workspace = true
 concat-autoblur.workspace = true
+concat-depthzoom.workspace = true
 concat-media.workspace = true
 concat-export.workspace = true
 concat-effects.workspace = true
