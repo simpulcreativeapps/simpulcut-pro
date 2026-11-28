@@ -39,6 +39,7 @@ import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.MaterialIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import io.github.artcraftandroid.capcraft.ui.editor.Panel
@@ -451,22 +452,14 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
     }
     var held by remember(which, clip?.id) { mutableStateOf<Float?>(null) }
     when {
-        smoothing != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Smoothing the motion… ${((smoothing ?: 0f) * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-            Text(
-                "Cancel",
-                style = Type.Small.copy(color = Palette.Text),
-                modifier = Modifier.clickable { runCatching { io.github.artcraftandroid.capcraft.core.cancelSmoothSlowMotion() } }.padding(8.dp),
-            )
-        }
-        evening != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Removing flickers… ${((evening ?: 0f) * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-            Text(
-                "Cancel",
-                style = Type.Small.copy(color = Palette.Text),
-                modifier = Modifier.clickable { runCatching { io.github.artcraftandroid.capcraft.core.cancelDeflicker() } }.padding(8.dp),
-            )
-        }
+        smoothing != null -> WorkProgress(
+            "Smoothing the motion", smoothing ?: 0f, Modifier.padding(horizontal = 20.dp),
+            onCancel = { runCatching { io.github.artcraftandroid.capcraft.core.cancelSmoothSlowMotion() } },
+        )
+        evening != null -> WorkProgress(
+            "Removing flickers", evening ?: 0f, Modifier.padding(horizontal = 20.dp),
+            onCancel = { runCatching { io.github.artcraftandroid.capcraft.core.cancelDeflicker() } },
+        )
         working -> Text("Reading the picture…", style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.padding(horizontal = 20.dp))
         strength != null -> ValueSlider(
             value = held ?: strength.toFloat(),

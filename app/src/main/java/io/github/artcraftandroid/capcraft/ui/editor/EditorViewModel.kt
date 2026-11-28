@@ -162,6 +162,20 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         message = if (on) "Elements follow the main track" else "Elements stay where they are"
     }
     var panel: Panel? by mutableStateOf(null)
+
+    /** A sheet put away with its minimize button, shown again from the chip over the dock. */
+    var minimizedPanel: Panel? by mutableStateOf(null)
+
+    /** The minimized sheet's title, on the chip that brings it back. */
+    var minimizedTitle: String by mutableStateOf("")
+
+    /** Puts the open sheet away, to come back from the chip over the dock as it was. */
+    fun minimizePanel(title: String) {
+        val open = panel ?: return
+        minimizedPanel = open
+        minimizedTitle = title
+        panel = null
+    }
     var message: String? by mutableStateOf(null)
     /** A long operation in progress, shown over the editor ("Importing"). */
     var busy: String? by mutableStateOf(null)

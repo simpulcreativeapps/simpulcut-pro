@@ -31,6 +31,7 @@ import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import kotlin.math.roundToInt
@@ -119,14 +120,12 @@ fun BodyEffectsPanel(vm: EditorViewModel) {
     PanelFrame("Body effects", vm, tall = true, titleOnTop = true) {
         val p = progress
         if (p != null) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${p.first}… ${(p.second * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                Text(
-                    "Stop",
-                    style = Type.Small.copy(color = Palette.Text),
-                    modifier = Modifier.clickable { vm.session?.cancelBackground(); progress = null }.padding(4.dp),
-                )
-            }
+            WorkProgress(
+                p.first, p.second,
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                onCancel = { vm.session?.cancelBackground(); progress = null },
+                cancelLabel = "Stop",
+            )
         }
         ChoiceGrid(LOOKS.size, Modifier.weight(1f)) { i ->
             val look = LOOKS[i]

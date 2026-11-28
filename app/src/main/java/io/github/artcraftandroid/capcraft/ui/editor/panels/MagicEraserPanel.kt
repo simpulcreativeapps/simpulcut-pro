@@ -1,28 +1,18 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -36,12 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import io.github.artcraftandroid.capcraft.core.EraseMask
 import io.github.artcraftandroid.capcraft.core.EraseQuality
@@ -52,13 +36,14 @@ import io.github.artcraftandroid.capcraft.core.cancelErase
 import io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor
 import io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory
 import io.github.artcraftandroid.capcraft.engine.userMessage
+import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.PackRow
 import io.github.artcraftandroid.capcraft.ui.common.Packs
+import io.github.artcraftandroid.capcraft.ui.common.WorkProgress
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import io.github.artcraftandroid.capcraft.ui.editor.Panel
-import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
 
 /** One editor's eraser: the strokes and a running erase outlive the sheet. */
 internal class EraserState {
@@ -141,7 +126,7 @@ fun MagicEraserPanel(vm: EditorViewModel) {
     val hqPack = Packs.eraserHq
     val installed = remember(pack.changes) { pack.isInstalled() }
     val hqInstalled = remember(hqPack.changes) { hqPack.isInstalled() }
-    PanelFrame("Magic Eraser", vm, tall = true) {
+    PanelFrame("Magic Eraser", vm, height = 270.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             if (!installed) {
                 PackRow(pack)
@@ -154,12 +139,7 @@ fun MagicEraserPanel(vm: EditorViewModel) {
             }
             val running = st.running
             if (running != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("${st.stage}… ${(running * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                    Text("Cancel", style = Type.Small.copy(color = Palette.AccentInk), modifier = Modifier.clickable { runCatching { cancelErase() } }.padding(8.dp))
-                }
+                WorkProgress(st.stage, running, onCancel = { runCatching { cancelErase() } })
                 return@Column
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,62 +156,26 @@ fun MagicEraserPanel(vm: EditorViewModel) {
                 Spacer(Modifier.height(6.dp))
                 Toggle("Open Select object", false) { vm.panel = Panel.SelectObject }
             } else {
-                Text("Paint over what you want gone.", style = Type.Small.copy(color = Palette.TextSecondary))
-                Spacer(Modifier.height(6.dp))
-                val atUs = if (still) 0L else clip.sourceStartUs + ((vm.playhead - clip.startUs).coerceIn(0L, clip.durationUs) * (clip.speed.takeIf { it > 0 } ?: 1.0)).toLong()
-                val version = Thumbs.version.intValue
-                val picture = remember(clip.path, atUs / 100_000, version) { Thumbs.still(clip.path, atUs, 640) }
-                Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Field), contentAlignment = Alignment.Center) {
-                    if (picture == null) {
-                        CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                    } else {
-                        val ratio = picture.width.toFloat() / picture.height.coerceAtLeast(1)
-                        BoxWithConstraints(Modifier.aspectRatio(ratio)) {
-                            val current = remember { mutableStateListOf<Float>() }
-                            Image(picture.asImageBitmap(), "The clip's picture", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                            Canvas(
-                                Modifier.fillMaxSize().pointerInput(clip.id, st.radius) {
-                                    detectDragGestures(
-                                        onDragStart = { p -> current.clear(); current.add(p.x / size.width); current.add(p.y / size.height) },
-                                        onDragEnd = {
-                                            if (current.isNotEmpty()) st.strokes.add(EraseStroke(current.toList(), st.radius))
-                                            current.clear()
-                                        },
-                                    ) { change, _ ->
-                                        current.add(change.position.x / size.width)
-                                        current.add(change.position.y / size.height)
-                                    }
-                                }.pointerInput(clip.id, st.radius) {
-                                    detectTapGestures { p -> st.strokes.add(EraseStroke(listOf(p.x / size.width, p.y / size.height), st.radius)) }
-                                },
-                            ) {
-                                val shortSide = minOf(size.width, size.height)
-                                fun draw(points: List<Float>, r: Float) {
-                                    val pts = points.chunked(2).filter { it.size == 2 }.map { Offset(it[0] * size.width, it[1] * size.height) }
-                                    val w = r * shortSide * 2
-                                    if (pts.size == 1) drawCircle(Color(0x99EF4444), w / 2, pts[0])
-                                    pts.zipWithNext { a, b -> drawLine(Color(0x99EF4444), a, b, w, StrokeCap.Round) }
-                                }
-                                st.strokes.forEach { draw(it.points, it.radius) }
-                                draw(current.toList(), st.radius)
-                            }
-                        }
-                    }
-                }
+                // the brush paints on the big preview above
+                Text("Paint over what you want gone, on the preview.", style = Type.Small.copy(color = Palette.TextSecondary))
+                Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Brush", style = Type.Small.copy(color = Palette.Text))
-                    Slider(
-                        value = st.radius,
-                        onValueChange = { st.radius = it },
-                        valueRange = 0.01f..0.12f,
-                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
-                        colors = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent),
-                    )
-                    Text(
-                        "Undo",
-                        style = Type.Small.copy(color = Palette.AccentInk),
-                        modifier = Modifier.clickable { if (st.strokes.isNotEmpty()) st.strokes.removeAt(st.strokes.lastIndex) }.padding(8.dp),
-                    )
+                    MonitorToolRow {
+                        MonitorToolButton(LucideIcons.Undo2, "Undo", enabled = st.strokes.isNotEmpty()) {
+                            if (st.strokes.isNotEmpty()) st.strokes.removeAt(st.strokes.lastIndex)
+                        }
+                        MonitorToolButton(LucideIcons.Paintbrush, "Clear", enabled = st.strokes.isNotEmpty()) { st.strokes.clear() }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Brush size", style = Type.Tiny.copy(color = Palette.TextSecondary))
+                        Slider(
+                            value = st.radius,
+                            onValueChange = { st.radius = it },
+                            valueRange = 0.01f..0.12f,
+                            colors = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent),
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
