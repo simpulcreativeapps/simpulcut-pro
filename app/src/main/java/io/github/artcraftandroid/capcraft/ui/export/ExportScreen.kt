@@ -253,7 +253,10 @@ fun ExportScreen(
                 io.github.artcraftandroid.capcraft.diag.SimpulLogManager.trace("ExportScreen", "onDone") { "path=$path gif=$gif" }
                 io.github.artcraftandroid.capcraft.diag.SimpulLogManager.event("export", "done $path")
                 io.github.artcraftandroid.capcraft.ui.home.SupportPrompt.afterExportPending = true
+                // a platform that takes only so many seconds a file (a WhatsApp Status) gets parts
+                val partLimit = vm.exportPreset?.maxPartSeconds?.takeIf { !gif }
                 scope.launch {
+                    var partsSaved = 1
                     val uri = withContext(Dispatchers.IO) {
                         val exportedFile = File(path)
                         if (!gif) {
@@ -261,8 +264,20 @@ fun ExportScreen(
                                 io.github.artcraftandroid.capcraft.engine.export.ExportOutputValidator.validateExportedFile(exportedFile)
                             }
                         }
-                        if (gif) publishGif(appContext, exportedFile) else publish(appContext, exportedFile)
+                        if (gif) {
+                            publishGif(appContext, exportedFile)
+                        } else if (partLimit != null) {
+                            // copied into parts, never encoded again; the whole file is kept if cutting fails
+                            val parts = runCatching { io.github.artcraftandroid.capcraft.engine.export.Mp4Splitter.split(exportedFile, partLimit) }
+                                .onFailure { io.github.artcraftandroid.capcraft.diag.SimpulLogManager.e("export", "split failed", it) }
+                                .getOrDefault(listOf(exportedFile))
+                            partsSaved = parts.size
+                            parts.map { publish(appContext, it) }.firstOrNull()
+                        } else {
+                            publish(appContext, exportedFile)
+                        }
                     }
+                    if (partsSaved > 1) vm.message = "Saved as $partsSaved parts for WhatsApp Status, in order"
                     ExportService.finish(appContext, if (gif) "Saved to Pictures" else "Saved to your device")
                     stage = Stage.Done(uri)
                     if (minimized) {

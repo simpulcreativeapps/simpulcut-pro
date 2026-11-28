@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +37,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -182,6 +185,7 @@ fun PhotoEditorScreen(
     var exportSheet by remember { mutableStateOf(false) }
     var comparing by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("edit") }
+    var searching by remember { mutableStateOf(false) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
 
@@ -282,6 +286,7 @@ fun PhotoEditorScreen(
             PhotoTopBar(
                 hasMedia = hasMedia,
                 onClose = ::leave,
+                onSearch = { vm.panel = null; searching = true },
                 onSave = {
                     vm.panel = null
                     if (hasMedia) exportSheet = true else vm.message = "Add a photo first"
@@ -391,6 +396,18 @@ fun PhotoEditorScreen(
         if (exportSheet && main != null) {
             PhotoExportSheet(vm, main, onClose = { exportSheet = false })
         }
+        if (searching && main != null) {
+            BackHandler { searching = false }
+            PhotoToolSearch(
+                tools = PHOTO_CATEGORIES.flatMap { it.tools }.distinctBy { it.id }.map { ToolSearchIndex.Entry(it.id, it.label) },
+                onClose = { searching = false },
+                onPick = { id ->
+                    searching = false
+                    PHOTO_CATEGORIES.firstOrNull { c -> c.tools.any { it.id == id } }?.let { category = it.id }
+                    openPhotoTool(vm, id, main)
+                },
+            )
+        }
         if (processesSheet) {
             BackHandler { processesSheet = false }
             Box(
@@ -446,7 +463,7 @@ private fun openPhotoTool(vm: EditorViewModel, id: String, main: ClipView) {
 
 /** The top: a round close button at the left, Save at the right, nothing else. */
 @Composable
-private fun PhotoTopBar(hasMedia: Boolean, onClose: () -> Unit, onSave: () -> Unit) {
+private fun PhotoTopBar(hasMedia: Boolean, onClose: () -> Unit, onSearch: () -> Unit, onSave: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(EditorMetrics.TopBarHeight + 6.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -456,6 +473,12 @@ private fun PhotoTopBar(hasMedia: Boolean, onClose: () -> Unit, onSave: () -> Un
             contentAlignment = Alignment.Center,
         ) { Glyph(LucideIcons.X, Palette.Text, size = 20.dp, description = "Close") }
         Spacer(Modifier.weight(1f))
+        // find any tool by name, in English or Indonesian
+        Box(
+            Modifier.size(38.dp).clip(RoundedCornerShape(19.dp)).background(Palette.Card).clickable(enabled = hasMedia, onClick = onSearch),
+            contentAlignment = Alignment.Center,
+        ) { Glyph(LucideIcons.Search, if (hasMedia) Palette.Text else Palette.Disabled, size = 19.dp, description = "Find a tool") }
+        Spacer(Modifier.width(10.dp))
         Text(
             "Save",
             style = Type.BodyStrong.copy(color = Palette.OnAccent),
@@ -534,22 +557,56 @@ private fun TopIcon(icon: ImageVector, description: String, enabled: Boolean = t
  * The foot in two levels: the chosen group's tools as large round buttons scrolling sideways, over
  * the bar of groups, the chosen one marked by a bar under its icon.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -> Unit, onTool: (String) -> Unit) {
-    val current = PHOTO_CATEGORIES.firstOrNull { it.id == category } ?: PHOTO_CATEGORIES[2]
+    val context = LocalContext.current
+    val kept = remember(ToolFavourites.version.intValue) { ToolFavourites.of(context, ToolFavourites.PHOTO) }
+    val allTools = PHOTO_CATEGORIES.flatMap { it.tools }.distinctBy { it.id }
+    val favouriteTools = kept.mapNotNull { id -> allTools.firstOrNull { it.id == id } }
+    // the tools a person keeps make a group of their own, first
+    val categories = (if (favouriteTools.isNotEmpty()) listOf(PhotoCategory("favourites", "Favourites", LucideIcons.Star, favouriteTools)) else emptyList()) +
+        PHOTO_CATEGORIES
+    val current = categories.firstOrNull { it.id == category } ?: PHOTO_CATEGORIES[2]
+    var hint by remember { mutableStateOf<String?>(null) }
+    fun keep(t: PhotoTool) {
+        val on = ToolFavourites.toggle(context, ToolFavourites.PHOTO, t.id)
+        hint = if (on) "“${t.label}” added to Favourites" else "“${t.label}” removed from Favourites"
+    }
+    LaunchedEffect(hint) {
+        if (hint != null) {
+            kotlinx.coroutines.delay(1800)
+            hint = null
+        }
+    }
     Column(Modifier.fillMaxWidth().background(Palette.Timeline).navigationBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().height(TOOL_ROW_HEIGHT).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             current.tools.forEach { t ->
+                val favourite = t.id in kept
                 Column(
-                    Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled) { onTool(t.id) }
+                    Modifier.width(76.dp).clip(RoundedCornerShape(12.dp))
+                        .combinedClickable(
+                            enabled = enabled,
+                            onClick = { onTool(t.id) },
+                            onLongClick = { keep(t) },
+                            onLongClickLabel = if (favourite) "Remove from favourites" else "Add to favourites",
+                        )
                         .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.size(54.dp).clip(RoundedCornerShape(27.dp)).background(Palette.Card), contentAlignment = Alignment.Center) {
-                        Glyph(t.icon, if (enabled) Palette.Text else Palette.Disabled, size = 24.dp)
+                    Box(Modifier.size(54.dp)) {
+                        Box(Modifier.size(54.dp).clip(RoundedCornerShape(27.dp)).background(Palette.Card), contentAlignment = Alignment.Center) {
+                            Glyph(t.icon, if (enabled) Palette.Text else Palette.Disabled, size = 24.dp)
+                        }
+                        if (favourite) {
+                            Box(
+                                Modifier.align(Alignment.TopEnd).size(16.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Accent),
+                                contentAlignment = Alignment.Center,
+                            ) { Glyph(LucideIcons.Star, Palette.OnAccent, size = 10.dp) }
+                        }
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
@@ -561,9 +618,16 @@ private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -
                 }
             }
         }
+        hint?.let {
+            Text(
+                it,
+                style = Type.Tiny.copy(color = Palette.AccentInk),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, bottom = 4.dp),
+            )
+        }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Divider))
         Row(Modifier.fillMaxWidth().height(CATEGORY_BAR_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
-            PHOTO_CATEGORIES.forEach { c ->
+            categories.forEach { c ->
                 val on = c.id == current.id
                 Column(
                     Modifier.weight(1f).height(CATEGORY_BAR_HEIGHT).clickable { onCategory(c.id) },
@@ -967,6 +1031,56 @@ private suspend fun savePhotoCover(vm: EditorViewModel) {
             val w = 240
             val h = (w * t.height.toFloat() / t.width.toFloat()).roundToInt() / 2 * 2
             s.frame(0L, w.toUInt(), h.coerceAtLeast(2).toUInt(), Motion.STILL).intoBitmap(null)?.let { Media.saveCover(vm.path, it) }
+        }
+    }
+}
+
+
+/**
+ * The photo editor's search: a field that finds a tool by its name or another word for it (English
+ * or Indonesian), the best match first; a tap opens it.
+ */
+@Composable
+private fun PhotoToolSearch(tools: List<ToolSearchIndex.Entry>, onClose: () -> Unit, onPick: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val found = if (query.isBlank()) tools else ToolSearchIndex.rank(query, tools)
+    Box(
+        Modifier.fillMaxSize().background(Palette.Scrim).clickable(onClick = onClose),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(top = 56.dp)
+                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
+                .background(Palette.Panel)
+                .clickable(enabled = false) {}
+                .padding(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    io.github.artcraftandroid.capcraft.ui.editor.panels.SearchField(query, { query = it }, "Find a tool (e.g. crop, hapus latar)", autoFocus = true)
+                }
+                Text(
+                    "Done",
+                    style = Type.BodyStrong.copy(color = Palette.Text),
+                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            if (found.isEmpty()) {
+                Text("Nothing by that name", style = Type.Small, modifier = Modifier.padding(vertical = 16.dp))
+            }
+            // a long list scrolls under the field
+            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                found.forEach { e ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(e.id) }.padding(horizontal = 10.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(e.label, style = Type.Body.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+                        Glyph(LucideIcons.ChevronRight, Palette.TextSecondary, size = 16.dp)
+                    }
+                }
+            }
         }
     }
 }
