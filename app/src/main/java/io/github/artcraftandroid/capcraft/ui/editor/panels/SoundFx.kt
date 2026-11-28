@@ -470,7 +470,10 @@ fun SoundFxPanel(vm: EditorViewModel) {
     DisposableEffect(Unit) { onDispose { track[0]?.release(); track[0] = null } }
     val categories = remember { listOf("All") + SOUNDS.map { it.category }.distinct() }
     val shown = when {
-        query.isNotBlank() -> SOUNDS.filter { it.name.contains(query.trim(), ignoreCase = true) }
+        query.isNotBlank() -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("sfx", query, SOUNDS) { fx ->
+            val known = io.github.artcraftandroid.capcraft.engine.sfx.SfxSearch.LIBRARY.firstOrNull { it.name == fx.name }
+            io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(fx.name, fx.name, listOf(fx.category) + known?.tags.orEmpty())
+        }
         category == 0 -> SOUNDS
         else -> SOUNDS.filter { it.category == categories[category] }
     }

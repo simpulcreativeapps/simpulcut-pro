@@ -345,8 +345,7 @@ fun StickersPanel(vm: EditorViewModel) {
         val shown = if (query.isBlank() && shelf == -1) {
             SHELVES.flatMap { it.stickers }.filter { it.key in kept }
         } else if (query.isBlank()) SHELVES[shelf].stickers else {
-            val q = query.trim().lowercase()
-            SHELVES.flatMap { it.stickers }.filter { s -> s.words.split(' ').any { it.startsWith(q) } }
+            io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("stickers", query, SHELVES.flatMap { it.stickers }) { s -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(s.key, s.words.substringBefore(' '), listOf(s.words)) }
         }
         if (shown.isEmpty()) {
             Text(if (shelf == -1 && query.isBlank()) "Press and hold one to keep it here" else "No stickers found", style = Type.Small, modifier = Modifier.padding(24.dp))

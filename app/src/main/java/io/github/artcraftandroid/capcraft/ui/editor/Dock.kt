@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor
 
+import io.github.artcraftandroid.capcraft.engine.search.searchEntry
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -767,7 +768,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
         val byId = all.associateBy { it.id }
         ToolSearchIndex.rank(words, all.map { ToolSearchIndex.Entry(it.id, it.label) }).mapNotNull { byId[it.id] }
     }
-    val found = if (words.isEmpty()) emptyList() else effects.filter { it.name.contains(words, ignoreCase = true) }.take(8)
+    val found = if (words.isEmpty()) emptyList() else io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("effects", words, effects, limit = 8) { it.searchEntry() }
     val context = androidx.compose.ui.platform.LocalContext.current
     val favouriteIds = remember(ToolFavourites.version.intValue) { ToolFavourites.of(context, ToolFavourites.VIDEO) }
     val kept = favouriteIds.mapNotNull { id -> all.firstOrNull { it.id == id } }

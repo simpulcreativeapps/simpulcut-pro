@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.engine.search.searchEntry
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
@@ -1179,7 +1180,7 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
     val kept = remember(Favorites.version.intValue) { Favorites.of(context, "transition") }
     val shown = remember(packages, query, tab, categories, keptTab, kept) {
         when {
-            query.isNotBlank() -> packages.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            query.isNotBlank() -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("transitions", query, packages) { it.searchEntry() }
             keptTab -> packages.filter { it.id in kept }
             tab == 0 -> packages
             else -> packages.filter { it.category == categories.getOrNull(tab) }

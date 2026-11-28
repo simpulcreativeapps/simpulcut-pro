@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.engine.search.searchEntry
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,9 +58,10 @@ fun AudioEffectsPanel(vm: EditorViewModel) {
     var searching by remember { mutableStateOf(false) }
     val all = rememberPackages("audio").filter { it.id !in CLEANING }
     val ids = remember(all) { all.map { it.id }.toSet() }
-    val shown = all.filter { p ->
-        if (query.isNotBlank()) p.name.contains(query.trim(), ignoreCase = true)
-        else if (tab == 0) p.category != "Voice" else p.category == "Voice"
+    val shown = if (query.isNotBlank()) {
+        io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("audioeffects", query, all) { it.searchEntry() }
+    } else {
+        all.filter { p -> if (tab == 0) p.category != "Voice" else p.category == "Voice" }
     }
     val chain = remember(clip.json) { vm.clipJson(clip.id)?.optJSONArray("filters") ?: JSONArray() }
     val current = (0 until chain.length()).map { chain.getJSONObject(it).optString("id") }.firstOrNull { it in ids }

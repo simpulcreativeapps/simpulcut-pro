@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.engine.search.searchEntry
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -175,7 +176,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
         vm.message = if (Favorites.toggle(context, kind, p.id)) "Added to favorites" else "Removed from favorites"
     }
     val shown = when {
-        query.isNotBlank() -> all.filter { it.name.contains(query.trim(), ignoreCase = true) }
+        query.isNotBlank() -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("packages:$kind", query, all) { it.searchEntry() }
         keptTab -> all.filter { it.id in kept }
         category == 0 -> all
         else -> all.filter { it.category == categories.getOrNull(category) }

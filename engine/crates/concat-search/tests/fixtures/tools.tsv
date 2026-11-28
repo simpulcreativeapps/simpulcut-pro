@@ -1,0 +1,105 @@
+addtext	Add text	teks|tulisan|judul|title|tambah teks|huruf
+delete	Delete	hapus|buang|remove
+pastestyle	Paste style	tempel gaya|paste style|terapkan ke semua|apply to all|samakan gaya
+copystyle	Copy style	salin gaya|copy style|salin efek|salin warna
+search	Search	cari|cari alat
+collage	Layout	kolase|layout
+describe	Describe edit	ai|perintah|asisten|describe|suruh ai|edit pakai kata
+edit	Edit	
+autocut	AutoCut	potong otomatis|auto edit|highlight|montase|edit otomatis
+audio	Audio	musik|lagu|music|song|backsound|suara latar|bgm
+text	Text	teks|tulisan|judul|title|tambah teks|huruf
+effects	Effects	efek|efek video|fx|glitch
+overlay	Overlay	tumpuk|pip|picture in picture|gambar di atas|lapisan video
+captions	Captions	subtitle|subtitel|takarir|teks otomatis|caption otomatis|auto subtitle
+filters	Filters	filter|lut|look|preset warna|tone
+adjust	Adjust	atur|warna|kecerahan|brightness|kontras|contrast|saturasi|saturation|exposure|pencahayaan|hsl|kurva warna|color grading
+stickers	Stickers	stiker|emoji|gif
+transcript	Transcript	transkrip|edit lewat teks|naskah
+ratio	Aspect ratio	rasio|ukuran video|format|9:16|16:9|1:1|potret|lanskap
+background	Background	latar|background|bg|warna latar|latar blur
+extracted	Extract	ambil audio|pisahkan audio|ekstrak audio|suara dari video
+sounds	Sounds	musik|lagu|music|song|backsound|suara latar|bgm
+soundfx	Sound FX	efek suara|sfx|sound effect
+voiceover	Record	rekam|rekam suara|voice over|sulih suara|narasi|mic
+texttoaudio	Text to audio	text to speech|teks ke suara|baca teks|suara dari teks|tts|narator
+animatedtext	Animated	judul animasi|teks animasi|animated title|animated text|lottie|intro|lower third
+autocaptions	Auto Captions	subtitle|subtitel|takarir|teks otomatis|caption otomatis|auto subtitle
+draw	Draw	gambar|coret|kuas|sketsa|corat coret
+texttemplate	Text template	template teks|judul siap pakai
+autolyrics	Auto lyrics	lirik|lyrics|lirik otomatis
+addoverlay	Add overlay	tumpuk|pip|picture in picture|gambar di atas|lapisan video
+filterlayer	Filters	filter|lut|look|preset warna|tone
+adjustlayer	Adjust	atur|warna|kecerahan|brightness|kontras|contrast|saturasi|saturation|exposure|pencahayaan|hsl|kurva warna|color grading
+videoeffects	Video effects	efek|efek video|fx|glitch
+bodyeffects	Body effects	efek tubuh|efek badan
+bgcolor	Color	latar|background|bg|warna latar|latar blur
+bgimage	Image	latar|background|bg|warna latar|latar blur
+bgblur	Blur	latar|background|bg|warna latar|latar blur
+entercaptions	Enter captions	ketik caption|ketik subtitle|naskah
+captiontemplates	Caption templates	gaya caption|template caption
+importcaptions	Import captions	srt|vtt|impor subtitle|buka subtitle
+exportcaptions	Export captions	simpan subtitle|ekspor subtitle|srt
+normal	Normal	kecepatan|cepat|lambat|slow motion|slowmo|fast motion|percepat|perlambat|speed ramp
+curve	Curve	kecepatan|cepat|lambat|slow motion|slowmo|fast motion|percepat|perlambat|speed ramp|speed ramp|ramp|kurva kecepatan|slow motion|slowmo|hero|bullet|montage|ikut beat
+rotate	Rotate	putar|rotasi|cermin|flip|balik|rotate|mirror
+mirror	Mirror	putar|rotasi|cermin|flip|balik|rotate|mirror
+advanced	Advanced	
+autoremove	Auto removal	remove background|remove bg|hapus latar|hapus background|hapus bg|buang latar|latar belakang|cutout|potong orang|background removal
+customremove	Custom removal	hapus latar manual|kuas latar|manual cutout
+chroma	Chroma key	green screen|layar hijau|chroma key|hapus warna
+changebg	Change BG	ganti latar|ganti background|change background|latar baru
+removebg	Remove BG	remove background|remove bg|hapus latar|hapus background|hapus bg|buang latar|latar belakang|cutout|potong orang|background removal
+speedramp	Speed ramp	speed ramp|ramp|kurva kecepatan|slow motion|slowmo|hero|bullet|montage|ikut beat
+retouch	Retouch	cantik|wajah|beauty|haluskan kulit|kulit mulus|makeup
+selectobject	Select object	pilih objek|seleksi objek|select object|object mask|tandai objek|pilih benda
+magiceraser	Magic Eraser	penghapus ajaib|hapus objek|magic eraser|hapus orang|hapus benda|eraser|bersihkan foto
+autoblur	Auto blur	blur wajah|sensor wajah|sensor plat|blur plat|samarkan wajah|auto blur|privasi|mosaic wajah|face blur
+depthzoom	3D Zoom	zoom 3d|3d zoom|efek 3d|parallax|foto bergerak|dolly zoom|kedalaman
+studiosound	Studio sound	suara studio|studio sound|jernihkan suara|hapus noise|bersihkan suara|auto duck|musik turun|audio ai|ubah suara|suara jernih
+removefillers	Remove fillers	hapus eh|hapus em|filler|buang jeda|hapus jeda|eh em|potong eh|remove fillers|um uh
+splitvocals	Split vocals	pisah vokal|pisahkan vokal|pisah suara musik|karaoke|vocal remover|hapus vokal|split vocals|stem
+dub	Dubbing	dubbing|dub|sulih suara|terjemahkan suara|alih bahasa|translate voice|terjemahan
+split	Split	potong|belah|cut|pisah|bagi
+duplicate	Duplicate	gandakan|duplikat|salin klip|copy clip
+graphs	Graphs	kurva|keyframe|easing
+layer	Layers	lapisan|urutan lapisan
+animation	Animations	animasi|gerak masuk|gerak keluar|intro|outro
+multiselect	Multi-select	pilih banyak|multi pilih
+basic	Basic	posisi|skala|ukuran|geser
+tracking	Tracking	lacak|ikuti objek|tracking|motion tracking
+style	Style	
+editcaptions	Edit captions	
+tts	Text to speech	text to speech|teks ke suara|baca teks|suara dari teks|tts|narator
+editanimated	Edit title	judul animasi|teks animasi|animated title|animated text|lottie|intro|lower third
+volume	Volume	suara|keras|pelan|kecilkan suara|besarkan suara|loudness
+blend	Splice	campur|blend mode|splice
+speed	Speed	kecepatan|cepat|lambat|slow motion|slowmo|fast motion|percepat|perlambat|speed ramp
+beats	Beats	ketukan|beat|irama|tempo
+crop	Crop	pangkas|potong gambar|crop|trim gambar
+replace	Replace	ganti|ganti klip|tukar
+tooverlay	Overlay	tumpuk|pip|picture in picture|gambar di atas|lapisan video
+tomain	Maintrack	ke track utama|main track
+enhancequality	Video quality	hd|tajam|perjelas|kualitas|upscale|jernihkan video
+relight	Relight	cahaya|pencahayaan|lighting|smart lighting|terangkan
+opacity	Opacity	transparansi|tembus pandang|transparent
+motionblur	Motion blur	blur gerak|motion blur
+transform	Transform	putar|rotasi|cermin|flip|balik|rotate|mirror
+autoreframe	Auto reframe	reframe|ubah rasio otomatis|ikuti wajah
+stabilize	Stabilize	stabil|stabilkan|goyang|shake|anti goyang|gimbal
+cameratracking	Camera tracking	lacak|ikuti objek|tracking|motion tracking
+recover	Recover audio	kembalikan audio
+extract	Extract audio	ambil audio|pisahkan audio|ekstrak audio|suara dari video
+isolate	Isolate voice	pisah vokal|isolasi suara|vokal saja|hapus musik
+noise	Reduce noise	noise|bising|berisik|denoise|kurangi noise|hapus noise|desis
+voice	Audio effects	efek audio|ubah suara|voice changer|efek vokal
+enhance	Enhance voice	perjelas suara|suara jernih|studio sound
+freeze	Freeze	bekukan|frame diam|freeze frame
+reverse	Reverse	mundur|putar balik|rewind|terbalik
+mask	Mask	masker|bentuk|lingkaran
+record	Record	rekam|rekam suara|voice over|sulih suara|narasi|mic
+fade	Fade	pudar|fade in|fade out|memudar
+lasting	Lasting text	teks sepanjang video|permanen
+texteffects	Effects	efek|efek video|fx|glitch
+autosplit	Auto split	pecah teks|bagi teks
+object	Object	

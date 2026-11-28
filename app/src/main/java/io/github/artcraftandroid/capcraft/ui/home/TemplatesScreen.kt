@@ -161,10 +161,29 @@ fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () 
                 ) { Text(label, style = txt(14f, FontWeight.Medium, if (tab == i) s.onInk else s.ink)) }
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
+        var query by rememberSaveable { mutableStateOf("") }
+        Box(
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 44.dp)
+                .clip(RoundedCornerShape(22.dp)).background(s.tile).padding(horizontal = 16.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (query.isEmpty()) Text("Search templates", style = txt(14f, FontWeight.Normal, s.ink.copy(alpha = 0.6f)))
+            BasicTextField(
+                query,
+                { query = io.github.artcraftandroid.capcraft.ui.common.SafeInput.line(it, io.github.artcraftandroid.capcraft.ui.common.SafeInput.SEARCH) },
+                singleLine = true,
+                textStyle = txt(14f, FontWeight.Normal),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(s.ink),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (tab == 0) {
-                val list = mine
+                val list = mine?.let { all ->
+                    io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("mytemplates", query, all) { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.path, it.name) }
+                }
                 Grid {
                     item(key = "create") { CreateCard(onCreate) }
                     when {
@@ -178,7 +197,9 @@ fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () 
                     }
                 }
             } else {
-                val list = community
+                val list = community?.let { all ->
+                    io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("community", query, all) { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.id.toString(), it.name, listOf(it.author)) }
+                }
                 when {
                     list == null -> Grid { items(3) { LoadingCard() } }
                     list.isEmpty() -> Empty(communityError ?: "Nothing here yet. Share one of your templates and be the first.")

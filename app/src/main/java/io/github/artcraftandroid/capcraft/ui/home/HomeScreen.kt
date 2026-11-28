@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -1273,7 +1274,7 @@ private fun ProjectsTab(
             2 -> list.filter { isPhoto(it) }
             else -> list
         }
-        if (searching && query.isNotBlank()) sorted.filter { it.name.contains(query.trim(), ignoreCase = true) } else sorted
+        if (searching && query.isNotBlank()) io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("projects", query, sorted) { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.path, it.name) } else sorted
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -2278,6 +2279,23 @@ private fun SettingsScreen(
         cache = withContext(Threads.commands) { cacheSize(context) }
     }
 
+    // Settings by what people call them, in any language: picking one opens it
+    var settingsQuery by remember { mutableStateOf("") }
+    data class SettingHit(val id: String, val title: String, val words: List<String>, val open: () -> Unit)
+    val settingRows = listOf(
+        SettingHit("theme", "App theme", listOf("tema", "theme", "dark mode", "mode gelap", "light", "terang", "warna aplikasi", "expressive")) { themeExpanded = true },
+        SettingHit("language", "Language", listOf("bahasa", "language", "idioma", "english", "indonesia")) { languageExpanded = true },
+        SettingHit("scale", "Preview quality (Editor)", listOf("kualitas preview", "preview", "resolusi", "lag", "patah patah", "smooth")) { scaleExpanded = true },
+        SettingHit("light", "Light mode", listOf("mode ringan", "hemat", "ram", "memori", "lemot", "lambat", "baterai", "light mode")) {},
+        SettingHit("cache", "Clear cache", listOf("hapus cache", "cache", "penyimpanan", "storage", "ruang", "bersihkan")) {},
+        SettingHit("updates", "App updates", listOf("update", "pembaruan", "versi baru", "upgrade", "perbarui")) { updatesExpanded = true },
+        SettingHit("feature", "Request a Feature", listOf("saran", "fitur baru", "request", "ide", "feedback", "masukan")) { onFeatureRequest() },
+        SettingHit("nerd", "System Activity & Stats for Nerds (RAM)", listOf("ram", "memori", "proses", "cpu", "statistik", "stats")) { onNerdStats() },
+        SettingHit("diag", "Beta diagnostics / Copy & Export log", listOf("log", "laporan", "bug", "error", "diagnostik", "crash")) { onDiagnostics() },
+        SettingHit("about", "About SimpulCut Pro", listOf("tentang", "versi", "about", "info")) { onAbout() },
+        SettingHit("licences", "Licences", listOf("lisensi", "license", "open source", "kredit")) { onLicences() },
+        SettingHit("donate", "Support Simpul Project", listOf("donasi", "dukung", "donate", "saweria", "support")) { onDonate() },
+    )
     Page("Settings", onBack) {
         Column(
             Modifier
@@ -2285,6 +2303,39 @@ private fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(Home.Tile)
+                    .border(1.dp, Home.Hairline, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (settingsQuery.isEmpty()) Text("Search settings", style = ink(14f, FontWeight.Normal, Home.Muted))
+                androidx.compose.foundation.text.BasicTextField(
+                    settingsQuery,
+                    { settingsQuery = io.github.artcraftandroid.capcraft.ui.common.SafeInput.line(it, io.github.artcraftandroid.capcraft.ui.common.SafeInput.SEARCH) },
+                    singleLine = true,
+                    textStyle = ink(14f, FontWeight.Normal),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Home.Ink),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            if (settingsQuery.isNotBlank()) {
+                val hits = io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("settings", settingsQuery, settingRows) { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.id, it.title, it.words) }
+                if (hits.isEmpty()) {
+                    Text("No setting by that name", style = ink(14f, FontWeight.Normal, Home.Muted), modifier = Modifier.padding(4.dp))
+                }
+                hits.forEach { hit ->
+                    Text(
+                        hit.title,
+                        style = ink(15f, FontWeight.SemiBold),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                            settingsQuery = ""
+                            hit.open()
+                        }.padding(horizontal = 4.dp, vertical = 12.dp),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+            }
             // ── GROUP 1: PREFERENCES ──
             Text(
                 "PREFERENCES",

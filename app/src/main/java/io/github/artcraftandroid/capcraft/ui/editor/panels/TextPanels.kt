@@ -392,7 +392,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                         val everyone = bundled.filter { b -> own.none { it.first == b.first } }
                         val fontWords = fontQuery?.trim().orEmpty()
                         val faces = when {
-                            fontWords.isNotEmpty() -> (own + everyone).filter { it.first.contains(fontWords, ignoreCase = true) }
+                            fontWords.isNotEmpty() -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("fonts", fontWords, own + everyone) { f -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(f.first, f.first, listOfNotNull(FONT_KIND[f.first])) }
                             keptFonts -> (own + everyone).filter { it.first in keptSet }
                             fontKind == 0 -> listOf<Pair<String, androidx.compose.ui.text.font.FontFamily?>>("" to null) + own + everyone
                             else -> everyone.filter { FONT_KIND[it.first] == FONT_KINDS[fontKind] }
@@ -770,7 +770,7 @@ private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, 
     val kept = remember(Favorites.version.intValue) { Favorites.of(context, "wordart") }
     val words = query?.trim().orEmpty()
     val shown = when {
-        words.isNotEmpty() -> WORD_ART.filter { it.name.contains(words, ignoreCase = true) }
+        words.isNotEmpty() -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("wordart", words, WORD_ART) { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.name, it.name, listOf(it.kind)) }
         keptTab -> WORD_ART.filter { it.name in kept }
         kind == 0 -> WORD_ART
         else -> WORD_ART.filter { it.kind == WORD_ART_KINDS[kind] }
@@ -954,7 +954,7 @@ private fun TemplatesTab(style: JSONObject, onKept: (Boolean) -> Unit, onPick: (
     val kept = remember(Favorites.version.intValue) { Favorites.of(context, "template") }
     val words = query?.trim().orEmpty()
     val shown = if (words.isNotEmpty()) {
-        TEMPLATES.filter { it !== DEFAULT_TEMPLATE && (it.word.contains(words, ignoreCase = true) || it.family.contains(words, ignoreCase = true)) }
+        io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("texttemplates", words, TEMPLATES.filter { it !== DEFAULT_TEMPLATE }) { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.key, it.word, listOf(it.family)) }
     } else if (keptTab) {
         TEMPLATES.filter { it.key in kept }
     } else {

@@ -433,7 +433,7 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
         // searched across the shelf, or the kept ones of it, or a category of it
         fun keyOf(a: Anim) = "$tab:${a.name}"
         val list = when {
-            query.isNotBlank() -> shelf.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            query.isNotBlank() -> io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("animations:$tab", query, shelf) { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(keyOf(it), it.name, listOf(it.category)) }
             kept -> shelf.filter { keyOf(it) in keptSet }
             category == 0 -> shelf
             else -> shelf.filter { it.category == categories[category] }

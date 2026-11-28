@@ -666,3 +666,12 @@ The effect catalog preview cards are rendered from a photograph by Sou Jest on U
 > 1. **CapCut / ByteDance Ltd. Non-Affiliation**: SimpulCut Pro acknowledges CapCut as a conceptual workflow reference for mobile video editing ergonomics. SimpulCut Pro, CapCraft for Android, and Concat are independent open-source projects and are **NOT affiliated with, sponsored by, authorized by, endorsed by, or in any way officially connected to ByteDance Ltd., CapCut, or any of their affiliates or subsidiaries**. "CapCut" is a registered trademark of ByteDance Ltd.
 >
 > 2. **Adobe Premiere Pro & Apple Final Cut Pro Non-Affiliation**: SimpulCut Pro's `<xmeml version="4">` interchange is an interoperability feature adhering to the publicly documented Apple Final Cut Pro 7 / Adobe Premiere Pro XML interchange specification. SimpulCut Pro is **NOT affiliated with, sponsored by, authorized by, endorsed by, or in any way officially connected to Adobe Inc. or Apple Inc.** "Adobe Premiere Pro" and "Adobe" are registered trademarks of Adobe Inc. "Final Cut Pro" and "Apple" are registered trademarks of Apple Inc.
+
+## static-similarity-mrl-multilingual-v1 (search, bundled)
+
+The app's search (every search box) uses a static multilingual sentence embedding from
+[sentence-transformers/static-similarity-mrl-multilingual-v1](https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1),
+revision `b68f4122911bcffcd6e1f695f2d99cd6788972d8`, by the Sentence Transformers authors, licensed under the
+Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Modified: the embedding table was cut to its
+first 256 dimensions and quantised to int8; the tokenizer is unchanged. See
+`engine/crates/concat-search/models/NOTICE.md`.

@@ -1,0 +1,302 @@
+capcraft.adjust-plus	More Adjustments	filter	Adjust	Brilliance, clarity, grain and the colour bands of HSL, beside Adjust.
+capcraft.air	Air	audio	Tone	The top of the sound lifted and given sparkle, so a voice sounds close and clear.
+capcraft.alien	Alien	audio	Voice	A voice from somewhere else: every frequency moved down by the same step, then swirled.
+capcraft.arcade	Arcade	audio	Tone	The coarse, stepped sound of an old games machine.
+capcraft.berry	Berry	filter	Food	Fruit at its ripest: reds and magentas richer, a cool, clean background.
+capcraft.blinds	Blinds	transition	Wipe	Slats across the frame turn, each showing the incoming shot from its top down.
+capcraft.blink	Blink	effect	Light	The picture going dark and coming back in a steady beat, like a light switched off and on.
+capcraft.blockbuster	Blockbuster	filter	Movies	The big-screen look: teal shadows, warm skin and highlights, contrast pushed.
+capcraft.blue-hour	Blue Hour	filter	Night	Deep blue night, darker overall, the brights kept clear.
+capcraft.blur-in	Blur In	effect	Intro & Outro	The clip comes into focus from a soft blur.
+capcraft.blur-out	Blur Out	effect	Intro & Outro	The clip drifts out of focus as it ends.
+capcraft.broadcast	Broadcast	audio	Tone	A presenter's voice: rumble cut, levels evened out and the words lifted.
+capcraft.bubbles	Bubbles	effect	Dreamy	Soft bubbles drift up the picture, each a pale ring with a bright rim and a glint.
+capcraft.camera-shake	Camera Shake	transition	Camera	Both shots jolt and smear like a shaken camera while one dissolves into the other.
+capcraft.cave	Cave	audio	Space	Long, dark echoes thrown back from stone walls.
+capcraft.chorus	Chorus	audio	Tone	The voice doubled by slightly late, slightly detuned copies, fuller and shimmering.
+capcraft.city-lights	City Lights	filter	Night	Night streets: lamps warmed and lifted, shadows cooled to blue.
+capcraft.clean-picture	Reduce Image Noise	effect	Cutout	Smooths grain and speckle out of the picture while keeping its edges.
+capcraft.close-down	Close Down	effect	Intro & Outro	Black bars close in from above and below to end the clip.
+capcraft.cold-future	Cold Future	filter	Movies	A cold future: greens and cyans in the shadows, crisp and clinical.
+capcraft.comic-ink	Comic Ink	effect	Comics	A comic panel: the colours flattened to a few bold steps and the edges inked in black.
+capcraft.concert	Concert	audio	Space	A stage in a concert hall: close reflections, then the room answering.
+capcraft.confetti	Confetti	effect	Celebrate	Bright paper pieces fall and turn over the picture, fluttering from side to side.
+capcraft.crisp	Crisp	audio	Tone	Edges of the sound brought forward, so words cut through.
+capcraft.crt	CRT	effect	Screen	An old television: the picture bowed out, dark lines between its rows, columns of red, green and blue, and shadowed corners.
+capcraft.desert	Desert	filter	Cinematic	Dry heat: sandy, sun-bleached highlights and the blues drained out.
+capcraft.diamond	Diamond	transition	Mask	A diamond opens from the middle onto the incoming shot.
+capcraft.disco-lights	Disco Lights	effect	Party	Three coloured lights sweep the frame on loops of their own, as a dance floor's do, the rest a little dimmer.
+capcraft.doors	Doors	transition	Wipe	The outgoing shot splits down the middle and slides apart like doors.
+capcraft.dream	Dream	audio	Space	Soft and far away: the sound blurred into long, gentle echoes.
+capcraft.dreamy	Dreamy	effect	Dreamy	The picture softened by a gentle glow, lifted and washed with a pastel tint that drifts.
+capcraft.fade-black	Fade Black	transition	Basic	The outgoing shot fades to black and the incoming one fades up out of it.
+capcraft.fade-in	Fade In	effect	Intro & Outro	The clip rises out of black over its first moments.
+capcraft.fade-out	Fade Out	effect	Intro & Outro	The clip sinks into black over its last moments.
+capcraft.fade-white	Fade White	transition	Basic	The outgoing shot fades to white and the incoming one fades up out of it.
+capcraft.feather-edge	Feather Edge	effect	Cutout	Softens a cutout's edge inward, so it fades into what is beneath without a rim of the colour taken out.
+capcraft.flanger	Flanger	audio	Tone	A jet-like whoosh riding on the sound, a copy drifting just behind it.
+capcraft.flash-in	Flash In	effect	Intro & Outro	The clip comes in from a flash of white.
+capcraft.flash-out	Flash Out	effect	Intro & Outro	The clip ends in a flash of white.
+capcraft.flash-zoom	Flash Zoom	transition	Zoom	A push into the outgoing shot, a white flash at the cut, and the incoming one settling back.
+capcraft.flash	Flash	effect	Light	Bursts of white light that rise in an instant and fade away, again and again.
+capcraft.forest	Forest	filter	Scenery	Deep, lush greens, the yellows turned toward them, a little more depth.
+capcraft.fresh-air	Fresh Air	filter	Everyday	A clear, bright day: a touch cooler, greens and blues livelier.
+capcraft.ghost	Ghost	audio	Voice	A thin, wavering voice trailing echoes behind it.
+capcraft.gl-bloom	Bloom	transition	Light	The highlights of the outgoing image blow out into a soft, wide glow that floods the frame; under it the incoming image takes over, then the glow subsides back into its highlights while the image stays sharp
+capcraft.gl-bokeh	Bokeh	transition	Light	The image falls out of focus like a camera lens, its highlights swelling into large bright bokeh discs, and the incoming image sharpens back out of its own bokeh
+capcraft.gl-book-flip	Book Page	transition	3D	The right half of the outgoing image is a book page that turns over from right to left on the spine at the middle of the frame, curling near its free edge, its back bringing the left half of the incoming image
+capcraft.gl-brush-wipe	Brush Stroke	transition	Wipe	A few broad brush strokes sweep across the frame in turn, back and forth, painting in the incoming image with streaky bristle edges and dry, ragged ends
+capcraft.gl-bullseyes	Bullseyes	transition	Shape	The outgoing image turns into a patchwork of small and large squares where concentric circles, squares and diamonds in flat colors of both images keep pulsing outwards, one inside another, from the middle of the frame to its corners; the last pulse of each square opens onto the incoming image
+capcraft.gl-burn-through	Burn Through	transition	Distort	The outgoing image burns away in noisy, glowing patches
+capcraft.gl-card-swipe	Card Swipe	transition	3D	The outgoing image is flicked off like the top card of a stack, swinging around a point below it as it flies out, while the incoming card behind it grows to fill the frame
+capcraft.gl-cross-warp	Cross Warp	transition	Distort	The outgoing image zooms in while the incoming one zooms out into place, sweeping from right to left
+capcraft.gl-cross-zoom	Cross Zoom	transition	Zoom	A crossfade through a strong zoom blur
+capcraft.gl-curved-wipe	Curved Wipe	transition	Wipe	The outgoing image is pulled away by its middle: the wipe edge bulges into a smooth curve that leads the way, then flattens as it reaches the far side
+capcraft.gl-datamosh	Datamosh	transition	Glitch	A datamosh glitch: torn strips, chroma shifts and scan noise drag the outgoing image into the incoming one
+capcraft.gl-directional-warp	Warp	transition	Distort	A diagonal wipe with a warped, smeared edge
+capcraft.gl-directional-wipe	Soft Wipe	transition	Wipe	A straight wipe in any direction, diagonal and soft-edged by default; a smoothness of 0 gives a hard edge
+capcraft.gl-dreamy-zoom	Dreamy Zoom	transition	Zoom	Zooms and rotates into a bright flash, then out to the incoming image
+capcraft.gl-dreamy	Dreamy	transition	Distort	A crossfade with a gentle wavy distortion
+capcraft.gl-flash	Flash	transition	Light	A crossfade that brightens toward a color in the middle
+capcraft.gl-flip	Flip	transition	3D	The outgoing image flips around the vertical axis into the incoming one
+capcraft.gl-glitch-displace	Glitch Displace	transition	Glitch	Blocks of the image are displaced in a glitch that flashes into the incoming image
+capcraft.gl-glitch-memories	Glitch Memories	transition	Glitch	A crossfade with glitchy, color-shifted blocks
+capcraft.gl-glow	Glow	transition	Light	The incoming image spreads over the outgoing one with a hot, glowing edge
+capcraft.gl-gooey-wipe	Gooey	transition	Wipe	Soft, glossy blobs of liquid pop up over the outgoing image, swell and melt into each other, revealing the incoming image until they cover the whole frame
+capcraft.gl-grid-flip	Grid Flip	transition	3D	The image splits into a grid of cards that lift apart and turn over in perspective one after another, each one showing its part of the incoming image on its back
+capcraft.gl-honeycomb	Honeycomb	transition	Shape	The image splits into hexagons that spin and shrink away in a wave from the center, uncovering the incoming image
+capcraft.gl-inside-cube	Inside Cube	transition	3D	The camera stands inside a cube: the outgoing image covers the wall in front of it and the view turns toward the next inner wall, so the outgoing image swings away in perspective as the incoming one turns into view, the walls darkening into the shaded inner corner between them
+capcraft.gl-kaleidoscope	Kaleidoscope	transition	Shape	A crossfade through a spinning kaleidoscope
+capcraft.gl-lens-flare	Lens Flare	transition	Light	A bright light sweeps across the frame and flares the lens: a long thin horizontal streak, a glowing core and a trail of colored ghost reflections; at its peak the incoming image spreads out from the light under its glare
+capcraft.gl-light-rays	Light Rays	transition	Light	Shafts of light burst from the highlights of the outgoing image and stream outward from a slowly drifting center; at their peak the incoming image takes over and its own rays shrink back into its highlights
+capcraft.gl-morph	Morph	transition	Distort	A crossfade in which each image is displaced by the other's colors, like a morph
+capcraft.gl-overexposure	Overexposure	transition	Light	A crossfade through a washed-out, overexposed white
+capcraft.gl-perlin	Ink Dissolve	transition	Distort	The incoming image appears through blobs of Perlin noise
+capcraft.gl-pinwheel	Pinwheel	transition	Shape	A spinning pinwheel reveals the incoming image
+capcraft.gl-pixelize	Pixelate	transition	Glitch	Both images pixelate, crossfade, then sharpen again
+capcraft.gl-polka-dots	Polka Dots	transition	Shape	The incoming image appears through growing polka dots
+capcraft.gl-random-squares	Random Squares	transition	Shape	The incoming image appears in random squares
+capcraft.gl-shockwave	Shockwave	transition	Distort	A diagonal shockwave breaks the outgoing image into tiny falling glass tiles. Each tile slips away with a brief chromatic split and neon edge glow, revealing the incoming image beneath it.
+capcraft.gl-shutter-wipe	Shutter	transition	Wipe	A camera's focal-plane shutter fires across the frame, seen through the camera's gate: thin metal blades fan down from a tight stack above it until they overlap over the whole frame, then keep running down and stack below it, uncovering the incoming image from the top
+capcraft.gl-simple-zoom	Zoom Through	transition	Zoom	Zooms into the outgoing image, then fades to the incoming one
+capcraft.gl-sphere	Sphere	transition	3D	The outgoing image wraps itself onto a shaded ball that shrinks and rolls away, revealing the incoming image under its shadow
+capcraft.gl-spiral-wipe	Spiral	transition	Wipe	A spiral arm winds out from the center and widens to reveal the incoming image
+capcraft.gl-squares-wipe	Squares Wipe	transition	Wipe	Squares grow along a diagonal sweep to reveal the incoming image
+capcraft.gl-tunnel	Tunnel	transition	Zoom	The camera flies down a tunnel lined with the outgoing image toward the incoming one, which opens at its far end and grows to fill the frame
+capcraft.gl-tv-off	TV Off	transition	Glitch	The outgoing image collapses into a glowing line and a dot, like an old TV turned off, then the incoming image powers on from the dot
+capcraft.gl-tv-static	TV Static	transition	Glitch	Cuts to full-screen TV static, then to the incoming image
+capcraft.gl-vhs-tracking	VHS Tracking	transition	Glitch	Tape-tracking bands of white snow roll down the frame, tearing the lines around them, with smeared color, wobbling lines, a jittering strip at the bottom and a dropout flash, as the incoming image is recorded over the outgoing one under the densest band
+capcraft.gl-vortex	Vortex	transition	Distort	The outgoing image breaks into hundreds of small squares that a tornado carries away along a spiral around the center, from the eye outward, uncovering the incoming image
+capcraft.gl-warp-speed	Warp Speed	transition	Zoom	The camera jumps to light speed: star streaks shoot out from the center and stretch longer and longer while the outgoing image is pulled into a radial smear, then after a flash the incoming image emerges from the center as the streaks shrink back
+capcraft.gl-water-drop	Water Drop	transition	Distort	A drop falls into the image like into still water: round ripples spread out from where it hits, bending the image with glints on their slopes, the incoming image shows up inside the leading ripple, and the water calms down
+capcraft.gl-wave-wipe	Ocean Wave	transition	Wipe	A breaking wave crashes across the frame, its lip curling over in front of its face and throwing foam and spray ahead, its shadow darkening the outgoing image; the incoming image is left behind it, tinted and bent by the water, clearing as the wave passes
+capcraft.gl-wind	Wind	transition	Distort	A ragged left-to-right wipe, as if the image was blown away by the wind
+capcraft.gl-window-slices	Window Slices	transition	Wipe	The incoming image appears through vertical slices that widen
+capcraft.gl-zoom-circles	Zoom Circles	transition	Zoom	Concentric rings of the outgoing image zoom at different speeds before revealing the incoming one
+capcraft.gl-zoom-wipe	Zoom Wipe	transition	Wipe	Zooms into the outgoing image, then the incoming one wipes in from right to left
+capcraft.glitch	Glitch	effect	Distort	A broken signal: bands of the picture torn sideways and its colours pulled apart in jumps.
+capcraft.golden-noir	Golden Noir	filter	Movies	Black and white warmed to old gold, hard and glowing.
+capcraft.gramophone	Gramophone	audio	Tone	An old record player's horn: the bass and treble gone, the middle pressed.
+capcraft.heart	Heart	transition	Mask	A heart opens from the middle to show the incoming shot.
+capcraft.hearts	Hearts	effect	Love	Little hearts in pinks and reds float up the picture, swaying as they go.
+capcraft.indie	Indie	filter	Movies	A small film's soft palette: faded, warm in the light, gentle in contrast.
+capcraft.ink	Ink	filter	Black & White	Hard black and white through a red filter: dark skies, bright skin, deep blacks.
+capcraft.invert	Invert	effect	Stylize	A photographic negative: light for dark and every colour for its opposite.
+capcraft.iris-in	Iris In	effect	Intro & Outro	A circle opens from the middle out of black onto the clip.
+capcraft.iris-out	Iris Out	effect	Intro & Outro	A circle closes on the middle, ending the clip in black.
+capcraft.kaleidoscope	Kaleidoscope	effect	Split	Wedges of the picture turned and reflected about its middle, slowly revolving.
+capcraft.kid	Kid	audio	Voice	A younger, lighter voice: the pitch raised a little, the pace kept.
+capcraft.latte	Latte	filter	Food	Soft and creamy: warm, lifted blacks and gentle colour, for cafe tables.
+capcraft.letterbox	Letterbox	effect	Stylize	Black bars across the top and bottom, for the wide look of a cinema screen.
+capcraft.light-leak	Light Leak	effect	Light	Warm light getting in at the edges, as at an old camera's: glows that drift and swell along the sides.
+capcraft.light-sweep	Light Sweep	effect	Light	A band of light sweeps across the picture on a slant every few seconds, a shine across glass.
+capcraft.mic-echo	Mic Echo	audio	Space	A singer's echo off a hall's far wall, the repeats fading quickly.
+capcraft.mirror	Mirror	effect	Split	The left half of the picture, and its reflection on the right.
+capcraft.monster	Monster	audio	Voice	A huge, low growl of a voice in a hollow space.
+capcraft.moonlight	Moonlight	filter	Night	Silvery moonlit blue, the colour nearly gone, the dark kept soft.
+capcraft.muffled	Muffled	audio	Space	The sound from behind a closed door: dull, the highs gone.
+capcraft.neon-edges	Neon Edges	effect	Neon	Edges traced in glowing neon that slides round the rainbow, the rest of the picture darkened.
+capcraft.neon-night	Neon Night	filter	Vibe	Club colours: magenta and cyan pushed, the rest dark and glossy.
+capcraft.night-drive	Night Drive	filter	Cinematic	City lights after dark: teal shadows, crushed blacks, warm lamps.
+capcraft.old-film	Old Film	effect	Retro	A worn print: brown tones, grain that never holds still, a flicker, dark corners and the odd scratch.
+capcraft.open-up	Open Up	effect	Intro & Outro	Black bars above and below part from the middle to show the clip.
+capcraft.orbit	Orbit	audio	Voice	A voice from a space station: shifted a touch, metallic, with a short echo.
+capcraft.outline	Outline Glow	effect	Cutout	A glowing line around a cut-out subject, on the clear part just outside its edge.
+capcraft.paper	Paper	effect	Texture	The picture as if printed on paper: paler and warmer, its colour softened, the fibres and blotches showing through.
+capcraft.pastel	Pastel	filter	Vibe	Chalky, dreamy colour: faded, softened and blushed pink in the light.
+capcraft.phaser	Phaser	audio	Tone	A sweeping, swirling tone, as the sound runs through a turning phase.
+capcraft.porcelain	Porcelain	filter	Portrait	Bright and airy: lighter, colour softened, a cool hint in the shadows.
+capcraft.pull-in	Pull In	transition	Zoom	The incoming shot grows from the middle over the outgoing one, which darkens behind it.
+capcraft.pulse	Pulse	effect	Motion	The picture leaping towards the viewer on every beat and settling back, like a heartbeat.
+capcraft.rain	Rain	effect	Nature	Rain streaks fall at a slant in two layers over a picture a shade darker and cooler.
+capcraft.rainbow	Rainbow	effect	Stylize	Every colour of the picture turned round the colour wheel, in a sweep that rolls across it.
+capcraft.relight	Relight	effect	Color	Lights the picture again: a key light from one side, a fill from the other and a soft round of light in the middle.
+capcraft.retouch	Retouch	effect	Cutout	Studio portrait retouching: real-time skin smoothing, facial reshape, makeup, hair tint, and body proportions.
+capcraft.ripple	Ripple	transition	Distort	Rings run out from the middle and bend both shots while one dissolves into the other.
+capcraft.roll	Roll	transition	Spin	The picture rolls round, zooming in, and comes back upright on the incoming shot.
+capcraft.seaside	Seaside	filter	Scenery	Clear, cool light off the water: blues and cyans richer, highlights a touch cooler.
+capcraft.shake	Shake	effect	Motion	The camera knocked about by hand: the picture pushed in a little so its edges never show, and jostled.
+capcraft.snow	Snow	effect	Nature	Snow falls across the picture in three layers, the near flakes bigger and faster.
+capcraft.soft-day	Soft Day	filter	Everyday	An overcast day made kind: brighter, the colour gentle, nothing harsh.
+capcraft.soft-mix	Soft Mix	transition	Dissolve	A dissolve that lets the brightest parts through first, the shadows last.
+capcraft.soft-mono	Soft Mono	filter	Black & White	Gentle black and white, the blacks lifted to a soft grey like an old print.
+capcraft.split-screen	Split Screen	effect	Split	The picture repeated in bands, stacked down a tall frame or side by side across a wide one.
+capcraft.split	Split	transition	Slide	The outgoing shot splits across the middle, its halves sliding up and down off the frame.
+capcraft.spotlight	Spotlight	effect	Light	A spotlight sweeps the picture in a slow figure of eight, the rest falling into shadow.
+capcraft.squeeze	Squeeze	transition	Slide	The outgoing shot is pressed from both sides into a line and gone.
+capcraft.star	Star	transition	Mask	A five-pointed star opens from the middle onto the incoming shot, turning as it grows.
+capcraft.straighten	Straighten	effect	Cutout	Turns the picture inside its frame, grown just enough that no corner shows.
+capcraft.streetlamp	Streetlamp	filter	Night	The orange of sodium lamps over everything, the shadows deep.
+capcraft.sub-boost	Sub Boost	audio	Tone	A deeper floor under the sound, the lowest notes thickened.
+capcraft.summer-98	Summer '98	filter	Retro	A holiday print from the late nineties: warm, saturated, faded at the ends.
+capcraft.sunset-glow	Sunset Glow	filter	Scenery	The last hour of the day: warm, gold highlights and a rose tint in the shadows.
+capcraft.swing-cut	Swing	transition	Camera	A fast pan to the left, smeared as it moves, landing on the incoming shot.
+capcraft.swing	Swing	effect	Motion	The picture rocking from side to side about its middle, pushed in so its corners stay covered.
+capcraft.text-curve	Curved Text	effect	Text	Bends a title onto an arc, its ends down or, bent the other way, up.
+capcraft.text-glow	Text Glow	effect	Text	A soft light in a chosen colour around a title's letters.
+capcraft.text-outline	Text Outline	effect	Text	A second, outer line round a title's letters in a chosen colour.
+capcraft.text-shadow	Text Shadow	effect	Text	The letters' shadow in a chosen colour, cast at a distance and angle and softened.
+capcraft.thriller	Thriller	filter	Movies	Tense and grim: a sickly green cast, colour held down, deep shadows.
+capcraft.tremolo	Tremolo	audio	Tone	The sound pulsing louder and softer, as through a spinning speaker.
+capcraft.tunnel	Tunnel	audio	Space	A narrow, ringing passage: close, quick echoes and a hollow tone.
+capcraft.twinkle	Twinkle	effect	Sparkle	Four-pointed glints swell and fade across the picture, each on a beat of its own.
+capcraft.velvet	Velvet	filter	Portrait	Warm, soft portrait light, skin kept true and the contrast rounded.
+capcraft.vhs	VHS	effect	Retro	A home video tape: colours slipping off the picture, fine dark lines, and bands that jump sideways now and then.
+capcraft.vibrato	Vibrato	audio	Voice	A wavering voice, its pitch rising and falling a little many times a second.
+capcraft.walkie-talkie	Walkie-Talkie	audio	Voice	A handheld radio: thin, crunchy and squeezed loud.
+capcraft.warm	Warm	audio	Tone	More body low down and less hiss up high: a softer, rounder voice.
+capcraft.wave-cut	Wave	transition	Distort	Both shots ripple sideways in rolling waves while one melts into the other.
+capcraft.wave	Wave	effect	Distort	The picture rippling sideways, as if seen through moving water.
+capcraft.western	Western	filter	Movies	Dusty frontier light: warm and dry, the colour drained, the blacks lifted.
+capcraft.word-reveal	Word by Word	effect	Text	A title's words appearing, or lighting up, one after another.
+capcraft.zoom-away	Zoom Away	effect	Intro & Outro	The clip pushes in about its middle as it ends.
+capcraft.zoom-in	Zoom In	effect	Motion	A slow push in from the clip's first frame, as a camera on a dolly would make.
+capcraft.zoom-out	Zoom Out	effect	Intro & Outro	The clip starts close in and pulls back to its full frame.
+concat.adjust	Adjust	filter	Adjust	The manual colour panel every picture clip carries: exposure, tone, balance, sharpness and edge.
+concat.autumn	Autumn	filter	Scenery	Greens pulled toward amber, the picture dipped in fall light.
+concat.bass	Bass	audio	Tone	More low end.
+concat.bleach-bypass	Bleach Bypass	filter	Cinematic	The silver-retention film process: colour washed out, contrast pushed hard.
+concat.bloom-pulse	Bloom Pulse	effect	Light	A soft bloom over the highlights that breathes in and out.
+concat.blur-dissolve	Blur Dissolve	transition	Dissolve	A cross-dissolve that blurs into the cut and sharpens back out of it.
+concat.bright	Bright	audio	Tone	Air and presence: a lift above six kilohertz.
+concat.bronze	Bronze	filter	Retro	Sepia that keeps its contrast and its highlights, so it reads as old film rather than a brown wash.
+concat.cathedral	Cathedral	audio	Space	Stone and height: reflections that take a while to arrive.
+concat.chipmunk	Chipmunk	audio	Voice	Higher and squeakier.
+concat.chroma-key	Chroma Key	effect	Cutout	Keys out the screen colour you pick, leaving the picture over whatever is beneath, its spill cleaned off.
+concat.chromatic-aberration	Chromatic Aberration	effect	Distort	Red and blue pulled apart towards the edges, the colour fringing of a cheap lens.
+concat.classic-chrome	Classic Chrome	filter	Film	Muted highlights and deep, open shadows: the restrained look of a classic colour negative.
+concat.clean	Clean	filter	Everyday	Barely there: neutral, a gentle curve, a touch more colour, and the reds calmed so a face reads even. What a talking head wants.
+concat.clock-wipe	Clock Wipe	transition	Wipe	A hand sweeps around the centre, revealing the incoming shot as it turns.
+concat.cloudless-sky	Cloudless Sky	filter	Everyday	Skies deeper and bluer, foliage cooler and calmer, the rest of the picture and every face untouched. Travel footage.
+concat.color-wheels	Color Wheels	effect	Color	Lift, gamma and gain: the shadows, midtones and highlights each pushed towards a hue and made brighter or darker.
+concat.contrast-pop	Contrast Pop	filter	Color	Deeper shadows, brighter highlights.
+concat.contrast	Contrast	effect	Color	More or less contrast in stops about middle grey, highlights past white kept and black never crushed.
+concat.cool-blue	Cool Blue	filter	Cinematic	Blue in the shadows and midtones, highlights and skin left neutral, contrast up. Cities at dusk.
+concat.cool	Cool	filter	Color	Shifts the picture towards daylight shade.
+concat.corona	Corona	effect	Film	A cool blue-white corona gathered off the picture's blown highlights by a golden-angle spiral blur - built from nothing, not a port of the stock halation.
+concat.cube	Cube	transition	Light	The outgoing shot rotates away like a cube face as the incoming one rotates into view.
+concat.curves	Curves	effect	Color	The picture's levels bent along curves you draw: luma for brightness alone, then red, green and blue.
+concat.cyberpunk	Cyberpunk	filter	Cinematic	Magenta into the shadows, cyan into the light, pushed hard and neon-bright.
+concat.daydream	Daydream	filter	Cinematic	Soft cinema: blacks lifted, the light blooming warm, shadows a touch cool, skin kept. The look of a story told in a window seat.
+concat.deep	Deep	audio	Voice	Lower and fuller.
+concat.delicious	Delicious	filter	Food	Warm and saturated, the appetising push every food shot wants.
+concat.denoise	Noise Reduction	audio	Clean	Takes the hum and hiss out from under the voice.
+concat.digicam	Digicam	filter	Retro	The 2000s point-and-shoot: hard flash, whites blown, colour up, a cool cyan cast, over-sharpened with the sensor's noise.
+concat.dissolve	Dissolve	transition	Basic	A soft cross-dissolve from one shot into the next.
+concat.distorted	Distorted	audio	Tone	Driven hard and clipped.
+concat.dreamy	Dreamy	filter	Vibe	A soft, hazy bloom over lifted pastel blacks.
+concat.echo	Echo	audio	Space	One repeat, fading.
+concat.enhance-voice	Enhance Voice	audio	Clean	Clears the room out of a recording: rumble, hiss, sibilance and uneven level.
+concat.exposure	Exposure	effect	Color	Brighter or darker by stops of light, as the lens would make it, highlights kept.
+concat.fade-black	Fade to Black	transition	Basic	The outgoing shot fades down to black, then the incoming one fades up out of it.
+concat.fade-white	Fade to White	transition	Basic	The outgoing shot fades up to white, then the incoming one fades down out of it.
+concat.fair	Fair	filter	Portrait	Faces brightened and evened: skin lifted, reds calmed, the balance neutral, the rest of the frame left where it was.
+concat.falling-dust	Falling Dust	filter	Retro	A warm fade with dust drifting down through it and a light leak in one corner. The CPU shows the fade and a whisper of noise.
+concat.film-burn	Film Burn	transition	Dissolve	A warm over-exposed flash burns through the cut.
+concat.film-grain	Film Grain	effect	Stylize	Dancing grain, the texture of film stock.
+concat.film	Film	filter	Cinematic	A film curve with a real toe and shoulder, warm halation around the lights, and grain that moves. Print stock, not a filter.
+concat.fisheye	Fisheye	effect	Distort	The bulge of a very wide lens.
+concat.fresh	Fresh	filter	Everyday	Daylight footage made to pop: midtones lifted, colour brought up where it is muted, a breath of mint in the brightest whites, skin left alone.
+concat.gaussian-blur	Gaussian Blur	effect	Blur	A soft, even blur.
+concat.glitch-transition	Glitch	transition	Glitch	Digital tearing and channel splitting rip through the cut.
+concat.glitch-warp	Glitch Warp	transition	Glitch	Chromatic slice tear and digital pixel displacement transition.
+concat.glow	Glow	effect	Stylize	A soft bloom around the bright parts of the picture.
+concat.golden-hour	Golden Hour	filter	Everyday	Late light: a warm balance that keeps its brightness, orange in the highlights, a whisper of magenta in the shadows, blacks lifted a touch.
+concat.halation	Halation	effect	Film	The red-orange halo film lays around its blown highlights, where light passes through the emulsion, scatters off the backing and comes back.
+concat.halftone	Halftone	effect	Retro	The picture reduced to a grid of black and white dots.
+concat.hall	Hall	audio	Space	A concert hall: long, even reflections.
+concat.high-contrast-mono	High-Contrast Mono	filter	Black & White	Black and white pushed hard: deep blacks, bright whites, nothing in between.
+concat.iris	Iris	transition	Wipe	A circle opens from the centre to reveal the incoming shot.
+concat.ivory	Ivory	filter	Everyday	Milk's warm twin: the same soft matte with cream in the whites and a little gold in the middle. Interiors and morning light.
+concat.lagoon	Lagoon	filter	Everyday	Water and sky turned aquamarine and brightened, sand and skin left warm and clean. The beach-day look creators reach for first.
+concat.landscape-pop	Vivid Landscape	filter	Scenery	Greens and blues pushed richer, the punch a travel shot wants.
+concat.light-leak-flash	Light Leak Flash	transition	Light	Organic overexposed film burn flash bridging the cut.
+concat.light-leak-transition	Light Leak	transition	Light	A warm streak of light sweeps across the cut.
+concat.linear-wipe	Linear Wipe	transition	Wipe	A straight edge wipes the incoming shot across the outgoing one.
+concat.lofi	Lo-fi	audio	Tone	A small old speaker: no top end, and a grain to the sound.
+concat.loudness	Normalize Loudness	audio	Clean	Brings the whole clip to one loudness, the way broadcast and the platforms expect.
+concat.luma-key	Luma Key	effect	Cutout	Keys out the dark of the picture - fire, smoke or sparks shot on black - or, inverted, the light.
+concat.marquee	Marquee	filter	Stylised	Night city: the lights and signs made vivid and blooming, blacks kept deep and cool, faces left clean. Made for the strip.
+concat.mask	Mask	effect	Cutout	Keeps the inside of a shape - a line, a band, a circle, a rectangle, a heart or a star - and clears the rest, or the reverse.
+concat.matcha	Matcha	filter	Stylised	Soft green through the midtones and whites, colour muted, a light matte. The trend look, gentle enough for a face.
+concat.megaphone	Megaphone	audio	Voice	Harsh, mid-focused projection from a handheld megaphone.
+concat.midnight	Midnight	filter	Cinematic	Deep blacks, a cool cast over everything but the lamps, colour low, a little grain. Late-night desk and monologue footage.
+concat.milk	Milk	filter	Everyday	Bright and matte: whites soft and cool, blacks lifted well off the floor, colour quiet. The clean minimal look of a white room.
+concat.mono	Mono	filter	Retro	Black and white through a coloured filter: red darkens skies and lightens skin, green does the reverse. A little grain if you want it.
+concat.moody	Moody	filter	Cinematic	Blacks crushed by a film toe, colour drained, bronze through the middle, cool in the shadows, the corners closing in.
+concat.motion-blur	Motion Blur	effect	Blur	A streak along a line, as if the camera panned.
+concat.natural	Natural	filter	Portrait	A gentle, true-to-life lift: barely-there warmth, skin left alone.
+concat.neon	Neon	filter	Stylised	Magenta in the shadows, cyan in the highlights, hard contrast, colour turned up, and the lights themselves blooming. Night streets and signage.
+concat.night	Night	filter	Cinematic	Low light opened up: shadows lifted with the noise softened before it rises, whites held, the blue of the night kept.
+concat.noir	Noir	filter	Cinematic	Desaturated and heavy, with a cold cast into the shadows and the corners dimmed.
+concat.peach	Peach	filter	Portrait	Skin warmed toward peach and softened, shadows lifted so lines ease, contrast low. Portraits and talking heads; it is meant to run at half strength.
+concat.pink-fuzz	Pink Fuzz	filter	Stylised	Low contrast, pink and lavender in the light, and a soft bloom over it all. The dreamy one.
+concat.pitch	Pitch	audio	Voice	Up or down by semitones, the length untouched.
+concat.pixelate	Pixelate	effect	Distort	Big square pixels.
+concat.plate	Plate	audio	Space	A studio plate: dense, bright and short.
+concat.polaroid	Polaroid	filter	Retro	The instant print: a cream matte, warm highlights, cyan creeping into the shadows, a little softness in the corners.
+concat.posterize	Posterize	effect	Stylize	Flat bands of colour, like a screen print.
+concat.push	Push	transition	Slide	The incoming shot pushes the outgoing one off the frame.
+concat.radio	Radio	audio	Tone	A small speaker on a long wave: narrow band, a little crunch.
+concat.rain	Rain	filter	Cinematic	Cool, hazy and drained, with the wet reflections lifted and blooming. Street-level walks at the end of the day.
+concat.retro-70s	Retro 70s	filter	Film	A heavy warm fade with a yellowed, sun-bleached cast.
+concat.retro-cartoon	Retro Cartoon	filter	Stylised	Flat bands of colour with inked edges, like a printed comic.
+concat.rgb-split-wipe	RGB Split	transition	Glitch	The colour channels pull apart through the cut and snap back together.
+concat.robot	Robot	audio	Voice	A metallic, modulated voice.
+concat.room	Room	audio	Space	The early reflections of a room.
+concat.rosy	Rosy	filter	Portrait	A soft pink lift into the highlights, flattering and warm.
+concat.sage	Sage	filter	Cinematic	Muted and green-teal through the midtones, a gentle film curve, warmth only where a face is. The quiet grade of an indie film.
+concat.saturation	Saturation	effect	Color	Richer or greyer colour, about each pixel's own brightness.
+concat.sci-fi	Sci-Fi	filter	Cinematic	A cool, sterile steel-and-teal grade, saturation held back.
+concat.shape-wipe	Shape Wipe	transition	Wipe	The incoming shot grows through a shape from the centre of the cut.
+concat.sharpen	Sharpen	effect	Basic	Crisper edges.
+concat.silver	Silver	filter	Black & White	A cool, soft black and white with the shadows lifted, like a silver print.
+concat.slide	Slide	transition	Slide	The incoming shot slides in over the outgoing one, which holds still underneath.
+concat.soft-light	Soft Light	filter	Everyday	A matte: blacks lifted, whites eased down, contrast low, and a soft bloom in the light with cream in it. Airy and flattering.
+concat.spin	Spin	transition	Spin	The outgoing shot spins away as the incoming one spins into place.
+concat.spooky	Spooky	filter	Stylised	Drained colour, a green-cyan cast, a hard toe, and a heavy vignette. For the season.
+concat.stadium	Stadium	audio	Space	Vast stadium echoes and reverberations across a massive arena.
+concat.super-8	Super 8	filter	Film	Faded, warm and grainy: an old home movie run through a projector.
+concat.sweet	Sweet	audio	Voice	A brighter, lighter, closer voice. Pitch at 0 follows the amount.
+concat.swirl	Swirl	transition	Spin	The cut twists both pictures around its centre and untwists into the next shot.
+concat.teal-orange	Teal & Orange	filter	Cinematic	Teal in the shadows, orange in the highlights, skin held as skin, a film curve over it. The blockbuster grade, and the most requested look there is.
+concat.telephone	Telephone	audio	Tone	The narrow band of a phone line.
+concat.treble	Treble	audio	Tone	More sparkle.
+concat.tropical	Tropical	filter	Scenery	Saturated and bright, the water pushed teal.
+concat.umber	Umber	filter	Everyday	The café look: warm brown through the middle, greens muted to olive, contrast eased. Cosy, and kind to wood and skin alike.
+concat.underwater	Underwater	audio	Space	Submerged beneath the surface with heavy low-pass filtering.
+concat.vaporwave	Vaporwave	filter	Vibe	Magenta and cyan pushed hard, a saturated retro-synth cast.
+concat.vhs	VHS	filter	Retro	Colour bleeding sideways, scan lines, softness, tape noise and too much saturation, with the slight vertical smear of a worn head.
+concat.vibrance	Vibrance	filter	Color	Richer colour where it is muted, without blowing out what is already strong.
+concat.vignette	Vignette	effect	Stylize	Darkened corners that draw the eye to the middle.
+concat.vintage	Vintage	filter	Retro	A seventies print: matte blacks and whites, colour faded, greens gone to yellow, a soft vignette.
+concat.vinyl	Vinyl	audio	Tone	Warm, vintage turntable character with band-limited sound.
+concat.vivid	Vivid	filter	Everyday	Colour that sings and contrast that bites, with a little edge: the look that reads as a better camera. Skin is held back from the boost.
+concat.warm	Warm	filter	Color	Shifts the picture towards candlelight.
+concat.whip-pan	Whip Pan	transition	Wipe	High-speed directional camera whip with motion blur.
+concat.whisper	Whisper	audio	Voice	Airy, breathy tone with attenuated low end and enhanced presence.
+concat.white-balance	White Balance	effect	Color	The picture as if lit warmer or cooler, and turned towards magenta or green, as the eye adapts to the light.
+concat.winter-cool	Winter Cool	filter	Scenery	Desaturated and blue, the blacks lifted to a matte wintry haze.
+concat.zoom-blur-transition	Zoom Blur	transition	Zoom	Rapid inward/outward camera rush with radial zoom blur.
+concat.zoom-blur	Zoom Blur	effect	Blur	A rush towards a point, as if the lens zoomed during the shot.
+concat.zoom-transition	Zoom	transition	Zoom	A whip zoom out of the outgoing shot and into the incoming one.

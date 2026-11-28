@@ -1,0 +1,15 @@
+[package]
+name = "concat-search"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Search that understands meaning, typos and any language: a static multilingual embedding (bundled), fuzzy word correction and word matching, fused by rank."
+publish = false
+
+[dependencies]
+# WordPiece tokenizer from the model's tokenizer.json; pure Rust, as in concat-assist.
+tokenizers = { version = "0.23", default-features = false, features = ["unstable_wasm"] }
+
+[lints]
+workspace = true

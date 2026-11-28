@@ -141,7 +141,24 @@ object ToolSearchIndex {
      * The tools [query] names, best first; a tool offered twice (the same id in two bars) once.
      * Ties keep the order the tools were given in, so the bar's own order breaks them.
      */
-    fun rank(query: String, entries: List<Entry>): List<Entry> =
+    fun rank(query: String, entries: List<Entry>): List<Entry> {
+        // the engine's search (meaning, typos, any language), with this index's words as tags;
+        // on the JVM (unit tests) it is not there and the word scoring below decides
+        val engine = io.github.artcraftandroid.capcraft.engine.search.SemanticSearch
+        if (engine.available) {
+            val byId = entries.distinctBy { it.id }.associateBy { it.id }
+            val ids = engine.rank(
+                "tools",
+                query,
+                byId.values.map { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.id, it.label, SYNONYMS[it.id].orEmpty()) },
+            )
+            if (ids.isNotEmpty()) return ids.mapNotNull { byId[it] }
+        }
+        return rankByWords(query, entries)
+    }
+
+    /** [rank] by words alone. */
+    fun rankByWords(query: String, entries: List<Entry>): List<Entry> =
         entries.withIndex()
             .map { (i, e) -> Triple(e, score(query, e), i) }
             .filter { it.second > 0 }

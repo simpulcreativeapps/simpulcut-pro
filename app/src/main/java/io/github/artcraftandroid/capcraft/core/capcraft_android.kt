@@ -1067,6 +1067,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_report_verify_reply(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_search_build(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_search_query(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_select_cancel(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_select_pack_cancel(
@@ -1877,6 +1881,10 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_report_verify_reply(`context`: RustBuffer.ByValue,`status`: Short,`body`: RustBuffer.ByValue,`signatureB64`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
+    external fun uniffi_capcraft_android_fn_func_search_build(`surface`: RustBuffer.ByValue,`items`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_search_query(`surface`: RustBuffer.ByValue,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_select_cancel(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_select_pack_cancel(uniffi_out_err: UniffiRustCallStatus, 
@@ -2358,6 +2366,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_report_verify_reply() and 0xFFFF) != 45616) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_search_build() and 0xFFFF) != 51529) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_search_query() and 0xFFFF) != 13324) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_select_cancel() and 0xFFFF) != 59329) {
@@ -10863,6 +10877,125 @@ public object FfiConverterTypeRowView: FfiConverterRustBuffer<RowView> {
 
 
 /**
+ * One item found.
+ */
+data class SearchHit (
+    /**
+     * The item's id.
+     */
+    var `id`: kotlin.String
+    , 
+    /**
+     * Higher is better, within one query.
+     */
+    var `score`: kotlin.Float
+    , 
+    /**
+     * "exact", "words", "fuzzy" or "meaning".
+     */
+    var `reason`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSearchHit: FfiConverterRustBuffer<SearchHit> {
+    override fun read(buf: ByteBuffer): SearchHit {
+        return SearchHit(
+            FfiConverterString.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SearchHit) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterFloat.allocationSize(value.`score`) +
+            FfiConverterString.allocationSize(value.`reason`)
+    )
+
+    override fun write(value: SearchHit, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterFloat.write(value.`score`, buf)
+            FfiConverterString.write(value.`reason`, buf)
+    }
+}
+
+
+
+/**
+ * One thing a search box can find, as the app describes it.
+ */
+data class SearchItem (
+    /**
+     * What the app knows it by.
+     */
+    var `id`: kotlin.String
+    , 
+    /**
+     * The name shown.
+     */
+    var `name`: kotlin.String
+    , 
+    /**
+     * Other words for it: synonyms, other languages, its category.
+     */
+    var `tags`: List<kotlin.String>
+    , 
+    /**
+     * A sentence about it; for an effect package left empty, the engine
+     * fills in the package's own description.
+     */
+    var `description`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSearchItem: FfiConverterRustBuffer<SearchItem> {
+    override fun read(buf: ByteBuffer): SearchItem {
+        return SearchItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SearchItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterSequenceString.allocationSize(value.`tags`) +
+            FfiConverterString.allocationSize(value.`description`)
+    )
+
+    override fun write(value: SearchItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterSequenceString.write(value.`tags`, buf)
+            FfiConverterString.write(value.`description`, buf)
+    }
+}
+
+
+
+/**
  * A tap on the picture, as fractions of its width and height.
  */
 data class SelectClick (
@@ -12641,6 +12774,62 @@ public object FfiConverterSequenceTypeRowView: FfiConverterRustBuffer<List<RowVi
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeSearchHit: FfiConverterRustBuffer<List<SearchHit>> {
+    override fun read(buf: ByteBuffer): List<SearchHit> {
+        val len = buf.getInt()
+        return List<SearchHit>(len) {
+            FfiConverterTypeSearchHit.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SearchHit>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSearchHit.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SearchHit>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSearchHit.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeSearchItem: FfiConverterRustBuffer<List<SearchItem>> {
+    override fun read(buf: ByteBuffer): List<SearchItem> {
+        val len = buf.getInt()
+        return List<SearchItem>(len) {
+            FfiConverterTypeSearchItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SearchItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSearchItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SearchItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSearchItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeSelectClick: FfiConverterRustBuffer<List<SelectClick>> {
     override fun read(buf: ByteBuffer): List<SelectClick> {
         val len = buf.getInt()
@@ -14327,6 +14516,38 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterUShort.lower(`status`),
         FfiConverterString.lower(`body`),
         FfiConverterString.lower(`signatureB64`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Indexes `items` as search box `surface` ("tools", "sfx", "effects"…).
+         * Cheap when the items are the same as last time: nothing is redone.
+         */ fun `searchBuild`(`surface`: kotlin.String, `items`: List<SearchItem>)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_search_build(
+    
+        
+        FfiConverterString.lower(`surface`),
+        FfiConverterSequenceTypeSearchItem.lower(`items`),_status)
+}
+    
+    
+
+        /**
+         * The items of `surface` that `query` names, best first, at most `limit`.
+         * Empty when the box was never built or nothing fits.
+         */ fun `searchQuery`(`surface`: kotlin.String, `query`: kotlin.String, `limit`: kotlin.UInt): List<SearchHit> {
+            return FfiConverterSequenceTypeSearchHit.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_search_query(
+    
+        
+        FfiConverterString.lower(`surface`),
+        FfiConverterString.lower(`query`),
+        FfiConverterUInt.lower(`limit`),_status)
 }
     )
     }

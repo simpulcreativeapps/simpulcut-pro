@@ -77,6 +77,7 @@ pub mod stabilize;
 pub mod studio;
 pub mod subtitles;
 pub mod templates;
+pub mod search;
 pub mod text_tools;
 pub mod tracking;
 pub mod uvr_separation;

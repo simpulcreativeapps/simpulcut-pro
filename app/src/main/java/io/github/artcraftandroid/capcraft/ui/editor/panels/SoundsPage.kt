@@ -295,7 +295,10 @@ fun SoundsPage(vm: EditorViewModel) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Divider))
         val needle = query.trim().lowercase()
-        fun List<Sound>.matching() = if (needle.isEmpty()) this else filter { needle in it.title.lowercase() || needle in it.artist.lowercase() }
+        fun List<Sound>.matching() = if (needle.isEmpty()) this else
+            io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("usersounds", needle, this) {
+                io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.uri.toString(), it.title, listOf(it.artist))
+            }
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             if (tab == 0) {
                 item {
