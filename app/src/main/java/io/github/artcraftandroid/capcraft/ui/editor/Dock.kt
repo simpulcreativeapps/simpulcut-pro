@@ -358,11 +358,11 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     } else {
         null
     },
-    Tool("describe", "Describe edit", LucideIcons.WandSparkles) { vm.panel = Panel.DescribeEdit },
+    Tool("describe", "Describe edit", LucideIcons.WandSparkles, ai = true) { vm.panel = Panel.DescribeEdit },
     Tool("edit", "Edit", LucideIcons.Scissors) {
         vm.mainClipAtPlayhead()?.let { vm.select(it.id) } ?: run { vm.message = "Add a clip first" }
     },
-    Tool("autocut", "AutoCut", LucideIcons.Clapperboard) {
+    Tool("autocut", "AutoCut", LucideIcons.Clapperboard, ai = true) {
         vm.panel = Panel.AutoCut
     },
     Tool("audio", "Audio", LucideIcons.Music2) { vm.dock = vm.dock + DockLevel.Group("audio") },
@@ -370,7 +370,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     Tool("effects", "Effects", LucideIcons.Star) { vm.dock = vm.dock + DockLevel.Group("effects") },
     Tool("overlay", "Overlay", LucideIcons.Image) { vm.dock = vm.dock + DockLevel.Group("overlay") },
     // the auto captions sheet opens straight over the group, as the reference does
-    Tool("captions", "Captions", LucideIcons.Captions) {
+    Tool("captions", "Captions", LucideIcons.Captions, ai = true) {
         vm.dock = vm.dock + DockLevel.Group("captions")
         vm.panel = Panel.Captions
     },
@@ -384,7 +384,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
         vm.panel = Panel.Adjust
     },
     Tool("stickers", "Stickers", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
-    Tool("transcript", "Transcript", LucideIcons.FileText) { vm.panel = Panel.Transcript },
+    Tool("transcript", "Transcript", LucideIcons.FileText, ai = true) { vm.panel = Panel.Transcript },
     Tool("ratio", "Aspect ratio", LucideIcons.Square) { vm.panel = Panel.Ratio },
     Tool("background", "Background", MaterialIcons.Texture) { vm.dock = vm.dock + DockLevel.Group("background") },
 )
@@ -396,20 +396,20 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
         Tool("soundfx", "Sound FX", LucideIcons.Sparkles) { vm.panel = Panel.SoundFx },
         Tool("voiceover", "Record", LucideIcons.Mic) { vm.panel = Panel.Voiceover },
         divider("d-audiomake"),
-        Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines) { vm.panel = Panel.Speech(null) },
+        Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(null) },
     )
     "text" -> listOf(
         Tool("addtext", "Add text", LucideIcons.Type) { vm.panel = Panel.Text(null) },
         // titles that move: the bundled Lottie templates with the user's words
         Tool("animatedtext", "Animated", LucideIcons.SquarePlay) { vm.panel = Panel.AnimatedTitle(null) },
-        Tool("autocaptions", "Auto Captions", LucideIcons.Captions) { vm.panel = Panel.Captions },
+        Tool("autocaptions", "Auto Captions", LucideIcons.Captions, ai = true) { vm.panel = Panel.Captions },
         Tool("stickers", "Stickers", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
         Tool("draw", "Draw", LucideIcons.Paintbrush) { vm.panel = Panel.Draw },
         divider("d-textmore"),
         // a new title starts on the text panel's templates
         Tool("texttemplate", "Text template", LucideIcons.LayoutTemplate) { vm.panel = Panel.Text(null) },
-        Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines) { vm.panel = Panel.Speech(null) },
-        Tool("autolyrics", "Auto lyrics", LucideIcons.Music) { vm.panel = Panel.Lyrics },
+        Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(null) },
+        Tool("autolyrics", "Auto lyrics", LucideIcons.Music, ai = true) { vm.panel = Panel.Lyrics },
     )
     "overlay" -> listOf(
         Tool("addoverlay", "Add overlay", LucideIcons.SquarePlus) { pickers.single { vm.addFile(it, asAudio = false) } },
@@ -420,7 +420,7 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
     )
     "effects" -> listOf(
         Tool("videoeffects", "Video effects", LucideIcons.Star) { vm.panel = Panel.Packages("effect", Panel.Target.Layer) },
-        Tool("bodyeffects", "Body effects", LucideIcons.UserRound) { vm.panel = Panel.BodyEffects },
+        Tool("bodyeffects", "Body effects", LucideIcons.UserRound, ai = true) { vm.panel = Panel.BodyEffects },
     )
     "background" -> listOf(
         Tool("bgcolor", "Color", LucideIcons.Palette) { vm.panel = Panel.Background(0) },
@@ -429,9 +429,9 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
     )
     "captions" -> listOf(
         Tool("entercaptions", "Enter captions", LucideIcons.TextCursorInput) { vm.panel = Panel.EnterCaptions },
-        Tool("autocaptions", "Auto Captions", LucideIcons.Captions) { vm.panel = Panel.Captions },
+        Tool("autocaptions", "Auto Captions", LucideIcons.Captions, ai = true) { vm.panel = Panel.Captions },
         Tool("captiontemplates", "Caption templates", LucideIcons.LayoutTemplate) { vm.panel = Panel.CaptionTemplates },
-        Tool("autolyrics", "Auto lyrics", LucideIcons.Music) { vm.panel = Panel.Lyrics },
+        Tool("autolyrics", "Auto lyrics", LucideIcons.Music, ai = true) { vm.panel = Panel.Lyrics },
         Tool("importcaptions", "Import captions", LucideIcons.FolderOpen) { pickers.captions { vm.importCaptions(it) } },
         Tool("exportcaptions", "Export captions", LucideIcons.Download) { vm.exportCaptions { name -> pickers.saveCaptions(name) { vm.saveCaptions(it) } } },
     )
@@ -443,7 +443,7 @@ private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): Li
     // effects on the clip itself: the picture's, or those that treat the person apart
     "effects" -> listOf(
         Tool("videoeffects", "Video effects", LucideIcons.Star) { vm.panel = Panel.Packages("effect", Panel.Target.Clip) },
-        Tool("bodyeffects", "Body effects", LucideIcons.UserRound) { vm.panel = Panel.BodyEffects },
+        Tool("bodyeffects", "Body effects", LucideIcons.UserRound, ai = true) { vm.panel = Panel.BodyEffects },
     )
     "speed" -> listOf(
         Tool("normal", "Normal", LucideIcons.TrendingUp) { vm.panel = Panel.Speed(curve = false) },
@@ -456,10 +456,10 @@ private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): Li
     )
     // the model takes the background off, or a colour is keyed out; a new background then shows behind
     "removebg" -> listOf(
-        Tool("autoremove", "Auto removal", LucideIcons.UserRoundX) { vm.panel = Panel.RemoveBg },
-        Tool("customremove", "Custom removal", LucideIcons.Paintbrush) { vm.panel = Panel.CustomCutout },
+        Tool("autoremove", "Auto removal", LucideIcons.UserRoundX, ai = true) { vm.panel = Panel.RemoveBg },
+        Tool("customremove", "Custom removal", LucideIcons.Paintbrush, ai = true) { vm.panel = Panel.CustomCutout },
         Tool("chroma", "Chroma key", LucideIcons.Pipette) { vm.panel = Panel.Chroma },
-        Tool("changebg", "Change BG", LucideIcons.ImagePlus, enabled = io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip)) {
+        Tool("changebg", "Change BG", LucideIcons.ImagePlus, enabled = io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip), ai = true) {
             vm.panel = Panel.Background(0)
         },
     )
@@ -526,7 +526,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             },
             Tool("basic", "Basic", LucideIcons.SlidersHorizontal) { vm.panel = Panel.Basic },
             layer,
-            Tool("tracking", "Tracking", LucideIcons.Crosshair) { vm.panel = Panel.Tracking },
+            Tool("tracking", "Tracking", LucideIcons.Crosshair, ai = true) { vm.panel = Panel.Tracking },
             // the curve between keyframes, once there are two
             graphs.takeIf { it.enabled },
         )
@@ -541,7 +541,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             duplicate,
             delete,
         ) + styleTools(vm, clip) + listOf(
-            Tool("tts", "Text to speech", LucideIcons.AudioLines) { vm.panel = Panel.Speech(clip.id) },
+            Tool("tts", "Text to speech", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(clip.id) },
             Tool("basic", "Basic", LucideIcons.SlidersHorizontal) { vm.panel = Panel.Basic },
             layer,
         )
@@ -596,7 +596,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             addAll(styleTools(vm, clip))
             add(divider("d-look"))
             // a clearer copy, for photos and footage alike
-            add(Tool("enhancequality", "Video quality", MaterialIcons.Hd) { vm.panel = Panel.Quality })
+            add(Tool("enhancequality", "Video quality", MaterialIcons.Hd, ai = true) { vm.panel = Panel.Quality })
             // the picture lit again, on the main track as the reference offers it
             if (main) add(Tool("relight", "Relight", LucideIcons.Lightbulb) { vm.panel = Panel.Relight })
             add(Tool("opacity", "Opacity", LucideIcons.Droplet) { vm.panel = Panel.Opacity })
@@ -604,13 +604,13 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             add(divider("d-shape"))
             add(Tool("transform", "Transform", LucideIcons.Crop) { vm.clipLevel = "transform" })
             if (!main) add(Tool("layer", "Layer", LucideIcons.Layers) { vm.panel = Panel.Layer })
-            add(Tool("autoreframe", "Auto reframe", LucideIcons.Ratio) { vm.panel = Panel.AutoReframe })
+            add(Tool("autoreframe", "Auto reframe", LucideIcons.Ratio, ai = true) { vm.panel = Panel.AutoReframe })
             if (video) {
                 add(Tool("stabilize", "Stabilize", LucideIcons.Vibrate) { vm.panel = Panel.Stabilize })
                 add(Tool("cameratracking", "Camera tracking", LucideIcons.Crosshair) { vm.panel = Panel.CameraTracking })
             }
             // a picture over the video can follow what is under it
-            if (!main) add(Tool("tracking", "Tracking", LucideIcons.Crosshair) { vm.panel = Panel.Tracking })
+            if (!main) add(Tool("tracking", "Tracking", LucideIcons.Crosshair, ai = true) { vm.panel = Panel.Tracking })
             if (video) {
                 add(divider("d-sound"))
                 // once its sound is out on a track of its own, the clip offers only to take it back
@@ -618,7 +618,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                     add(Tool("recover", "Recover audio", LucideIcons.Undo2) { vm.recoverAudio(clip) })
                 } else {
                     add(Tool("extract", "Extract audio", LucideIcons.AudioLines, enabled = clip.audible) { vm.extractAudio(clip) })
-                    add(Tool("isolate", "Isolate voice", LucideIcons.Speech, enabled = clip.audible) { vm.panel = Panel.IsolateVoice })
+                    add(Tool("isolate", "Isolate voice", LucideIcons.Speech, enabled = clip.audible, ai = true) { vm.panel = Panel.IsolateVoice })
                     add(Tool("noise", "Reduce noise", LucideIcons.AudioWaveform, enabled = clip.audible) { vm.toggleCleaner(clip, "concat.denoise", "Noise reduction") })
                     add(Tool("voice", "Audio effects", LucideIcons.Headphones, enabled = clip.audible) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) })
                     add(Tool("enhance", "Enhance voice", LucideIcons.MicVocal, enabled = clip.audible) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") })
@@ -634,7 +634,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 val free = vm.unlinked(clip)
                 add(Tool("unlink", if (free) "Link" else "Unlink", if (free) LucideIcons.Link2 else LucideIcons.Unlink2) { vm.toggleUnlinked(clip) })
             }
-            if (video) add(Tool("transcript", "Transcript", LucideIcons.FileText) { vm.panel = Panel.Transcript })
+            if (video) add(Tool("transcript", "Transcript", LucideIcons.FileText, ai = true) { vm.panel = Panel.Transcript })
             add(graphs)
         }
         // in the reference's order: a new recording set apart, the clip's edits, then its sound
@@ -662,11 +662,11 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("removefillers", "Remove fillers", LucideIcons.Scissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers },
             Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals },
             Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub },
-            Tool("isolate", "Isolate voice", LucideIcons.Speech) { vm.panel = Panel.IsolateVoice },
+            Tool("isolate", "Isolate voice", LucideIcons.Speech, ai = true) { vm.panel = Panel.IsolateVoice },
             Tool("voice", "Audio effects", LucideIcons.Headphones) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) },
             Tool("enhance", "Enhance voice", LucideIcons.MicVocal) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") },
             Tool("noise", "Reduce noise", LucideIcons.AudioWaveform) { vm.toggleCleaner(clip, "concat.denoise", "Noise reduction") },
-            Tool("transcript", "Transcript", LucideIcons.FileText) { vm.panel = Panel.Transcript },
+            Tool("transcript", "Transcript", LucideIcons.FileText, ai = true) { vm.panel = Panel.Transcript },
         )
         "text", "shape" -> listOf(
             // a new title from here too, set apart, as the reference starts this bar
@@ -682,14 +682,14 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             duplicate,
         ) + styleTools(vm, clip) + listOf(
             divider("d-texttools"),
-            Tool("tts", "Text to speech", LucideIcons.AudioLines, enabled = clip.kind == "text") { vm.panel = Panel.Speech(clip.id) },
+            Tool("tts", "Text to speech", LucideIcons.AudioLines, enabled = clip.kind == "text", ai = true) { vm.panel = Panel.Speech(clip.id) },
             // on screen from the first frame to the last
             Tool("lasting", "Lasting text", LucideIcons.MoveHorizontal) {
                 vm.edit(select = { clip.id }) { lastingText(clip.id) }
                 vm.message = "The text now shows for the whole video"
             },
             Tool("texteffects", "Effects", LucideIcons.WandSparkles, enabled = clip.kind == "text") { vm.panel = Panel.Text(clip.id, tab = 4) },
-            Tool("tracking", "Tracking", LucideIcons.Crosshair) { vm.panel = Panel.Tracking },
+            Tool("tracking", "Tracking", LucideIcons.Crosshair, ai = true) { vm.panel = Panel.Tracking },
             // one clip per line or sentence, each for its share of the time
             Tool("autosplit", "Auto split", LucideIcons.SquareSplitHorizontal, enabled = clip.kind == "text") {
                 vm.edit(select = { clip.id }) { autoSplitText(clip.id) }

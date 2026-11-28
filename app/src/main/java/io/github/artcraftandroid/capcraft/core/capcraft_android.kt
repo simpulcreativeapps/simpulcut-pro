@@ -887,6 +887,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_update_verify_manifest(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_animated_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_animated_fonts(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_animated_preview(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_animated_render(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_animated_templates(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_assist_cancel(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_assist_cancel_warm(
@@ -1687,6 +1697,16 @@ internal object UniffiLib {
     ): Byte
     external fun uniffi_capcraft_android_fn_func_update_verify_manifest(`body`: RustBuffer.ByValue,`sig`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
+    external fun uniffi_capcraft_android_fn_func_animated_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_animated_fonts(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_animated_preview(`id`: RustBuffer.ByValue,`edits`: RustBuffer.ByValue,`at`: Float,`size`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_animated_render(`project`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,`edits`: RustBuffer.ByValue,`seconds`: Double,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_animated_templates(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_assist_cancel(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_assist_cancel_warm(uniffi_out_err: UniffiRustCallStatus, 
@@ -2068,6 +2088,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_update_verify_manifest() and 0xFFFF) != 39559) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_animated_cancel() and 0xFFFF) != 49696) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_animated_fonts() and 0xFFFF) != 32939) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_animated_preview() and 0xFFFF) != 60681) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_animated_render() and 0xFFFF) != 9636) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_animated_templates() and 0xFFFF) != 20814) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_assist_cancel() and 0xFFFF) != 64928) {
@@ -8575,6 +8610,148 @@ public object FfiConverterTypeTranscriptListener: FfiConverter<TranscriptListene
 
 
 /**
+ * What a user changed in a template. Absent keeps the template's own.
+ */
+data class AnimatedEdits (
+    /**
+     * The main words.
+     */
+    var `title`: kotlin.String?
+    , 
+    /**
+     * The second line, for a template that has one.
+     */
+    var `subtitle`: kotlin.String?
+    , 
+    /**
+     * A name from [`animated_fonts`].
+     */
+    var `font`: kotlin.String?
+    , 
+    /**
+     * The words' colour, `0xRRGGBB`.
+     */
+    var `textColor`: kotlin.UInt?
+    , 
+    /**
+     * The template's coloured shapes, `0xRRGGBB`.
+     */
+    var `accentColor`: kotlin.UInt?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAnimatedEdits: FfiConverterRustBuffer<AnimatedEdits> {
+    override fun read(buf: ByteBuffer): AnimatedEdits {
+        return AnimatedEdits(
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AnimatedEdits) = (
+            FfiConverterOptionalString.allocationSize(value.`title`) +
+            FfiConverterOptionalString.allocationSize(value.`subtitle`) +
+            FfiConverterOptionalString.allocationSize(value.`font`) +
+            FfiConverterOptionalUInt.allocationSize(value.`textColor`) +
+            FfiConverterOptionalUInt.allocationSize(value.`accentColor`)
+    )
+
+    override fun write(value: AnimatedEdits, buf: ByteBuffer) {
+            FfiConverterOptionalString.write(value.`title`, buf)
+            FfiConverterOptionalString.write(value.`subtitle`, buf)
+            FfiConverterOptionalString.write(value.`font`, buf)
+            FfiConverterOptionalUInt.write(value.`textColor`, buf)
+            FfiConverterOptionalUInt.write(value.`accentColor`, buf)
+    }
+}
+
+
+
+/**
+ * One bundled title template, as the panel lists it.
+ */
+data class AnimatedTemplate (
+    /**
+     * `capcraft.title-<slug>`.
+     */
+    var `id`: kotlin.String
+    , 
+    /**
+     * What the panel calls it.
+     */
+    var `name`: kotlin.String
+    , 
+    /**
+     * One line for the panel.
+     */
+    var `description`: kotlin.String
+    , 
+    /**
+     * Whether it has a second line of words.
+     */
+    var `subtitle`: kotlin.Boolean
+    , 
+    /**
+     * Its own length, in seconds.
+     */
+    var `seconds`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAnimatedTemplate: FfiConverterRustBuffer<AnimatedTemplate> {
+    override fun read(buf: ByteBuffer): AnimatedTemplate {
+        return AnimatedTemplate(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AnimatedTemplate) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterBoolean.allocationSize(value.`subtitle`) +
+            FfiConverterDouble.allocationSize(value.`seconds`)
+    )
+
+    override fun write(value: AnimatedTemplate, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterBoolean.write(value.`subtitle`, buf)
+            FfiConverterDouble.write(value.`seconds`, buf)
+    }
+}
+
+
+
+/**
  * One model the person can choose.
  */
 data class AssistModel (
@@ -11800,6 +11977,38 @@ public object FfiConverterTypeRowKind: FfiConverterRustBuffer<RowKind> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
+    override fun read(buf: ByteBuffer): kotlin.UInt? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterUInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.UInt?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterUInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.UInt?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterUInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -12058,6 +12267,34 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAnimatedTemplate: FfiConverterRustBuffer<List<AnimatedTemplate>> {
+    override fun read(buf: ByteBuffer): List<AnimatedTemplate> {
+        val len = buf.getInt()
+        return List<AnimatedTemplate>(len) {
+            FfiConverterTypeAnimatedTemplate.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AnimatedTemplate>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAnimatedTemplate.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AnimatedTemplate>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAnimatedTemplate.write(it, buf)
         }
     }
 }
@@ -12745,6 +12982,87 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         
         FfiConverterByteArray.lower(`body`),
         FfiConverterByteArray.lower(`sig`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Stops the title being written.
+         */ fun `animatedCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_animated_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * The faces a title can be set in, for the font picker.
+         */ fun `animatedFonts`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_animated_fonts(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * One frame of template `id` with `edits`, `at` a fraction of its length
+         * (0..1), drawn `size` pixels square: straight-alpha RGBA, `size * size *
+         * 4` bytes. For the panel's thumbnails and the editor's live preview.
+         */
+    @Throws(MobileException::class) fun `animatedPreview`(`id`: kotlin.String, `edits`: AnimatedEdits, `at`: kotlin.Float, `size`: kotlin.UInt): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_animated_preview(
+    
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeAnimatedEdits.lower(`edits`),
+        FfiConverterFloat.lower(`at`),
+        FfiConverterUInt.lower(`size`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Writes template `id` with `edits`, lasting `seconds` (0.5–30; the in and
+         * out keep their pace, only the hold stretches), to a ProRes 4444 `.mov`
+         * with alpha in `project`'s cache, on a thread of its own: progress
+         * "render", then `on_progress(1, "done:<mov path>")` and `on_done(None)`,
+         * or `on_failed` ("cancelled" when stopped). A title already written with
+         * the same words and length is handed back at once.
+         */
+    @Throws(MobileException::class) fun `animatedRender`(`project`: kotlin.String, `id`: kotlin.String, `edits`: AnimatedEdits, `seconds`: kotlin.Double, `listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_animated_render(
+    
+        
+        FfiConverterString.lower(`project`),
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeAnimatedEdits.lower(`edits`),
+        FfiConverterDouble.lower(`seconds`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The bundled title templates.
+         */ fun `animatedTemplates`(): List<AnimatedTemplate> {
+            return FfiConverterSequenceTypeAnimatedTemplate.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_animated_templates(
+    
+        _status)
 }
     )
     }

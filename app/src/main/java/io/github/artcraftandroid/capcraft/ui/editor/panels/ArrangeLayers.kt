@@ -145,9 +145,9 @@ fun ArrangeLayersPanel(vm: EditorViewModel) {
                             val on = textOnly == only
                             Box(
                                 Modifier.size(16.dp).clip(CircleShape)
-                                    .then(if (on) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                                    .then(if (on) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                                 contentAlignment = Alignment.Center,
-                            ) { if (on) Glyph(LucideIcons.Check, Color.Black, size = 11.dp) }
+                            ) { if (on) Glyph(LucideIcons.Check, Palette.OnAccent, size = 11.dp) }
                             Spacer(Modifier.width(10.dp))
                             Text(name, style = Type.Body.copy(color = Palette.Text))
                         }

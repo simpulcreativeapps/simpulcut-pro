@@ -342,9 +342,9 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
             ) {
                 Box(
                     Modifier.size(18.dp).clip(CircleShape)
-                        .then(if (toAll) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                        .then(if (toAll) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                     contentAlignment = Alignment.Center,
-                ) { if (toAll) Box(Modifier.size(7.dp).clip(CircleShape).background(Color.Black)) }
+                ) { if (toAll) Box(Modifier.size(7.dp).clip(CircleShape).background(Palette.OnAccent)) }
                 Spacer(Modifier.width(8.dp))
                 Text("Apply to all captions", style = Type.Small.copy(color = Palette.Text))
             }

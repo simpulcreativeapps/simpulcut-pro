@@ -117,10 +117,14 @@ fun TrackingPanel(vm: EditorViewModel) {
     PanelFrame("Tracking", vm, height = 200.dp, titleOnTop = true) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val running = progress
-            Text(
-                if (running == null) "Drag the ring onto what the clip should follow, then start." else "Following… ${(running * 100).toInt()}%",
-                style = Type.Body.copy(color = Palette.Text, textAlign = TextAlign.Center),
-            )
+            if (running == null) {
+                Text(
+                    "Drag the ring onto what the clip should follow, then start.",
+                    style = Type.Body.copy(color = Palette.Text, textAlign = TextAlign.Center),
+                )
+            } else {
+                io.github.artcraftandroid.capcraft.ui.common.WorkProgress("Following…", running)
+            }
             Spacer(Modifier.height(16.dp))
             Box(
                 Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp))
@@ -230,7 +234,7 @@ fun CameraTrackingPanel(vm: EditorViewModel) {
                         Box(Modifier.align(Alignment.CenterStart).fillMaxWidth(running.coerceIn(0f, 1f)).height(40.dp).background(Palette.Accent.copy(alpha = 0.5f)))
                     }
                     Text(
-                        if (running == null) "Track" else "Stop  ${(running * 100).toInt()}%",
+                        if (running == null) "Track" else "Stop",
                         style = Type.BodyStrong.copy(fontSize = 15.sp, color = Palette.Text),
                     )
                 }

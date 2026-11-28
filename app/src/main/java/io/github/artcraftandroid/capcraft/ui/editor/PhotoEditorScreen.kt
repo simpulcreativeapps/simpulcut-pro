@@ -104,7 +104,28 @@ fun opensAsPhoto(path: String, incoming: List<Uri>, then: String?): Boolean = wh
 }
 
 /** One of the photo editor's tools along its foot. */
-private class PhotoTool(val id: String, val label: String, val icon: ImageVector)
+private class PhotoTool(val id: String, val label: String, val icon: ImageVector) {
+    /** Done by an on-device model: a thin "AI" over its icon. */
+    val ai: Boolean get() = id in PHOTO_AI_TOOLS
+}
+
+/** The photo tools that run an on-device model. */
+private val PHOTO_AI_TOOLS = setOf("enhance", "retouch", "removebg", "changebg", "selectobject", "magiceraser", "depthzoom")
+
+/** The thin "AI" over an AI tool's icon, as the video editor's bar shows it. */
+@Composable
+internal fun AiMark(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Text(
+        "AI",
+        style = Type.DockLabel.copy(
+            color = color.copy(alpha = 0.55f),
+            fontSize = 8.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
+            letterSpacing = 0.6.sp,
+        ),
+        modifier = modifier,
+    )
+}
 
 /** A group of tools in the bar at the foot; its tools scroll in the row above it. */
 private class PhotoCategory(val id: String, val label: String, val icon: ImageVector, val tools: List<PhotoTool>)
@@ -614,6 +635,7 @@ private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -
                     Box(Modifier.size(54.dp)) {
                         Box(Modifier.size(54.dp).clip(RoundedCornerShape(27.dp)).background(Palette.Card), contentAlignment = Alignment.Center) {
                             Glyph(t.icon, if (enabled) Palette.Text else Palette.Disabled, size = 24.dp)
+                            if (t.ai) AiMark(if (enabled) Palette.Text else Palette.Disabled, Modifier.align(Alignment.TopCenter).padding(top = 5.dp))
                         }
                         if (favourite) {
                             Box(
@@ -1104,6 +1126,7 @@ private fun PhotoToolSearch(tools: List<ToolSearchIndex.Entry>, onClose: () -> U
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(e.label, style = Type.Body.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+                        if (e.id in PHOTO_AI_TOOLS) AiMark(Palette.Text, Modifier.padding(end = 8.dp))
                         Glyph(LucideIcons.ChevronRight, Palette.TextSecondary, size = 16.dp)
                     }
                 }

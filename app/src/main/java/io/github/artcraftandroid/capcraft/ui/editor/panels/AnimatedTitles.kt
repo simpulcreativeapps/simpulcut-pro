@@ -159,12 +159,7 @@ fun AnimatedTitlePanel(vm: EditorViewModel, clipId: String?) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp)) {
             val running = st.running
             if (running != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = Palette.Accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("Making the title… ${(running * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
-                    Text("Cancel", style = Type.Small.copy(color = Palette.AccentInk), modifier = Modifier.clickable { runCatching { animatedCancel() } }.padding(8.dp))
-                }
+                io.github.artcraftandroid.capcraft.ui.common.WorkProgress("Making the title…", running, onCancel = { runCatching { animatedCancel() } })
                 Spacer(Modifier.height(10.dp))
             }
             // the live preview of the chosen template with the words as they are now

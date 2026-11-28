@@ -243,7 +243,10 @@ private fun newProjectName(existing: List<ProjectSummary>): String {
 }
 
 /** A home shortcut: the tool that opens on the media picked for it. */
-private class Shortcut(val id: String, val label: String, val icon: ImageVector, val videoOnly: Boolean = true)
+private class Shortcut(val id: String, val label: String, val icon: ImageVector, val videoOnly: Boolean = true) {
+    /** Done by an on-device model: a thin "AI" over its icon. */
+    val ai: Boolean get() = id in setOf("autocut", "retouch", "enhance", "captions", "removebg")
+}
 
 /**
  * The home tools: all 10 real CapCraft tools plus SimpulSync v4.1 AutoSync and Premiere Pro XML Import.
@@ -1049,7 +1052,16 @@ private fun EditTab(
                         Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onShortcut(s) }.padding(vertical = 22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Glyph(s.icon, Home.Ink, size = 26.dp)
+                        Box(contentAlignment = Alignment.Center) {
+                            Glyph(s.icon, Home.Ink, size = 26.dp)
+                            if (s.ai) {
+                                Text(
+                                    "AI",
+                                    style = TextStyle(color = Home.Ink.copy(alpha = 0.55f), fontSize = 8.sp, fontWeight = FontWeight.Light, letterSpacing = 0.6.sp),
+                                    modifier = Modifier.align(Alignment.TopCenter).offset(y = (-12).dp),
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(10.dp))
                         Text(s.label, style = ink(13f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

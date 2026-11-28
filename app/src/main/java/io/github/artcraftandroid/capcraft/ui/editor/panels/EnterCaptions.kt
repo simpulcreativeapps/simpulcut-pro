@@ -202,9 +202,9 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                 Row(Modifier.clickable { voiceover = !voiceover }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(22.dp).clip(CircleShape)
-                            .then(if (voiceover) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                            .then(if (voiceover) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                         contentAlignment = Alignment.Center,
-                    ) { if (voiceover) Glyph(LucideIcons.Check, Color.Black, size = 14.dp) }
+                    ) { if (voiceover) Glyph(LucideIcons.Check, Palette.OnAccent, size = 14.dp) }
                     Spacer(Modifier.width(10.dp))
                     Text("Voiceover", style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text))
                 }

@@ -454,10 +454,10 @@ private fun Tile(item: Item, place: Int, imported: Boolean, onOpen: () -> Unit, 
         Box(Modifier.align(Alignment.TopEnd).size(40.dp).clickable(onClick = onPick), contentAlignment = Alignment.Center) {
             Box(
                 Modifier.size(20.dp).clip(CircleShape)
-                    .then(if (place >= 0) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.OnStage, CircleShape)),
+                    .then(if (place >= 0) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.OnStage, CircleShape)),
                 contentAlignment = Alignment.Center,
             ) {
-                if (place >= 0) Text("${place + 1}", style = Type.Small.copy(color = Palette.OnStage, fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
+                if (place >= 0) Text("${place + 1}", style = Type.Small.copy(color = Palette.OnAccent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
             }
         }
     }
@@ -498,10 +498,10 @@ private fun MediaPreview(item: Item, place: Int, multiple: Boolean, onClose: () 
                 Box(Modifier.size(44.dp).clickable(onClick = onPick), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier.size(24.dp).clip(CircleShape)
-                            .then(if (place >= 0) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.OnStage, CircleShape)),
+                            .then(if (place >= 0) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.OnStage, CircleShape)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (place >= 0) Text("${place + 1}", style = Type.Small.copy(color = Palette.OnStage, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
+                        if (place >= 0) Text("${place + 1}", style = Type.Small.copy(color = Palette.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
                     }
                 }
             }

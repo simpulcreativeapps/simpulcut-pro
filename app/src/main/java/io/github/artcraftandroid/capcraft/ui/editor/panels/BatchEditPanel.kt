@@ -146,9 +146,9 @@ private fun CaptionLine(vm: EditorViewModel, id: String, start: Long, current: B
         if (tick != null) {
             Box(
                 Modifier.size(20.dp).clip(CircleShape)
-                    .then(if (tick) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                    .then(if (tick) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                 contentAlignment = Alignment.Center,
-            ) { if (tick) Glyph(LucideIcons.Check, Color.Black, size = 13.dp) }
+            ) { if (tick) Glyph(LucideIcons.Check, Palette.OnAccent, size = 13.dp) }
             Spacer(Modifier.width(10.dp))
         } else {
             // plays from this line
