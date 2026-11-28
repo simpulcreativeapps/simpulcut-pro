@@ -65,6 +65,17 @@ impl Mask {
         self.data.iter().all(|&v| v < BLANK_BELOW)
     }
 
+    /// The share of the picture the mask keeps, 0 to 1: pixels at least half
+    /// on. A person model on a photo of a cat keeps a few stray pixels; that
+    /// is no subject.
+    pub fn coverage(&self) -> f32 {
+        if self.data.is_empty() {
+            return 0.0;
+        }
+        let kept = self.data.iter().filter(|&&v| v >= 128).count();
+        kept as f32 / self.data.len() as f32
+    }
+
     /// The mask shrunk by `factor` in each direction, each new pixel the
     /// mean of the block it replaces. A large model's answer stored at a
     /// size the renderer can read quickly.

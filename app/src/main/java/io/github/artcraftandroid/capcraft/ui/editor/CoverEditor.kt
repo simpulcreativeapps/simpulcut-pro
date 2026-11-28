@@ -100,7 +100,7 @@ fun CoverEditor(vm: EditorViewModel, onClose: () -> Unit) {
         } ?: picture
     }
 
-    Column(Modifier.fillMaxSize().background(Palette.Black).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Palette.Chrome).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.X, Palette.Text, size = 26.dp, description = "Close")
@@ -167,7 +167,7 @@ fun CoverEditor(vm: EditorViewModel, onClose: () -> Unit) {
         } else {
             Text(
                 "Choose another picture",
-                style = Type.Body.copy(color = Palette.Accent),
+                style = Type.Body.copy(color = Palette.AccentInk),
                 modifier = Modifier.clickable { pickAlbum() }.padding(horizontal = 20.dp, vertical = 18.dp),
             )
         }

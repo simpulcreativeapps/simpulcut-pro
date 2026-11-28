@@ -172,23 +172,23 @@ fun CropPanel(vm: EditorViewModel) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0B0B))
+            .background(Palette.on(Color(0xFF0B0B0B), Palette.Chrome))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Cancel")
+                Glyph(LucideIcons.X, Palette.Text, size = 24.dp, description = "Cancel")
             }
             Text(
                 "Resize",
-                style = Type.Body.copy(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+                style = Type.Body.copy(color = Palette.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium),
                 modifier = Modifier.weight(1f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Box(Modifier.size(44.dp).clickable(onClick = ::apply), contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Check, Color.White, size = 26.dp, description = "Done")
+                Glyph(LucideIcons.Check, Palette.Text, size = 26.dp, description = "Done")
             }
         }
         // the picture and the frame
@@ -219,24 +219,24 @@ fun CropPanel(vm: EditorViewModel) {
         }
         if (video) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(clock((scrub * spanUs).toLong()), style = Type.Small.copy(color = Color.White, fontSize = 13.sp))
+                Text(clock((scrub * spanUs).toLong()), style = Type.Small.copy(color = Palette.Text, fontSize = 13.sp))
                 CapSlider(scrub, 0f..1f, null, { scrub = it }, {}, Modifier.weight(1f).padding(horizontal = 12.dp))
-                Text(clock(spanUs), style = Type.Small.copy(color = Color.White, fontSize = 13.sp))
+                Text(clock(spanUs), style = Type.Small.copy(color = Palette.Text, fontSize = 13.sp))
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF262626)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.DockSelected))
         }
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Text("Rotate", style = Type.BodyStrong.copy(color = Color.White, fontSize = 15.sp))
+            Text("Rotate", style = Type.BodyStrong.copy(color = Palette.Text, fontSize = 15.sp))
             Text(
                 "${straighten.roundToInt()}°",
-                style = Type.BodyStrong.copy(color = Color.White, fontSize = 15.sp),
+                style = Type.BodyStrong.copy(color = Palette.Text, fontSize = 15.sp),
                 modifier = Modifier.align(Alignment.Center),
             )
         }
         DegreeRuler(straighten, { straighten = it }, Modifier.fillMaxWidth().height(56.dp))
         Spacer(Modifier.height(10.dp))
-        Text("Aspect ratio", style = Type.BodyStrong.copy(color = Color.White, fontSize = 15.sp), modifier = Modifier.padding(horizontal = 16.dp))
+        Text("Aspect ratio", style = Type.BodyStrong.copy(color = Palette.Text, fontSize = 15.sp), modifier = Modifier.padding(horizontal = 16.dp))
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp)) {
             RATIOS.forEachIndexed { i, (label, aspect) ->
@@ -251,19 +251,19 @@ fun CropPanel(vm: EditorViewModel) {
                         Modifier
                             .size(58.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF2A2A2A))
-                            .then(if (i == ratio) Modifier.border(2.dp, Color.White, RoundedCornerShape(10.dp)) else Modifier),
+                            .background(Palette.Divider)
+                            .then(if (i == ratio) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(10.dp)) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (aspect == 0.0) {
-                            Glyph(LucideIcons.Expand, Color.White, size = 20.dp)
+                            Glyph(LucideIcons.Expand, Palette.Text, size = 20.dp)
                         } else {
                             Canvas(Modifier.size(24.dp)) {
                                 val big = size.width * 0.8f
                                 val w = if (aspect >= 1) big else (big * aspect).toFloat()
                                 val h = if (aspect >= 1) (big / aspect).toFloat() else big
                                 drawRoundRect(
-                                    Color.White,
+                                    Palette.Selection,
                                     Offset((size.width - w) / 2, (size.height - h) / 2),
                                     Size(w, h),
                                     androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
@@ -273,7 +273,7 @@ fun CropPanel(vm: EditorViewModel) {
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(label, style = Type.Tiny.copy(color = if (i == ratio) Color.White else Palette.TextSecondary), maxLines = 1)
+                    Text(label, style = Type.Tiny.copy(color = if (i == ratio) Palette.Text else Palette.TextSecondary), maxLines = 1)
                 }
             }
         }
@@ -282,7 +282,7 @@ fun CropPanel(vm: EditorViewModel) {
             Modifier
                 .padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .border(1.dp, Color(0xFF3C3C3C), RoundedCornerShape(8.dp))
+                .border(1.dp, Palette.DockBack, RoundedCornerShape(8.dp))
                 .clickable {
                     frame = Rect(0f, 0f, 1f, 1f)
                     ratio = 0
@@ -291,9 +291,9 @@ fun CropPanel(vm: EditorViewModel) {
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Glyph(LucideIcons.Trash2, Color.White, size = 16.dp)
+            Glyph(LucideIcons.Trash2, Palette.Text, size = 16.dp)
             Spacer(Modifier.width(6.dp))
-            Text("Reset", style = Type.Small.copy(color = Color.White, fontSize = 13.sp))
+            Text("Reset", style = Type.Small.copy(color = Palette.Text, fontSize = 13.sp))
         }
         Spacer(Modifier.height(14.dp))
     }
@@ -498,7 +498,7 @@ private fun pictureBox(area: Size, aspect: Float, margin: Float): Rect {
 private fun DegreeRuler(value: Float, onChange: (Float) -> Unit, modifier: Modifier) {
     val latest by rememberUpdatedState(value)
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(color = Color(0xFF8A8A8A), fontSize = 10.sp)
+    val labelStyle = TextStyle(color = Palette.TextSecondary, fontSize = 10.sp)
     Canvas(
         modifier.pointerInput(Unit) {
             val gap = 8.dp.toPx()
@@ -529,12 +529,12 @@ private fun DegreeRuler(value: Float, onChange: (Float) -> Unit, modifier: Modif
             val fade = 1f - abs(x - mid) / mid * 0.6f
             val major = k % 5 == 0
             val h = if (major) 14.dp.toPx() else 9.dp.toPx()
-            drawLine(Color.White.copy(alpha = (if (major) 0.9f else 0.45f) * fade), Offset(x, top + (14.dp.toPx() - h) / 2), Offset(x, top + (14.dp.toPx() + h) / 2), 1.dp.toPx())
+            drawLine(Palette.Text.copy(alpha = (if (major) 0.9f else 0.45f) * fade), Offset(x, top + (14.dp.toPx() - h) / 2), Offset(x, top + (14.dp.toPx() + h) / 2), 1.dp.toPx())
             if (k % 10 == 0) {
                 val text = measurer.measure("${abs(k)}°", labelStyle)
                 drawText(text, topLeft = Offset(x - text.size.width / 2f, top + 20.dp.toPx()), alpha = fade)
             }
         }
-        drawLine(Palette.Accent, Offset(mid, top - 4.dp.toPx()), Offset(mid, top + 18.dp.toPx()), 2.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(Palette.AccentInk, Offset(mid, top - 4.dp.toPx()), Offset(mid, top + 18.dp.toPx()), 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }

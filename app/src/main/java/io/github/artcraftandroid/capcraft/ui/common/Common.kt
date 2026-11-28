@@ -89,7 +89,7 @@ fun ActionSheet(
                         Text(label, style = Type.Body.copy(color = if (label in destructive) Palette.Danger else Palette.Text))
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(8.dp).background(Palette.Black))
+                Box(Modifier.fillMaxWidth().height(8.dp).background(Palette.Chrome))
                 Box(
                     Modifier.fillMaxWidth().clickable(onClick = onDismiss).padding(vertical = 15.dp),
                     contentAlignment = Alignment.Center,
@@ -134,7 +134,7 @@ fun ConfirmDialog(
                     Text("Cancel", style = Type.Body.copy(color = Palette.TextSecondary))
                 }
                 Box(Modifier.weight(1f).fillMaxSize().clickable(onClick = onConfirm), contentAlignment = Alignment.Center) {
-                    Text(confirm, style = Type.BodyStrong.copy(color = if (destructive) Palette.Danger else Palette.Accent))
+                    Text(confirm, style = Type.BodyStrong.copy(color = if (destructive) Palette.Danger else Palette.AccentInk))
                 }
             }
         }
@@ -154,9 +154,9 @@ fun Toast(message: String?, bottom: androidx.compose.ui.unit.Dp = 120.dp, onGone
             Box(
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xE6333333))
+                    .background(Palette.Inverse.copy(alpha = 0.92f))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) { Text(message, style = Type.Body) }
+            ) { Text(message, style = Type.Body.copy(color = Palette.OnInverse)) }
         }
     }
 }

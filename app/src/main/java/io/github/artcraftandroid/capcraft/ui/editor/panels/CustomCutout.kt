@@ -46,6 +46,7 @@ import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
+import io.github.artcraftandroid.capcraft.ui.editor.Panel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -104,9 +105,10 @@ private fun readStrokes(vm: EditorViewModel, clipId: String) {
                     listener.onProgress(frac, "download")
                 }
             }
-            s.readSmartStrokes(clipId, listener)
+            s.readSmartStrokes(clipId, io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("smart-brush", "Smart brush", listener) { runCatching { s.cancelSmartStrokes() } })
         }.onFailure { e ->
             CutoutBrush.reading = null
+            io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("smart-brush", "Failed")
             vm.message = e.userMessage
         }
     }
@@ -120,44 +122,48 @@ private fun readStrokes(vm: EditorViewModel, clipId: String) {
 fun CustomCutoutPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip ?: run { vm.panel = null; return }
     val scope = rememberCoroutineScope()
-    var progress by remember { mutableStateOf<Pair<String, Float>?>(null) }
+    // the first cutout is the editor's job: it still lands if the sheet is minimized or closed
+    val held = remember(vm) { panelJob(vm, "custom-cutout") }
+    var progress by held::state
+    val editorScope = vm.viewModelScope
     val listener = remember {
         object : SpeechListener {
             override fun onProgress(fraction: Float, stage: String) {
-                scope.launch(Dispatchers.Main) { progress = (if (stage == "download") "Downloading the model" else "Finding the subject") to fraction }
+                editorScope.launch(Dispatchers.Main) { held.state = (if (stage == "download") "Downloading the model" else "Finding the subject") to fraction }
             }
 
             override fun onDone(result: TimelineView?) {
-                scope.launch(Dispatchers.Main) {
-                    progress = null
+                editorScope.launch(Dispatchers.Main) {
+                    held.state = null
                     result?.let { vm.applyView(it) }
                 }
             }
 
             override fun onFailed(message: String) {
-                scope.launch(Dispatchers.Main) {
-                    progress = null
-                    vm.message = message
-                    vm.panel = null
+                editorScope.launch(Dispatchers.Main) {
+                    held.state = null
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                    if (vm.panel == Panel.CustomCutout) vm.panel = null
                 }
             }
         }
     }
     // the model's cutout first, when the clip has none to put right
     LaunchedEffect(clip.id) {
-        if (cutoutOn(vm, clip)) return@LaunchedEffect
+        if (cutoutOn(vm, clip) || held.state != null) return@LaunchedEffect
         val s = vm.session ?: return@LaunchedEffect
-        progress = "Finding the subject" to 0f
-        withContext(Threads.commands) {
+        held.state = "Finding the subject" to 0f
+        editorScope.launch(Threads.commands) {
             runCatching {
                 if (!io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.isRvmPresent()) {
                     io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.ensureRvmModelBlocking { frac ->
                         listener.onProgress(frac, "download")
                     }
                 }
-                s.removeBackground(clip.id, true, listener)
+                s.removeBackground(clip.id, true, io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("remove-bg", "Remove background", listener) { runCatching { s.cancelBackground() } })
             }
-                .onFailure { e -> withContext(Dispatchers.Main) { progress = null; vm.message = e.userMessage } }
+                .onFailure { e -> io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("remove-bg", "Failed"); Unit }
+                .onFailure { e -> withContext(Dispatchers.Main) { held.state = null; vm.message = e.userMessage } }
         }
     }
     PanelFrame(
@@ -174,7 +180,7 @@ fun CustomCutoutPanel(vm: EditorViewModel) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Text("${p.first}  ${(p.second * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text))
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF3A3A3A))) {
+                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Field)) {
                     Box(Modifier.fillMaxWidth(p.second.coerceIn(0f, 1f)).height(3.dp).background(Palette.Accent))
                 }
             }
@@ -188,8 +194,8 @@ fun CustomCutoutPanel(vm: EditorViewModel) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
-                        Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF333333))
-                            .then(if (chosen) Modifier.border(2.dp, Color.White, RoundedCornerShape(22.dp)) else Modifier),
+                        Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(Palette.Raised)
+                            .then(if (chosen) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(22.dp)) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) { Glyph(icon, if (chosen) Palette.Text else Palette.DockText, size = 20.dp) }
                     Spacer(Modifier.height(4.dp))

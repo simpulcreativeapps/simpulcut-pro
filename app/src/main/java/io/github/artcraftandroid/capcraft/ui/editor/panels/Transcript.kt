@@ -172,7 +172,7 @@ fun TranscriptPanel(vm: EditorViewModel) {
                 // the quiet between what is said, cut out; the lines move up to match
                 Text(
                     "Remove pauses",
-                    style = Type.Small.copy(color = Palette.Accent),
+                    style = Type.Small.copy(color = Palette.AccentInk),
                     modifier = Modifier.clickable {
                         vm.edit {
                             val done = removePauses(400_000, lines)
@@ -239,7 +239,7 @@ fun TranscriptPanel(vm: EditorViewModel) {
                     val now = vm.playhead in line.startUs until line.endUs
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                            .background(if (now) Color(0xFF2F3A3C) else Color.Transparent)
+                            .background(if (now) Palette.on(Color(0xFF2F3A3C), Palette.Field) else Color.Transparent)
                             .clickable { vm.scrub(line.startUs) }
                             .padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -247,7 +247,7 @@ fun TranscriptPanel(vm: EditorViewModel) {
                         Text(clock(line.startUs), style = Type.Small.copy(fontSize = 12.sp, color = Palette.TextSecondary), modifier = Modifier.width(46.dp))
                         Text(
                             line.text,
-                            style = Type.Body.copy(fontSize = 15.sp, color = if (now) Palette.Accent else Palette.Text),
+                            style = Type.Body.copy(fontSize = 15.sp, color = if (now) Palette.AccentInk else Palette.Text),
                             modifier = Modifier.weight(1f),
                         )
                         Box(

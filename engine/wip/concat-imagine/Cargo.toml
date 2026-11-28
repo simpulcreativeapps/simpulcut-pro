@@ -1,0 +1,22 @@
+# Work in progress, outside the engine workspace on purpose: `crates/*` are
+# workspace members, and a crate that is not wired in yet would change every
+# engine build. Moves to `engine/crates/concat-imagine` when it is integrated
+# (see INTEGRATION.md).
+[workspace]
+
+[package]
+name = "concat-imagine"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+description = "Pictures from words on the phone: a one-step diffusion model (SDXS) on ONNX Runtime, with a prompt blocklist and an NSFW check."
+publish = false
+
+[dependencies]
+# The workspace's ort, plus `half` for the models' fp16 tensors and the API
+# version concat-vision and concat-assist ask for.
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-native", "copy-dylibs", "half", "api-27"] }
+half = "2"
+# CLIP's byte-pair tokenizer from the model's tokenizer.json; pure Rust, as in concat-assist.
+tokenizers = { version = "0.23", default-features = false, features = ["unstable_wasm"] }
+log = "0.4"

@@ -129,7 +129,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
     ) {
         Column(
             Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF263040), Color(0xFF1A1A1A), Color(0xFF161616))))
+                .background(Brush.verticalGradient(listOf(Palette.on(Color(0xFF263040), Palette.Card), Palette.Panel, Palette.Chrome)))
                 .statusBarsPadding().navigationBarsPadding().imePadding(),
         ) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -170,10 +170,10 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                 // the script
                 Column(
                     Modifier.fillMaxWidth().height(372.dp).clip(RoundedCornerShape(14.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF3A3D44), Color(0xFF2A2B2E))))
+                        .background(Brush.verticalGradient(listOf(Palette.on(Color(0xFF3A3D44), Palette.Field), Palette.on(Color(0xFF2A2B2E), Palette.Card))))
                         .padding(16.dp),
                 ) {
-                    Glyph(LucideIcons.Quote, Color(0xFF6C6F76), size = 26.dp)
+                    Glyph(LucideIcons.Quote, Palette.TextTertiary, size = 26.dp)
                     Spacer(Modifier.height(8.dp))
                     Box(Modifier.fillMaxWidth().weight(1f).clickable { writing = true }) {
                         if (words.isNotEmpty()) {
@@ -190,7 +190,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                                 Text(
                                     "Try an example",
                                     style = Type.Body.copy(color = Palette.Text),
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, Color(0xFF6C6F76), RoundedCornerShape(8.dp))
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, Palette.TextTertiary, RoundedCornerShape(8.dp))
                                         .clickable { words = EXAMPLE }.padding(horizontal = 12.dp, vertical = 6.dp),
                                 )
                             }
@@ -202,7 +202,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                 Row(Modifier.clickable { voiceover = !voiceover }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(22.dp).clip(CircleShape)
-                            .then(if (voiceover) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                            .then(if (voiceover) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                         contentAlignment = Alignment.Center,
                     ) { if (voiceover) Glyph(LucideIcons.Check, Color.Black, size = 14.dp) }
                     Spacer(Modifier.width(10.dp))
@@ -217,8 +217,8 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                         voiceList.forEach { v ->
                             val on = voice == v.id
                             Box(
-                                Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2C2C2C))
-                                    .then(if (on) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier)
+                                Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Palette.CardPressed)
+                                    .then(if (on) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(8.dp)) else Modifier)
                                     .clickable { voice = v.id }.padding(4.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -236,7 +236,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                     Spacer(Modifier.height(24.dp))
                     Text(label, style = Type.Small)
                     Spacer(Modifier.height(6.dp))
-                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Accent, trackColor = Palette.Disabled)
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.AccentInk, trackColor = Palette.Disabled)
                     Spacer(Modifier.height(10.dp))
                     Text("Cancel", style = Type.BodyStrong, modifier = Modifier.clickable { runCatching { cancelSpeech() }; busy = null; afterDownload = false })
                 }

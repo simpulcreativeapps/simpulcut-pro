@@ -59,10 +59,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val ColorNativeEngine = Color(0xFF00CAE0)
+private val ColorNativeEngine get() = Palette.Accent
 private val ColorGpuGraphics = Color(0xFF8B5CF6)
-private val ColorJvmUi = Color(0xFF10B981)
-private val ColorCodeStack = Color(0xFFF59E0B)
+private val ColorJvmUi get() = Palette.Success
+private val ColorCodeStack get() = Palette.Warning
 private val ColorOtherRam = Color(0xFF64748B)
 
 /**
@@ -88,6 +88,37 @@ fun SystemActivityAndNerdStatsSheet(
     }
     var freeing by remember { mutableStateOf(false) }
     var freeResult by remember { mutableStateOf<String?>(null) }
+    // a heavy job that is really working, named, while asking "free RAM anyway?"
+    var askFree by remember { mutableStateOf<String?>(null) }
+    var freeRequested by remember { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(freeRequested) {
+        if (freeRequested == 0) return@LaunchedEffect
+        freeing = true
+        freeResult = null
+        val before = ramSnapshot?.totalPssMb
+            ?: withContext(Dispatchers.Default) { SystemActivityMonitor.appPssMb() }
+        freeAppRam(context)
+        delay(600L)
+        val after = withContext(Dispatchers.Default) { SystemActivityMonitor.captureRamSnapshot(context) }
+        ramSnapshot = after
+        val freed = (before - after.totalPssMb).coerceAtLeast(0f)
+        freeResult = String.format(Locale.US, "Freed %.0f MB · %.0f → %.0f MB", freed, before, after.totalPssMb)
+        onMessage?.invoke(String.format(Locale.US, "Freed %.0f MB", freed))
+        freeing = false
+    }
+    askFree?.let { title ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askFree = null },
+            title = { Text("A task is running") },
+            text = { Text("$title is still working. Freeing RAM now may stop it or make it start over.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { askFree = null; freeRequested++ }) { Text("Free RAM anyway") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { askFree = null }) { Text("Wait") }
+            },
+        )
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -115,8 +146,8 @@ fun SystemActivityAndNerdStatsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                .background(Color(0xFF161822))
-                .border(1.dp, Color(0xFF2A2F45), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(Palette.on(Color(0xFF161822), Palette.Panel))
+                .border(1.dp, Palette.on(Color(0xFF2A2F45), Palette.Card), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -131,7 +162,7 @@ fun SystemActivityAndNerdStatsSheet(
                     .align(Alignment.CenterHorizontally)
                     .size(38.dp, 4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Color(0xFF3E4562)),
+                    .background(Palette.on(Color(0xFF3E4562), Palette.Field)),
             )
             Spacer(Modifier.height(12.dp))
 
@@ -147,28 +178,28 @@ fun SystemActivityAndNerdStatsSheet(
                         .background(Palette.Accent.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Glyph(LucideIcons.Gauge, Palette.Accent, size = 18.dp)
+                    Glyph(LucideIcons.Gauge, Palette.AccentInk, size = 18.dp)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "System Activity & Stats for Nerds",
-                        style = Type.BodyStrong.copy(fontSize = 16.5.sp, color = Color.White),
+                        style = Type.BodyStrong.copy(fontSize = 16.5.sp, color = Palette.Text),
                     )
                     Text(
                         "SimpulCut Pro v${BuildConfig.VERSION_NAME} · ${Build.MODEL} (API ${Build.VERSION.SDK_INT})",
-                        style = Type.Tiny.copy(color = Color(0xFF98A3C7)),
+                        style = Type.Tiny.copy(color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary)),
                     )
                 }
                 Box(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF232738))
+                        .background(Palette.on(Color(0xFF232738), Palette.Card))
                         .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Glyph(LucideIcons.X, Color.White, size = 18.dp)
+                    Glyph(LucideIcons.X, Palette.Text, size = 18.dp)
                 }
             }
 
@@ -179,8 +210,8 @@ fun SystemActivityAndNerdStatsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF1E2231))
-                    .border(1.dp, Color(0xFF2D334A), RoundedCornerShape(14.dp))
+                    .background(Palette.on(Color(0xFF1E2231), Palette.Card))
+                    .border(1.dp, Palette.on(Color(0xFF2D334A), Palette.Field), RoundedCornerShape(14.dp))
                     .padding(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -188,7 +219,7 @@ fun SystemActivityAndNerdStatsSheet(
                         modifier = Modifier
                             .size(9.dp)
                             .clip(CircleShape)
-                            .background(if (activeTasks.isNotEmpty()) Palette.Accent else Color(0xFF10B981)),
+                            .background(if (activeTasks.isNotEmpty()) Palette.Accent else Palette.Success),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -196,7 +227,7 @@ fun SystemActivityAndNerdStatsSheet(
                         style = Type.Tiny.copy(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFCBD5E1),
+                            color = Palette.on(Color(0xFFCBD5E1), Palette.TextSecondary),
                         ),
                         modifier = Modifier.weight(1f),
                     )
@@ -204,7 +235,7 @@ fun SystemActivityAndNerdStatsSheet(
                         if (activeTasks.isEmpty()) "Idle" else "${activeTasks.size} Running",
                         style = Type.Tiny.copy(
                             fontWeight = FontWeight.Bold,
-                            color = if (activeTasks.isEmpty()) Color(0xFF10B981) else Palette.Accent,
+                            color = if (activeTasks.isEmpty()) Palette.Success else Palette.AccentInk,
                         ),
                     )
                 }
@@ -216,15 +247,15 @@ fun SystemActivityAndNerdStatsSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF151824))
+                            .background(Palette.on(Color(0xFF151824), Palette.Panel))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Glyph(LucideIcons.CircleCheck, Color(0xFF10B981), size = 17.dp)
+                        Glyph(LucideIcons.CircleCheck, Palette.Success, size = 17.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(
                             "All quiet — no background AI, sync, or export tasks running.",
-                            style = Type.Small.copy(color = Color(0xFF98A3C7), fontSize = 12.5.sp),
+                            style = Type.Small.copy(color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary), fontSize = 12.5.sp),
                         )
                     }
                 } else {
@@ -239,21 +270,21 @@ fun SystemActivityAndNerdStatsSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF151824))
-                                    .border(1.dp, Palette.Accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                    .background(Palette.on(Color(0xFF151824), Palette.Panel))
+                                    .border(1.dp, Palette.AccentInk.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
                                     .padding(12.dp),
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         task.title,
-                                        style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Color.White),
+                                        style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Palette.Text),
                                         modifier = Modifier.weight(1f),
                                     )
                                     Text(
                                         "${(smooth * 100f).toInt()}%",
                                         style = Type.BodyStrong.copy(
                                             fontSize = 13.sp,
-                                            color = Palette.Accent,
+                                            color = Palette.AccentInk,
                                             fontFamily = FontFamily.Monospace,
                                         ),
                                     )
@@ -261,7 +292,7 @@ fun SystemActivityAndNerdStatsSheet(
                                 Spacer(Modifier.height(3.dp))
                                 Text(
                                     "${task.category.label} · ${task.stage}",
-                                    style = Type.Tiny.copy(color = Color(0xFFCBD5E1), fontSize = 11.5.sp),
+                                    style = Type.Tiny.copy(color = Palette.on(Color(0xFFCBD5E1), Palette.TextSecondary), fontSize = 11.5.sp),
                                 )
                                 Spacer(Modifier.height(7.dp))
                                 SmoothAnimatedProgressBar(
@@ -274,7 +305,7 @@ fun SystemActivityAndNerdStatsSheet(
                                 Text(
                                     task.formatElapsedAndEta(nowMs),
                                     style = Type.Tiny.copy(
-                                        color = Color(0xFF98A3C7),
+                                        color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary),
                                         fontFamily = FontFamily.Monospace,
                                     ),
                                 )
@@ -287,7 +318,7 @@ fun SystemActivityAndNerdStatsSheet(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         "Recent activity:",
-                        style = Type.Tiny.copy(color = Color(0xFF98A3C7), fontWeight = FontWeight.SemiBold),
+                        style = Type.Tiny.copy(color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary), fontWeight = FontWeight.SemiBold),
                     )
                     Spacer(Modifier.height(4.dp))
                     recentTasks.take(3).forEach { rec ->
@@ -297,13 +328,13 @@ fun SystemActivityAndNerdStatsSheet(
                         ) {
                             Text(
                                 "• ${rec.title}",
-                                style = Type.Tiny.copy(color = Color(0xFFCBD5E1)),
+                                style = Type.Tiny.copy(color = Palette.on(Color(0xFFCBD5E1), Palette.TextSecondary)),
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
                                 "${rec.outcome} (${rec.durationSec}s)",
                                 style = Type.Tiny.copy(
-                                    color = Color(0xFF98A3C7),
+                                    color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary),
                                     fontFamily = FontFamily.Monospace,
                                 ),
                             )
@@ -320,19 +351,19 @@ fun SystemActivityAndNerdStatsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF1E2231))
-                    .border(1.dp, Color(0xFF2D334A), RoundedCornerShape(14.dp))
+                    .background(Palette.on(Color(0xFF1E2231), Palette.Card))
+                    .border(1.dp, Palette.on(Color(0xFF2D334A), Palette.Field), RoundedCornerShape(14.dp))
                     .padding(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(LucideIcons.Sparkles, Palette.Accent, size = 15.dp)
+                    Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 15.dp)
                     Spacer(Modifier.width(7.dp))
                     Text(
                         "STATS FOR NERDS · RAM ALLOCATION",
                         style = Type.Tiny.copy(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFCBD5E1),
+                            color = Palette.on(Color(0xFFCBD5E1), Palette.TextSecondary),
                         ),
                         modifier = Modifier.weight(1f),
                     )
@@ -341,7 +372,7 @@ fun SystemActivityAndNerdStatsSheet(
                             String.format(Locale.US, "%.0f MB PSS", snap.totalPssMb),
                             style = Type.BodyStrong.copy(
                                 fontSize = 13.sp,
-                                color = Palette.Accent,
+                                color = Palette.AccentInk,
                                 fontFamily = FontFamily.Monospace,
                             ),
                         )
@@ -359,7 +390,7 @@ fun SystemActivityAndNerdStatsSheet(
                             .fillMaxWidth()
                             .height(12.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF11131D)),
+                            .background(Palette.on(Color(0xFF11131D), Palette.Chrome)),
                     ) {
                         val segments = listOf(
                             snap.nativeEngineMb to ColorNativeEngine,
@@ -479,34 +510,18 @@ fun SystemActivityAndNerdStatsSheet(
                             .fillMaxWidth()
                             .height(40.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (freeing) Color(0xFF252A3D) else Palette.Accent.copy(alpha = 0.16f))
-                            .border(1.dp, Palette.Accent.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .background(if (freeing) Palette.on(Color(0xFF252A3D), Palette.Card) else Palette.Accent.copy(alpha = 0.16f))
+                            .border(1.dp, Palette.AccentInk.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
                             .clickable(enabled = !freeing) {
-                                if (activeTasks.isNotEmpty()) {
-                                    freeResult = "Wait for the running task to finish"
-                                    onMessage?.invoke("Wait for the running task to finish")
-                                    return@clickable
-                                }
-                                freeing = true
-                                freeResult = null
-                                scope.launch {
-                                    val before = snap.totalPssMb
-                                    freeAppRam(context)
-                                    delay(600L)
-                                    val after = withContext(Dispatchers.Default) {
-                                        SystemActivityMonitor.captureRamSnapshot(context)
-                                    }
-                                    ramSnapshot = after
-                                    val freed = (before - after.totalPssMb).coerceAtLeast(0f)
-                                    freeResult = String.format(
-                                        Locale.US,
-                                        "Freed %.0f MB · %.0f → %.0f MB",
-                                        freed,
-                                        before,
-                                        after.totalPssMb,
-                                    )
-                                    onMessage?.invoke(String.format(Locale.US, "Freed %.0f MB", freed))
-                                    freeing = false
+                                // Only a heavy job that has reported in the last 30 s holds this
+                                // back, and even then only behind a question: this button is for
+                                // when something got stuck.
+                                val now = System.currentTimeMillis()
+                                val working = SystemActivityMonitor.activeFor().firstOrNull { now - it.updatedAtMs < 30_000L }
+                                if (working != null) {
+                                    askFree = working.title
+                                } else {
+                                    freeRequested++
                                 }
                             },
                         contentAlignment = Alignment.Center,
@@ -516,27 +531,27 @@ fun SystemActivityAndNerdStatsSheet(
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(15.dp),
                                     strokeWidth = 2.dp,
-                                    color = Palette.Accent,
+                                    color = Palette.AccentInk,
                                 )
                             } else {
-                                Glyph(LucideIcons.Sparkles, Palette.Accent, size = 15.dp)
+                                Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 15.dp)
                             }
                             Spacer(Modifier.width(7.dp))
                             Text(
                                 if (freeing) "Freeing RAM…" else "Free RAM",
-                                style = Type.BodyStrong.copy(fontSize = 13.sp, color = Color(0xFFE2E8F0)),
+                                style = Type.BodyStrong.copy(fontSize = 13.sp, color = Palette.on(Color(0xFFE2E8F0), Palette.Text)),
                             )
                         }
                     }
                     Text(
                         freeResult ?: "Releases AI models, decoded frames and image caches. Use it if memory stays high after a task.",
-                        style = Type.Small.copy(fontSize = 11.sp, color = Color(0xFF98A3C7)),
+                        style = Type.Small.copy(fontSize = 11.sp, color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary)),
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 } else {
                     Text(
                         "Sampling process memory…",
-                        style = Type.Small.copy(color = Color(0xFF98A3C7)),
+                        style = Type.Small.copy(color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary)),
                     )
                 }
             }
@@ -553,8 +568,8 @@ fun SystemActivityAndNerdStatsSheet(
                         .weight(1f)
                         .height(40.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF252A3D))
-                        .border(1.dp, Color(0xFF363D58), RoundedCornerShape(10.dp))
+                        .background(Palette.on(Color(0xFF252A3D), Palette.Card))
+                        .border(1.dp, Palette.on(Color(0xFF363D58), Palette.Field), RoundedCornerShape(10.dp))
                         .clickable {
                             scope.launch {
                                 withContext(Dispatchers.IO) { SimpulLogManager.copyReport(context) }
@@ -564,9 +579,9 @@ fun SystemActivityAndNerdStatsSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Glyph(LucideIcons.Copy, Color.White, size = 15.dp)
+                        Glyph(LucideIcons.Copy, Palette.Text, size = 15.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text("Copy Log", style = Type.BodyStrong.copy(fontSize = 13.sp, color = Color.White))
+                        Text("Copy Log", style = Type.BodyStrong.copy(fontSize = 13.sp, color = Palette.Text))
                     }
                 }
                 Box(
@@ -599,8 +614,8 @@ fun SystemActivityAndNerdStatsSheet(
                     .fillMaxWidth()
                     .height(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF1E2231))
-                    .border(1.dp, Color(0xFF363D58), RoundedCornerShape(10.dp))
+                    .background(Palette.on(Color(0xFF1E2231), Palette.Card))
+                    .border(1.dp, Palette.on(Color(0xFF363D58), Palette.Field), RoundedCornerShape(10.dp))
                     .clickable {
                         SimpulCrashCollector.triggerTestCrashPrompt(context)
                         onDismiss()
@@ -608,11 +623,11 @@ fun SystemActivityAndNerdStatsSheet(
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(LucideIcons.Info, Color(0xFFF59E0B), size = 15.dp)
+                    Glyph(LucideIcons.Info, Palette.Warning, size = 15.dp)
                     Spacer(Modifier.width(7.dp))
                     Text(
                         "View / Test Crash Prompt",
-                        style = Type.BodyStrong.copy(fontSize = 13.sp, color = Color(0xFFE2E8F0)),
+                        style = Type.BodyStrong.copy(fontSize = 13.sp, color = Palette.on(Color(0xFFE2E8F0), Palette.Text)),
                     )
                 }
             }
@@ -664,13 +679,13 @@ private fun RamLegendRow(
         Spacer(Modifier.width(8.dp))
         Text(
             label,
-            style = Type.Tiny.copy(color = Color(0xFFE2E8F0), fontSize = 11.5.sp),
+            style = Type.Tiny.copy(color = Palette.on(Color(0xFFE2E8F0), Palette.Text), fontSize = 11.5.sp),
             modifier = Modifier.weight(1f),
         )
         Text(
             String.format(Locale.US, "%.1f MB (%d%%)", mb, pct),
             style = Type.Tiny.copy(
-                color = Color(0xFF98A3C7),
+                color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary),
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.5.sp,
             ),
@@ -688,21 +703,21 @@ private fun NerdMetricTile(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF151824))
-            .border(1.dp, Color(0xFF262B3F), RoundedCornerShape(10.dp))
+            .background(Palette.on(Color(0xFF151824), Palette.Panel))
+            .border(1.dp, Palette.on(Color(0xFF262B3F), Palette.Card), RoundedCornerShape(10.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Text(title, style = Type.Tiny.copy(color = Color(0xFF98A3C7), fontSize = 10.5.sp))
+        Text(title, style = Type.Tiny.copy(color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary), fontSize = 10.5.sp))
         Spacer(Modifier.height(2.dp))
         Text(
             value,
             style = Type.BodyStrong.copy(
-                color = Color.White,
+                color = Palette.Text,
                 fontSize = 13.sp,
                 fontFamily = FontFamily.Monospace,
             ),
         )
         Spacer(Modifier.height(2.dp))
-        Text(sub, style = Type.Tiny.copy(color = Color(0xFF64748B), fontSize = 10.sp), maxLines = 1)
+        Text(sub, style = Type.Tiny.copy(color = Palette.on(Color(0xFF64748B), Palette.TextTertiary), fontSize = 10.sp), maxLines = 1)
     }
 }

@@ -100,8 +100,8 @@ fun SmoothAnimatedProgressBar(
     modifier: Modifier = Modifier,
     height: Dp = 6.dp,
     cornerRadius: Dp = 4.dp,
-    trackColor: Color = Color(0xFF3A3A3A),
-    fillColor: Color = Palette.Accent,
+    trackColor: Color = Palette.Field,
+    fillColor: Color = Palette.AccentInk,
     active: Boolean = true,
     stageKey: Any? = null,
 ) {
@@ -126,7 +126,7 @@ fun SmoothAnimatedProgressBar(
             .background(trackColor),
     ) {
         val widthFraction = smooth.coerceIn(0.015f, 1f)
-        val highlight = Color.White.copy(alpha = 0.26f)
+        val highlight = Palette.Text.copy(alpha = 0.26f)
         val brush = Brush.linearGradient(
             colors = listOf(fillColor, highlight, fillColor),
             start = Offset((shimmerPhase - 0.35f) * 600f, 0f),

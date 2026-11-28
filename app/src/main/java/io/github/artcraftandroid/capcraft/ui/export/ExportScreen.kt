@@ -329,7 +329,15 @@ fun ExportScreen(
     }
     Column(
         Modifier.fillMaxSize()
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tone, Color(0xFF0D0D0D))))
+            // in the light themes the video's colour is only a tint, so the page's dark ink stays readable
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        if (Palette.isDark) tone else androidx.compose.ui.graphics.lerp(Palette.Chrome, tone, 0.14f),
+                        Palette.on(Color(0xFF0D0D0D), Palette.Chrome),
+                    ),
+                ),
+            )
             .statusBarsPadding().navigationBarsPadding()
             .clickable(enabled = false) {},
     ) {
@@ -397,7 +405,7 @@ fun ExportScreen(
                         height = 4.dp,
                         cornerRadius = 0.dp,
                         trackColor = Color(0x44000000),
-                        fillColor = Palette.Accent,
+                        fillColor = Palette.AccentInk,
                         active = true,
                         stageKey = attempt,
                     )
@@ -408,21 +416,21 @@ fun ExportScreen(
                 is Stage.Running -> {
                     // a tip between two rules, as the page keeps the user waiting
                     Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f).height(1.dp).background(Color(0x33FFFFFF)))
+                        Box(Modifier.weight(1f).height(1.dp).background(Palette.Text.copy(alpha = 0.2f)))
                         Glyph(LucideIcons.Lightbulb, Palette.TextSecondary, size = 16.dp, modifier = Modifier.padding(horizontal = 8.dp))
                         Text(
                             "You can minimize (—) or leave SimpulCut Pro while the video saves",
                             style = Type.Small.copy(textAlign = TextAlign.Center),
                             modifier = Modifier.width(240.dp),
                         )
-                        Box(Modifier.padding(start = 8.dp).weight(1f).height(1.dp).background(Color(0x33FFFFFF)))
+                        Box(Modifier.padding(start = 8.dp).weight(1f).height(1.dp).background(Palette.Text.copy(alpha = 0.2f)))
                     }
                     Spacer(Modifier.height(18.dp))
                     ExportSupportCommunityCard(context = context)
                 }
                 is Stage.Done -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Glyph(LucideIcons.CircleCheck, Palette.Accent, size = 20.dp)
+                        Glyph(LucideIcons.CircleCheck, Palette.AccentInk, size = 20.dp)
                         Spacer(Modifier.width(6.dp))
                         Text(if (vm.exportGif || vm.exportPhoto) "Saved to Pictures/SimpulCut" else "Saved to Movies/SimpulCut", style = Type.BodyStrong.copy(fontSize = 16.sp))
                     }
@@ -441,10 +449,10 @@ fun ExportScreen(
                     Text(st.message, style = Type.Small.copy(textAlign = TextAlign.Center), modifier = Modifier.padding(horizontal = 32.dp))
                     Spacer(Modifier.height(20.dp))
                     Box(
-                        Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x33FFFFFF)).clickable {
+                        Modifier.clip(RoundedCornerShape(8.dp)).background(Palette.Text.copy(alpha = 0.2f)).clickable {
                             io.github.artcraftandroid.capcraft.diag.SimpulLogManager.exportReport(context)
                         }.padding(horizontal = 24.dp, vertical = 10.dp),
-                    ) { Text("Export log (.txt)", style = Type.BodyStrong.copy(color = Color.White)) }
+                    ) { Text("Export log (.txt)", style = Type.BodyStrong.copy(color = Palette.Text)) }
                     Spacer(Modifier.height(10.dp))
                     Box(
                         Modifier.clip(RoundedCornerShape(8.dp)).background(Palette.Accent).clickable {
@@ -452,13 +460,13 @@ fun ExportScreen(
                             stage = Stage.Running(0f)
                             attempt++
                         }.padding(horizontal = 24.dp, vertical = 10.dp),
-                    ) { Text("Try again", style = Type.BodyStrong.copy(color = Color.White)) }
+                    ) { Text("Try again", style = Type.BodyStrong.copy(color = Palette.Text)) }
                 }
             }
         }
         if (stage is Stage.Done) {
             Box(
-                Modifier.padding(16.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF)).clickable(onClick = onHome),
+                Modifier.padding(16.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Text.copy(alpha = 0.13f)).clickable(onClick = onHome),
                 contentAlignment = Alignment.Center,
             ) { Text("New project", style = Type.BodyStrong) }
         }
@@ -486,7 +494,7 @@ private fun ExportSupportCommunityCard(context: Context) {
             .padding(horizontal = 20.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0x28FFFFFF))
+            .background(Palette.Text.copy(alpha = 0.16f))
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -502,23 +510,23 @@ private fun ExportSupportCommunityCard(context: Context) {
             Column(Modifier.weight(1f)) {
                 Text(
                     "Support Simpul Project",
-                    style = Type.BodyStrong.copy(fontSize = 14.5.sp, color = Color.White),
+                    style = Type.BodyStrong.copy(fontSize = 14.5.sp, color = Palette.Text),
                 )
                 Text(
                     "100% Free • Ad-Free • Watermark-Free",
-                    style = Type.Tiny.copy(fontSize = 11.sp, color = Palette.Accent),
+                    style = Type.Tiny.copy(fontSize = 11.sp, color = Palette.AccentInk),
                 )
             }
         }
         Spacer(Modifier.height(8.dp))
         Text(
             "Adaptive Bitrate, Optical Flow, and AI Upscale require longer render times than usual due to additional processing. (You can tap — at the top right to keep rendering in the background.)",
-            style = Type.Tiny.copy(fontSize = 11.2.sp, color = Color(0xFFE2E8F0)),
+            style = Type.Tiny.copy(fontSize = 11.2.sp, color = Palette.on(Color(0xFFE2E8F0), Palette.Text)),
         )
         Spacer(Modifier.height(6.dp))
         Text(
             "SimpulCut Pro is 100% free, ad-free & watermark-free — built by Simpul Project. While your video renders, help us keep building!",
-            style = Type.Tiny.copy(fontSize = 11.2.sp, color = Color(0xFFCBD5E1)),
+            style = Type.Tiny.copy(fontSize = 11.2.sp, color = Palette.on(Color(0xFFCBD5E1), Palette.TextSecondary)),
         )
         Spacer(Modifier.height(10.dp))
         // Primary Saweria pill
@@ -557,11 +565,11 @@ private fun ExportSupportCommunityCard(context: Context) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Glyph(LucideIcons.Star, Palette.Accent, size = 14.dp)
+                Glyph(LucideIcons.Star, Palette.AccentInk, size = 14.dp)
                 Spacer(Modifier.width(5.dp))
                 Text(
                     "Star on GitHub",
-                    style = Type.BodyStrong.copy(fontSize = 11.5.sp, color = Color.White),
+                    style = Type.BodyStrong.copy(fontSize = 11.5.sp, color = Palette.Text),
                     maxLines = 1,
                 )
             }
@@ -576,11 +584,11 @@ private fun ExportSupportCommunityCard(context: Context) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Glyph(LucideIcons.Sparkles, Palette.Accent, size = 14.dp)
+                Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 14.dp)
                 Spacer(Modifier.width(5.dp))
                 Text(
                     "Follow @simpulproject.id",
-                    style = Type.BodyStrong.copy(fontSize = 11.5.sp, color = Color.White),
+                    style = Type.BodyStrong.copy(fontSize = 11.5.sp, color = Palette.Text),
                     maxLines = 1,
                 )
             }
@@ -592,7 +600,7 @@ private fun ExportSupportCommunityCard(context: Context) {
 @Composable
 private fun ShareTarget(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(26.dp)).background(Palette.Text.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
             Glyph(icon, Palette.Text, size = 22.dp)
         }
         Spacer(Modifier.height(6.dp))

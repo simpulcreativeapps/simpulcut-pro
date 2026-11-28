@@ -419,6 +419,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-slowmo".to_owned())
             .spawn(move || {
+                let _report = crate::PanicReport::new(&listener);
                 let written = if target.is_file() {
                     Ok(())
                 } else {

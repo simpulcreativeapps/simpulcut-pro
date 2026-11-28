@@ -2370,7 +2370,7 @@ private fun SettingsScreen(
                     Column(Modifier.weight(1f)) {
                         Text("Light mode", style = ink(15f, FontWeight.SemiBold))
                         Text(
-                            "Uses less RAM. AI tools load when used and are released after, so they start a little slower.",
+                            "For phones that slow down or close the app. Uses less memory; AI tools take a little longer to start.",
                             style = ink(11.5f, color = Home.Muted),
                         )
                     }

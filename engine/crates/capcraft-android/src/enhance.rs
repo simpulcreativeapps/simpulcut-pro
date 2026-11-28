@@ -100,10 +100,17 @@ impl MobileSession {
         )
         .ok_or_else(|| MobileError::Failed("The clip's file cannot be read.".to_owned()))?;
         let service = enhancers()?;
+        let asked = service.epoch();
         std::thread::Builder::new()
             .name("capcraft-enhance".to_owned())
             .spawn(move || {
+                let _report = crate::PanicReport::new(&listener);
                 let _heavy = crate::heavy_job();
+                // cancelled while it waited for its turn
+                if service.cancelled_since(asked) {
+                    listener.on_failed("cancelled".to_owned());
+                    return;
+                }
                 let request = EnhanceRequest {
                     media_path: current.path,
                     still: current.still,

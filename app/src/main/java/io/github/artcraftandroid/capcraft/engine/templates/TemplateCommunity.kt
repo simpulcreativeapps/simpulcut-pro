@@ -40,7 +40,15 @@ object TemplateCommunity {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** The hash a template is remembered by once shared, or null when it cannot be shared at all. */
-    fun hashOf(templatePath: String): String? = runCatching { templateJsonHash(exportTemplateJson(templatePath)) }.getOrNull()
+    fun hashOf(templatePath: String): String? = shareCheck(templatePath).getOrNull()
+
+    /** Whether a template can be shared: its hash, or why not (too long, or another problem). */
+    fun shareCheck(templatePath: String): Result<String> =
+        runCatching { templateJsonHash(exportTemplateJson(templatePath)) }
+
+    /** The engine refused it for running past two minutes. */
+    fun isTooLong(error: Throwable): Boolean =
+        error.message.orEmpty().let { it.contains("2 minutes") || it.contains("two minutes") }
 
     fun isShared(context: Context, hash: String?): Boolean =
         hash != null && prefs(context).getStringSet(KEY_SHARED, emptySet())!!.contains(hash)

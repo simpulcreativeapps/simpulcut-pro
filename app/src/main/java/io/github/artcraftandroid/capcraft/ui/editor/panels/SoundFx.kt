@@ -393,6 +393,21 @@ internal val TRENDING_SOUNDS = listOf("Whoosh", "Pop", "Ding", "Boom")
 /** How long the sound effect [name] runs, in seconds, or null when there is none by that name. */
 internal fun soundFxSeconds(name: String): Double? = SOUNDS.firstOrNull { it.name == name }?.seconds
 
+/** Every sound effect's name and category, for searching the library from outside this panel. */
+internal fun soundFxCatalog(): List<Pair<String, String>> = SOUNDS.map { it.name to it.category }
+
+/**
+ * The sound effect [name] as a WAV in the project at [projectPath], made on first use. Blocking:
+ * call it off the main thread. Null when there is no such sound or the file could not be written.
+ */
+internal fun soundFxFile(projectPath: String, name: String): File? {
+    val fx = SOUNDS.firstOrNull { it.name == name } ?: return null
+    return runCatching {
+        val dir = File(projectPath, "media").apply { mkdirs() }
+        File(dir, "${fx.name}.wav").also { if (!it.exists()) writeWav(it, render(fx)) }
+    }.getOrNull()
+}
+
 /** Makes the sound effect [name] (once per project) and puts it on the timeline at the playhead. */
 internal fun addSoundFx(vm: EditorViewModel, name: String, scope: kotlinx.coroutines.CoroutineScope) {
     val fx = SOUNDS.firstOrNull { it.name == name } ?: return
@@ -502,11 +517,11 @@ fun SoundFxPanel(vm: EditorViewModel) {
                     Modifier.fillMaxWidth().height(52.dp).clickable { preview(fx) }.padding(start = 18.dp, end = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Glyph(if (on) LucideIcons.AudioLines else LucideIcons.Music, if (on) Palette.Accent else Palette.TextSecondary, size = 18.dp)
+                    Glyph(if (on) LucideIcons.AudioLines else LucideIcons.Music, if (on) Palette.AccentInk else Palette.TextSecondary, size = 18.dp)
                     Spacer(Modifier.width(14.dp))
                     Text(
                         fx.name,
-                        style = Type.Body.copy(fontSize = 15.sp, color = if (on) Palette.Accent else Palette.Text),
+                        style = Type.Body.copy(fontSize = 15.sp, color = if (on) Palette.AccentInk else Palette.Text),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -514,7 +529,7 @@ fun SoundFxPanel(vm: EditorViewModel) {
                     Text("00:%02d".format(kotlin.math.ceil(fx.seconds).toInt()), style = Type.Small.copy(fontSize = 11.sp, color = Palette.TextSecondary))
                     Spacer(Modifier.width(14.dp))
                     Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { add(fx) },
+                        Modifier.size(34.dp).clip(CircleShape).background(Palette.Field).clickable { add(fx) },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.Plus, Palette.Text, size = 18.dp, description = "Add ${fx.name}") }
                 }

@@ -125,13 +125,13 @@ fun EnhancePanel(vm: EditorViewModel) {
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(
-                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF2E2E2E))
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(10.dp)).background(Palette.CardPressed)
                     .clickable(enabled = job == null) { set(!on) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Super resolution", style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text), modifier = Modifier.weight(1f))
                 Box(
-                    Modifier.size(40.dp, 24.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Palette.Accent else Color(0xFF555555)).padding(3.dp),
+                    Modifier.size(40.dp, 24.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Palette.on(Palette.Accent, Palette.AccentInk) else Palette.Track).padding(3.dp),
                     contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
                 ) { Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White)) }
             }
@@ -140,7 +140,7 @@ fun EnhancePanel(vm: EditorViewModel) {
             if (running != null) {
                 Text("${running.first} ${(running.second * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text))
                 Spacer(Modifier.height(6.dp))
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF3A3A3A))) {
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Field)) {
                     Box(Modifier.fillMaxWidth(running.second.coerceIn(0f, 1f)).height(4.dp).background(Palette.Accent))
                 }
                 Spacer(Modifier.height(8.dp))

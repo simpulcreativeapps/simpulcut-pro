@@ -274,12 +274,12 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
                     )
                 } else {
                     Box(
-                        Modifier.padding(start = 12.dp).size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { searching = true },
+                        Modifier.padding(start = 12.dp).size(32.dp).clip(CircleShape).background(Palette.Field).clickable { searching = true },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.Search, Palette.DockText, size = 16.dp, description = "Search filters") }
                     // a .cube table from the phone, made a filter of the user's own
                     Box(
-                        Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A))
+                        Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).background(Palette.Field)
                             .clickable { importLook.launch(arrayOf("*/*")) },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.Upload, Palette.DockText, size = 16.dp, description = "Import a .cube look") }
@@ -347,8 +347,8 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Glyph(LucideIcons.SlidersHorizontal, Color.White, size = 20.dp)
-                            Text("Adjust", style = Type.Small.copy(color = Color.White, fontSize = 11.sp))
+                            Glyph(LucideIcons.SlidersHorizontal, Palette.OnStage, size = 20.dp)
+                            Text("Adjust", style = Type.Small.copy(color = Palette.OnStage, fontSize = 11.sp))
                         }
                     }
                 }
@@ -670,7 +670,7 @@ private fun ColumnScope.PresetsContent(vm: EditorViewModel) {
                 Modifier.fillMaxWidth().clickable { apply(params) }.padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF333333)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Raised), contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.SlidersHorizontal, Palette.DockText, size = 18.dp)
                 }
                 Spacer(Modifier.width(12.dp))
@@ -857,7 +857,7 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
                     }) { tint -> Glyph(tool.icon, tint, size = 22.dp) }
                 }
                 item {
-                    Box(Modifier.padding(top = 18.dp, start = 4.dp, end = 4.dp).size(1.dp, 26.dp).background(Color(0xFF474747)))
+                    Box(Modifier.padding(top = 18.dp, start = 4.dp, end = 4.dp).size(1.dp, 26.dp).background(Palette.Field))
                 }
                 items(KNOBS.size) { i ->
                     val k = KNOBS[i]
@@ -958,13 +958,13 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
  */
 @Composable
 private fun AdjustTool(label: String, selected: Boolean, changed: Boolean, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
-    val tint = if (selected) Palette.Accent else Palette.DockText
+    val tint = if (selected) Palette.AccentInk else Palette.DockText
     Column(
         Modifier.width(68.dp).clickable(onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(48.dp)) {
-            Box(Modifier.fillMaxSize().border(1.dp, Color(0xFF474747), CircleShape), contentAlignment = Alignment.Center) { icon(tint) }
+            Box(Modifier.fillMaxSize().border(1.dp, Palette.Field, CircleShape), contentAlignment = Alignment.Center) { icon(tint) }
             if (changed) {
                 Box(Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp).size(7.dp).clip(CircleShape).background(Palette.Accent))
             }
@@ -1026,7 +1026,7 @@ private fun FilterTile(
             .fillMaxWidth()
             .aspectRatio(0.78f)
             .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF333333))
+            .background(Palette.Raised)
             .then(
                 if (onLongClick != null) {
                     Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
@@ -1044,14 +1044,14 @@ private fun FilterTile(
             ) {
                 Text(
                     label,
-                    style = Type.Small.copy(fontSize = 11.5.sp, color = Color.White),
+                    style = Type.Small.copy(fontSize = 11.5.sp, color = Palette.OnStage),
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
         }
-        if (selected) Box(Modifier.matchParentSize().border(2.dp, Color.White, RoundedCornerShape(6.dp)))
+        if (selected) Box(Modifier.matchParentSize().border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)))
     }
 }
 

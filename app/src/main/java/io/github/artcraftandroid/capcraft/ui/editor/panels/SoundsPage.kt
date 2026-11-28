@@ -249,25 +249,25 @@ fun SoundsPage(vm: EditorViewModel) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF121212))
+            .background(Palette.on(Color(0xFF121212), Palette.Chrome))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Close")
+                Glyph(LucideIcons.X, Palette.Text, size = 24.dp, description = "Close")
             }
             Text(
                 "Sounds",
-                style = Type.BodyStrong.copy(color = Color.White, fontSize = 17.sp),
+                style = Type.BodyStrong.copy(color = Palette.Text, fontSize = 17.sp),
                 modifier = Modifier.weight(1f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(Modifier.width(44.dp))
         }
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(38.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2A2A2A)).padding(horizontal = 12.dp),
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(38.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Divider).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Glyph(LucideIcons.Search, Palette.TextSecondary, size = 18.dp)
@@ -278,8 +278,8 @@ fun SoundsPage(vm: EditorViewModel) {
                     query,
                     { query = io.github.artcraftandroid.capcraft.ui.common.SafeInput.line(it, io.github.artcraftandroid.capcraft.ui.common.SafeInput.SEARCH) },
                     singleLine = true,
-                    textStyle = Type.Body.copy(color = Color.White, fontSize = 15.sp),
-                    cursorBrush = SolidColor(Palette.Accent),
+                    textStyle = Type.Body.copy(color = Palette.Text, fontSize = 15.sp),
+                    cursorBrush = SolidColor(Palette.AccentInk),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -288,12 +288,12 @@ fun SoundsPage(vm: EditorViewModel) {
         Row(Modifier.fillMaxWidth().height(44.dp)) {
             listOf(LucideIcons.Folder, LucideIcons.Bookmark).forEachIndexed { i, icon ->
                 Box(Modifier.weight(1f).fillMaxSize().clickable { tab = i }, contentAlignment = Alignment.Center) {
-                    Glyph(icon, if (i == tab) Color.White else Palette.TextSecondary, size = 22.dp)
+                    Glyph(icon, if (i == tab) Palette.Text else Palette.TextSecondary, size = 22.dp)
                     if (i == tab) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(Palette.Accent))
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF2A2A2A)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Divider))
         val needle = query.trim().lowercase()
         fun List<Sound>.matching() = if (needle.isEmpty()) this else filter { needle in it.title.lowercase() || needle in it.artist.lowercase() }
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
@@ -301,7 +301,7 @@ fun SoundsPage(vm: EditorViewModel) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                         Spacer(Modifier.height(16.dp))
-                        Text("Your audio", style = Type.Body.copy(color = Color.White, fontSize = 17.sp))
+                        Text("Your audio", style = Type.Body.copy(color = Palette.Text, fontSize = 17.sp))
                         Spacer(Modifier.height(14.dp))
                         Row(Modifier.fillMaxWidth()) {
                             ShelfTile("Extracted", LucideIcons.ImagePlay, !device, Modifier.weight(1f)) { device = false }
@@ -314,7 +314,7 @@ fun SoundsPage(vm: EditorViewModel) {
                         Spacer(Modifier.height(18.dp))
                         if (!device) {
                             Box(
-                                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, Palette.Accent, RoundedCornerShape(20.dp))
+                                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, Palette.AccentInk, RoundedCornerShape(20.dp))
                                     .clickable {
                                         MediaPick.open(MediaKinds.VIDEO, multiple = false) { uris ->
                                             val uri = uris.first()
@@ -325,14 +325,14 @@ fun SoundsPage(vm: EditorViewModel) {
                                         }
                                     },
                                 contentAlignment = Alignment.Center,
-                            ) { Text("Extract audio from video", style = Type.Body.copy(color = Palette.Accent, fontSize = 15.sp)) }
+                            ) { Text("Extract audio from video", style = Type.Body.copy(color = Palette.AccentInk, fontSize = 15.sp)) }
                             Spacer(Modifier.height(8.dp))
                         } else if (!allowed) {
                             Text("Allow access to the music on this phone to list it here.", style = Type.Small.copy(color = Palette.TextSecondary))
                             Spacer(Modifier.height(10.dp))
                             Text(
                                 "Choose a file instead",
-                                style = Type.Body.copy(color = Palette.Accent),
+                                style = Type.Body.copy(color = Palette.AccentInk),
                                 modifier = Modifier.clickable { fromFiles.launch(arrayOf("audio/*")) }.padding(vertical = 6.dp),
                             )
                         }
@@ -368,13 +368,13 @@ fun SoundsPage(vm: EditorViewModel) {
 @Composable
 private fun ShelfTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.height(76.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF262626)).clickable(onClick = onClick),
+        modifier.height(76.dp).clip(RoundedCornerShape(4.dp)).background(Palette.DockSelected).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
-        Glyph(icon, if (on) Color.White else Palette.TextSecondary, size = 26.dp)
+        Glyph(icon, if (on) Palette.Text else Palette.TextSecondary, size = 26.dp)
         Spacer(Modifier.height(6.dp))
-        Text(label, style = Type.Small.copy(color = if (on) Color.White else Palette.TextSecondary, fontSize = 12.sp))
+        Text(label, style = Type.Small.copy(color = if (on) Palette.Text else Palette.TextSecondary, fontSize = 12.sp))
     }
 }
 
@@ -394,22 +394,22 @@ private fun SoundRow(
     val cover by produceState<Bitmap?>(null, s.uri) {
         value = withContext(Dispatchers.IO) { runCatching { context.contentResolver.loadThumbnail(s.uri, Size(120, 120), null) }.getOrNull() }
     }
-    Column(Modifier.fillMaxWidth().background(if (playing) Color(0xFF1E1E1E) else Color.Transparent)) {
+    Column(Modifier.fillMaxWidth().background(if (playing) Palette.Panel else Color.Transparent)) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(50.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF2C2C2C)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(50.dp).clip(RoundedCornerShape(4.dp)).background(Palette.CardPressed), contentAlignment = Alignment.Center) {
                 val c = cover
                 if (c != null) Image(c.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 else Glyph(LucideIcons.Music2, Palette.TextSecondary, size = 22.dp)
                 if (playing) Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
-                    Glyph(LucideIcons.Pause, Color.White, size = 20.dp)
+                    Glyph(LucideIcons.Pause, Palette.OnStage, size = 20.dp)
                 }
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(s.title.ifEmpty { "Untitled" }, style = Type.Body.copy(color = Color.White, fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(s.title.ifEmpty { "Untitled" }, style = Type.Body.copy(color = Palette.Text, fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(2.dp))
                 Text(
                     listOf(clock(s.durationMs), s.artist).filter { it.isNotEmpty() }.joinToString(" · "),
@@ -420,13 +420,13 @@ private fun SoundRow(
             }
             if (playing) {
                 Box(Modifier.size(40.dp).clickable(onClick = onKeep), contentAlignment = Alignment.Center) {
-                    Glyph(LucideIcons.Bookmark, if (kept) Palette.Accent else Color.White, size = 20.dp, description = "Bookmark")
+                    Glyph(LucideIcons.Bookmark, if (kept) Palette.AccentInk else Color.White, size = 20.dp, description = "Bookmark")
                 }
                 Spacer(Modifier.width(6.dp))
                 Box(
                     Modifier.size(30.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Accent).clickable(onClick = onUse),
                     contentAlignment = Alignment.Center,
-                ) { Glyph(LucideIcons.Plus, Color.White, size = 18.dp, description = "Use") }
+                ) { Glyph(LucideIcons.Plus, Palette.OnAccent, size = 18.dp, description = "Use") }
             }
         }
         if (playing) {
@@ -450,11 +450,11 @@ private fun SoundRow(
                 val step = 4.dp.toPx()
                 var x = 0f
                 while (x <= size.width) {
-                    drawCircle(Color(0xFF8A8A8A), 0.9.dp.toPx(), androidx.compose.ui.geometry.Offset(x, cy))
+                    drawCircle(Palette.TextSecondary, 0.9.dp.toPx(), androidx.compose.ui.geometry.Offset(x, cy))
                     x += step
                 }
                 val at = size.width * heard.coerceIn(0f, 1f)
-                drawLine(Color.White, androidx.compose.ui.geometry.Offset(at, cy - 9.dp.toPx()), androidx.compose.ui.geometry.Offset(at, cy + 9.dp.toPx()), 1.5.dp.toPx())
+                drawLine(Palette.Text, androidx.compose.ui.geometry.Offset(at, cy - 9.dp.toPx()), androidx.compose.ui.geometry.Offset(at, cy + 9.dp.toPx()), 1.5.dp.toPx())
             }
         }
     }

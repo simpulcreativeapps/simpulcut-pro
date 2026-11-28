@@ -113,7 +113,7 @@ fun AudioEffectsPanel(vm: EditorViewModel) {
                 Box(Modifier.size(32.dp).clickable { searching = true }, contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.Search, Palette.DockText, size = 18.dp, description = "Search audio effects")
                 }
-                Box(Modifier.padding(horizontal = 10.dp).size(1.dp, 18.dp).background(Color(0xFF444444)))
+                Box(Modifier.padding(horizontal = 10.dp).size(1.dp, 18.dp).background(Palette.Track))
                 Text("All", style = Type.BodyStrong.copy(color = Palette.Text, fontSize = 15.sp))
             }
         }
@@ -140,8 +140,8 @@ fun AudioEffectsPanel(vm: EditorViewModel) {
 @Composable
 private fun SoundTile(name: String, selected: Boolean, bold: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(Color(0xFF3A3A3A))
-            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier)
+        Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(Palette.Field)
+            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier)
             .clickable(onClick = onClick)
             .padding(3.dp),
         contentAlignment = Alignment.Center,

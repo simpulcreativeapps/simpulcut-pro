@@ -86,7 +86,7 @@ fun ColumnScope.HslSheet(params: JSONObject, set: (Map<String, Double?>, String?
             HSL_BANDS.forEachIndexed { i, (_, h) ->
                 Box(
                     Modifier.size(30.dp).clip(CircleShape)
-                        .then(if (i == band) Modifier.border(2.dp, Color.White, CircleShape) else Modifier)
+                        .then(if (i == band) Modifier.border(2.dp, Palette.Selection, CircleShape) else Modifier)
                         .padding(if (i == band) 4.dp else 2.dp).clip(CircleShape).background(Color.hsv(h, 0.75f, 0.95f))
                         .clickable { band = i },
                 )
@@ -95,7 +95,7 @@ fun ColumnScope.HslSheet(params: JSONObject, set: (Map<String, Double?>, String?
         // each track runs through what its knob moves the band through
         val tracks = listOf(
             Brush.horizontalGradient(listOf(Color.hsv((hue + 330f) % 360f, 0.8f, 0.95f), Color.hsv(hue, 0.8f, 0.95f), Color.hsv((hue + 30f) % 360f, 0.8f, 0.95f))),
-            Brush.horizontalGradient(listOf(Color(0xFF9A9A9A), Color.hsv(hue, 1f, 0.95f))),
+            Brush.horizontalGradient(listOf(Palette.TextSecondary, Color.hsv(hue, 1f, 0.95f))),
             Brush.horizontalGradient(listOf(Color.hsv(hue, 0.8f, 0.25f), Color.hsv(hue, 0.25f, 1f))),
         )
         listOf("hue" to "Hue", "sat" to "Saturation", "light" to "Lightness").forEachIndexed { i, (part, label) ->
@@ -176,9 +176,9 @@ fun ColumnScope.WheelsSheet(params: JSONObject, set: (Map<String, Double?>, Stri
                 ) {
                     val r = size.minDimension / 2
                     drawCircle(Brush.sweepGradient(DISC), r)
-                    drawCircle(Brush.radialGradient(listOf(Color(0xFFDDDDDD), Color(0x00DDDDDD)), radius = r), r)
+                    drawCircle(Brush.radialGradient(listOf(Palette.DockText, Color(0x00DDDDDD)), radius = r), r)
                     val at = Offset(center.x + dot.x * r, center.y - dot.y * r)
-                    drawCircle(Color.White, 6.dp.toPx(), at, style = Stroke(2.dp.toPx()))
+                    drawCircle(Palette.Text, 6.dp.toPx(), at, style = Stroke(2.dp.toPx()))
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(label, style = Type.Small.copy(color = Palette.Text))
@@ -202,7 +202,7 @@ fun ColumnScope.WheelsSheet(params: JSONObject, set: (Map<String, Double?>, Stri
 }
 
 /** The curves Graphs draws, by the key the engine keeps them under, and the colour of each one's dot. */
-private val CURVES = listOf("luma" to Color.White, "red" to Color(0xFFE53935), "green" to Color(0xFF43A047), "blue" to Color(0xFF1E88E5))
+private val CURVES get() = listOf("luma" to Palette.Text, "red" to Palette.Danger, "green" to Palette.Success, "blue" to Color(0xFF1E88E5))
 
 /** The most points a curve keeps, as the engine reads them. */
 private const val MOST_POINTS = 8
@@ -293,7 +293,7 @@ fun ColumnScope.GraphsSheet(params: JSONObject, set: (Map<String, Double?>, Stri
         CURVES.forEachIndexed { i, (_, colour) ->
             Box(
                 Modifier.padding(horizontal = 10.dp).size(26.dp).clip(CircleShape)
-                    .then(if (i == which) Modifier.border(2.dp, Color.White, CircleShape) else Modifier)
+                    .then(if (i == which) Modifier.border(2.dp, Palette.Selection, CircleShape) else Modifier)
                     .padding(if (i == which) 4.dp else 1.dp).clip(CircleShape).background(colour)
                     .clickable { which = i },
             )
@@ -345,10 +345,10 @@ fun ColumnScope.GraphsSheet(params: JSONObject, set: (Map<String, Double?>, Stri
         val w = size.width
         val h = size.height
         // the square, lit as the curve's colour runs from dark to light, and its quarters
-        drawRect(Brush.linearGradient(listOf(tint.copy(alpha = 0.55f), Color(0xFF2A2A2A)), Offset(0f, 0f), Offset(w, h)))
+        drawRect(Brush.linearGradient(listOf(tint.copy(alpha = 0.55f), Palette.Divider), Offset(0f, 0f), Offset(w, h)))
         for (k in 1..3) {
-            drawLine(Color(0x22FFFFFF), Offset(w * k / 4, 0f), Offset(w * k / 4, h), 1f)
-            drawLine(Color(0x22FFFFFF), Offset(0f, h * k / 4), Offset(w, h * k / 4), 1f)
+            drawLine(Palette.Text.copy(alpha = 0.13f), Offset(w * k / 4, 0f), Offset(w * k / 4, h), 1f)
+            drawLine(Palette.Text.copy(alpha = 0.13f), Offset(0f, h * k / 4), Offset(w, h * k / 4), 1f)
         }
         val m = slopes(points)
         val path = Path()
@@ -358,7 +358,7 @@ fun ColumnScope.GraphsSheet(params: JSONObject, set: (Map<String, Double?>, Stri
             val y = curveAt(points, m, x)
             if (s == 0) path.moveTo(x * w, (1 - y) * h) else path.lineTo(x * w, (1 - y) * h)
         }
-        drawPath(path, Color.White, style = Stroke(1.5.dp.toPx()))
-        points.forEach { p -> drawCircle(Color.White, 7.dp.toPx(), Offset(p.x * w, (1 - p.y) * h)) }
+        drawPath(path, Palette.Text, style = Stroke(1.5.dp.toPx()))
+        points.forEach { p -> drawCircle(Palette.Text, 7.dp.toPx(), Offset(p.x * w, (1 - p.y) * h)) }
     }
 }

@@ -198,6 +198,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-stabilize".to_owned())
             .spawn(move || {
+                let _report = crate::PanicReport::new(&listener);
                 let _guard = job_guard;
                 let session = self;
                 let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

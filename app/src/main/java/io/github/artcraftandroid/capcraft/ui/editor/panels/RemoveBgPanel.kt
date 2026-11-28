@@ -2,6 +2,7 @@ package io.github.artcraftandroid.capcraft.ui.editor.panels
 
 import android.app.ActivityManager
 import android.content.Context
+import androidx.lifecycle.viewModelScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,6 +58,7 @@ import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
+import io.github.artcraftandroid.capcraft.ui.editor.Panel
 import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -132,103 +134,222 @@ fun cutoutOn(vm: EditorViewModel, clip: ClipView): Boolean {
 }
 
 /**
- * Auto removal: the background taken off the selected clip by the engine's segmentation model on
- * the phone (fetched the first time), with its progress and a way to stop; or, when it is off
- * already, put back at once.
+ * One editor's background removal, kept while the editor lives: the sheet can close (the ✓, Back,
+ * another tool, the photo editor swapping its foot) and open again while the model works, and the
+ * result still lands. [token] tells a late answer of a cancelled run from the current one.
+ */
+internal class RemoveBgState {
+    /** The clip being worked on now, or null. */
+    var clipId by mutableStateOf<String?>(null)
+    var label by mutableStateOf("Starting…")
+    var fraction by mutableStateOf(0f)
+    var heard = false
+    var token = 0
+    /** Clips whose background came off in this editor, so opening the tool again offers to put it back. */
+    val done = mutableSetOf<String>()
+}
+
+private val removeBgStates = java.util.WeakHashMap<EditorViewModel, RemoveBgState>()
+
+internal fun removeBgState(vm: EditorViewModel): RemoveBgState =
+    synchronized(removeBgStates) { removeBgStates.getOrPut(vm) { RemoveBgState() } }
+
+/** The background put back on [clipId] (the cutout taken off), the timeline redrawn. */
+private fun restoreBackground(vm: EditorViewModel, clipId: String, then: () -> Unit = {}) {
+    val s = vm.session ?: return
+    val scope = vm.viewModelScope
+    scope.launch(Threads.commands) {
+        runCatching {
+            s.removeBackground(clipId, false, object : SpeechListener {
+                override fun onProgress(fraction: Float, stage: String) {}
+                override fun onDone(result: TimelineView?) {
+                    scope.launch(Dispatchers.Main) { result?.let { vm.applyView(it) }; then() }
+                }
+                override fun onFailed(message: String) {}
+            })
+        }
+    }
+}
+
+/** Stops the run: the model is told to stop, a late answer is ignored, and a half-made cutout comes off. */
+private fun cancelRemoval(vm: EditorViewModel, st: RemoveBgState) {
+    val clipId = st.clipId ?: return
+    st.token++
+    st.clipId = null
+    vm.session?.let { s -> vm.viewModelScope.launch(Threads.commands) { runCatching { s.cancelBackground() } } }
+    SystemActivityMonitor.finishTask("remove-bg", "Cancelled")
+    // the cutout was set the moment the run began; without its masks it must not stay
+    if (vm.clip(clipId)?.let { cutoutOn(vm, it) } == true) restoreBackground(vm, clipId)
+}
+
+/** Starts taking the background off [clipId], unless something makes it unwise now (then says why). */
+private fun startRemoval(context: Context, vm: EditorViewModel, st: RemoveBgState, clipId: String) {
+    val s = vm.session ?: return
+    val activeHeavy = SystemActivityMonitor.activeTasks.value.firstOrNull {
+        it.category == TaskCategory.AUTO_CAPTIONS ||
+            it.category == TaskCategory.VOICE_SEPARATION ||
+            it.category == TaskCategory.VIDEO_EXPORT
+    }
+    if (activeHeavy != null) {
+        vm.message = "Another task is running (${activeHeavy.title}). Try again when it is done."
+        vm.panel = null
+        return
+    }
+    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    val memInfo = ActivityManager.MemoryInfo()
+    am?.getMemoryInfo(memInfo)
+    if (memInfo.lowMemory || memInfo.availMem < 450L * 1024L * 1024L) {
+        // the assistant's model may be what fills the memory: let it go and say so
+        runCatching { io.github.artcraftandroid.capcraft.core.releaseAiModels() }
+        val availMb = memInfo.availMem / (1024 * 1024)
+        SimpulLogManager.w("RemoveBgPanel", "Low memory abort for Cutout: avail=${availMb}MB")
+        vm.message = "Not enough free memory (${availMb} MB). Close other apps and try again."
+        vm.panel = null
+        return
+    }
+    val token = ++st.token
+    st.clipId = clipId
+    st.label = "Starting…"
+    st.fraction = 0f
+    st.heard = false
+    val scope = vm.viewModelScope
+    val listener = object : SpeechListener {
+        override fun onProgress(fraction: Float, stage: String) {
+            scope.launch(Dispatchers.Main) {
+                if (st.token != token) return@launch
+                st.heard = true
+                st.label = if (stage == "download") "Downloading the model" else "Removing the background"
+                st.fraction = fraction
+            }
+        }
+
+        override fun onDone(result: TimelineView?) {
+            scope.launch(Dispatchers.Main) {
+                if (st.token != token) return@launch
+                st.clipId = null
+                st.done += clipId
+                result?.let { vm.applyView(it) }
+                if (vm.panel is Panel.RemoveBg) vm.panel = null
+                vm.message = "Background removed"
+            }
+        }
+
+        override fun onFailed(message: String) {
+            scope.launch(Dispatchers.Main) {
+                if (st.token != token) return@launch
+                st.clipId = null
+                if (vm.clip(clipId)?.let { cutoutOn(vm, it) } == true) restoreBackground(vm, clipId)
+                if (!message.contains("cancel", ignoreCase = true)) vm.message = "Could not remove the background: $message"
+                if (vm.panel is Panel.RemoveBg) vm.panel = null
+            }
+        }
+    }
+    // Nothing heard for a while: say what it is waiting for instead of sitting at 0 %.
+    scope.launch(Dispatchers.Main) {
+        kotlinx.coroutines.delay(2500L)
+        if (st.token == token && st.clipId == clipId && !st.heard) {
+            val other = SystemActivityMonitor.activeTasks.value.firstOrNull { it.id != "remove-bg" }
+            st.label = if (other != null) "Waiting for ${other.title} to finish…" else "Loading the model…"
+        }
+    }
+    scope.launch(Threads.commands) {
+        runCatching {
+            s.removeBackground(
+                clipId,
+                true,
+                SystemActivityMonitor.track("remove-bg", "Remove background", listener) { cancelRemoval(vm, st) },
+            )
+        }.onFailure { e ->
+            SystemActivityMonitor.finishTask("remove-bg", "Failed")
+            withContext(Dispatchers.Main) {
+                if (st.token == token) st.clipId = null
+                vm.message = e.userMessage
+                if (vm.panel is Panel.RemoveBg) vm.panel = null
+            }
+        }
+    }
+}
+
+/**
+ * Remove background on the selected clip, by the engine's segmentation model on the phone (fetched
+ * the first time). Opening it starts the removal; while it runs, opening it again shows the
+ * progress; once the background is off, it offers to put it back. The work lives with the editor,
+ * not this sheet, so closing the sheet never loses the result.
  */
 @Composable
 fun RemoveBgPanel(vm: EditorViewModel) {
     val context = LocalContext.current
     val clip = vm.selectedClip ?: run { vm.panel = null; return }
-    val scope = rememberCoroutineScope()
-    var progress by remember { mutableStateOf<Pair<String, Float>?>("Removing the background" to 0f) }
-    val listener = remember {
-        object : SpeechListener {
-            override fun onProgress(fraction: Float, stage: String) {
-                scope.launch(Dispatchers.Main) {
-                    progress = (if (stage == "download") "Downloading the model" else "Removing the background") to fraction
-                }
-            }
-
-            override fun onDone(result: TimelineView?) {
-                scope.launch(Dispatchers.Main) {
-                    progress = null
-                    result?.let { vm.applyView(it) }
-                    vm.panel = null
-                }
-            }
-
-            override fun onFailed(message: String) {
-                scope.launch(Dispatchers.Main) {
-                    progress = null
-                    vm.message = message
-                    vm.panel = null
-                }
-            }
-        }
-    }
-    val wasOn = remember(clip.id) { cutoutOn(vm, clip) }
+    val st = remember(vm) { removeBgState(vm) }
+    // what the sheet shows when nothing is running: the choice for a clip whose background is off
+    var offered by remember(clip.id) { mutableStateOf(false) }
     LaunchedEffect(clip.id) {
-        val s = vm.session ?: return@LaunchedEffect
-        if (!wasOn) {
-            // SEC-11b: Guard against concurrent heavy AI jobs
-            val activeHeavy = SystemActivityMonitor.activeTasks.value.firstOrNull {
-                it.category == TaskCategory.AUTO_CAPTIONS ||
-                it.category == TaskCategory.VOICE_SEPARATION ||
-                it.category == TaskCategory.VIDEO_EXPORT
-            }
-            if (activeHeavy != null) {
-                withContext(Dispatchers.Main) {
-                    vm.message = "Another task is active (${activeHeavy.title}). Please wait."
-                    vm.panel = null
-                }
-                return@LaunchedEffect
-            }
-
-            // SEC-11b: Low-memory guard (require >= 450 MB available RAM before heavy ONNX segmentation)
-            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            val memInfo = ActivityManager.MemoryInfo()
-            am?.getMemoryInfo(memInfo)
-            val minMemBytes = 450L * 1024L * 1024L // 450 MB
-            if (memInfo.lowMemory || memInfo.availMem < minMemBytes) {
-                val availMb = memInfo.availMem / (1024 * 1024)
-                SimpulLogManager.w(
-                    "RemoveBgPanel",
-                    "Low memory abort for Cutout: avail=${availMb}MB < 450MB (lowMemory=${memInfo.lowMemory})"
-                )
-                withContext(Dispatchers.Main) {
-                    vm.message = "Low device memory (${availMb} MB free). Close background apps and try again."
-                    vm.panel = null
-                }
-                return@LaunchedEffect
-            }
+        when {
+            st.clipId != null -> Unit // running: show it
+            cutoutOn(vm, clip) -> offered = true
+            else -> startRemoval(context, vm, st, clip.id)
         }
-
-        withContext(Threads.commands) {
-            runCatching { s.removeBackground(clip.id, !wasOn, listener) }
-                .onFailure { e -> withContext(Dispatchers.Main) { vm.message = e.userMessage; vm.panel = null } }
-        }
-        if (wasOn) vm.message = "Background restored"
     }
-    fun stop() {
-        vm.session?.let { s -> scope.launch(Threads.commands) { runCatching { s.cancelBackground() } } }
-        vm.panel = null
-    }
-    PanelFrame("Auto removal", vm, height = 150.dp, onDone = ::stop) {
+    PanelFrame("Remove background", vm, height = 170.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
-            val p = progress
-            if (p != null && !wasOn) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${p.first}  ${(p.second * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+            val running = st.clipId
+            when {
+                running != null -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            color = Palette.Accent,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        val pct = if (st.heard) "  ${(st.fraction * 100).roundToInt()}%" else ""
+                        Text(
+                            (if (running != clip.id) "Another clip: " else "") + st.label + pct,
+                            style = Type.Small.copy(color = Palette.Text),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "Cancel",
+                            style = Type.Small.copy(color = Palette.AccentInk),
+                            modifier = Modifier.clickable { cancelRemoval(vm, st); vm.panel = null }.padding(10.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Field)) {
+                        Box(Modifier.fillMaxWidth(st.fraction.coerceIn(0f, 1f)).height(3.dp).background(Palette.Accent))
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        "Cancel",
-                        style = Type.Small.copy(color = Palette.Text),
-                        modifier = Modifier.clickable(onClick = ::stop).padding(8.dp),
+                        "You can close this and keep editing; the result appears when it is ready.",
+                        style = Type.Tiny.copy(color = Palette.TextSecondary),
                     )
                 }
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF3A3A3A))) {
-                    Box(Modifier.fillMaxWidth(p.second.coerceIn(0f, 1f)).height(3.dp).background(Palette.Accent))
+                offered -> {
+                    Text(
+                        if (clip.id in st.done) "The background is removed." else "This clip is set to have its background removed.",
+                        style = Type.Small.copy(color = Palette.Text),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "Put the background back",
+                            style = Type.Small.copy(color = Palette.Text),
+                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Card)
+                                .clickable {
+                                    st.done -= clip.id
+                                    restoreBackground(vm, clip.id) { vm.message = "Background restored" }
+                                    vm.panel = null
+                                }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                        Text(
+                            "Remove again",
+                            style = Type.Small.copy(color = Palette.OnAccent),
+                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Accent)
+                                .clickable { offered = false; startRemoval(context, vm, st, clip.id) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    }
                 }
             }
         }
@@ -314,13 +435,13 @@ fun ChromaPanel(vm: EditorViewModel) {
         Spacer(Modifier.height(14.dp))
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF333333))
-                    .then(if (picking) Modifier.border(1.5.dp, Palette.Accent, CircleShape) else Modifier)
+                Modifier.size(48.dp).clip(CircleShape).background(Palette.Raised)
+                    .then(if (picking) Modifier.border(1.5.dp, Palette.AccentInk, CircleShape) else Modifier)
                     .clickable { ChromaPick.at = if (picking) null else Offset(0.5f, 0.45f) },
                 contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.Crosshair, if (picking || chroma != null) Palette.Accent else Palette.DockText, size = 22.dp) }
+            ) { Glyph(LucideIcons.Crosshair, if (picking || chroma != null) Palette.AccentInk else Palette.DockText, size = 22.dp) }
             Spacer(Modifier.height(6.dp))
-            Text("Color picker", style = Type.Small.copy(fontSize = 12.sp, color = if (picking || chroma != null) Palette.Accent else Palette.TextSecondary))
+            Text("Color picker", style = Type.Small.copy(fontSize = 12.sp, color = if (picking || chroma != null) Palette.AccentInk else Palette.TextSecondary))
         }
         Spacer(Modifier.height(12.dp))
         val on = chroma != null
@@ -359,8 +480,8 @@ private fun ChromaSlider(
         } else {
             Canvas(Modifier.weight(1f).height(32.dp)) {
                 val cy = size.height / 2
-                drawLine(Color(0xFF4A4A4A), Offset(0f, cy), Offset(size.width, cy), 2.dp.toPx())
-                drawCircle(Color(0xFF555555), 8.dp.toPx(), Offset(8.dp.toPx(), cy), style = Stroke(2.dp.toPx()))
+                drawLine(Palette.Track, Offset(0f, cy), Offset(size.width, cy), 2.dp.toPx())
+                drawCircle(Palette.Track, 8.dp.toPx(), Offset(8.dp.toPx(), cy), style = Stroke(2.dp.toPx()))
             }
         }
     }
@@ -396,7 +517,7 @@ fun ChromaSurface(vm: EditorViewModel, modifier: Modifier) {
     val latestFrame by rememberUpdatedState(frame)
     val latestShape by rememberUpdatedState(shape)
     val measurer = rememberTextMeasurer()
-    val hint = TextStyle(color = Color.White, fontSize = 11.sp)
+    val hint = TextStyle(color = Palette.OnStage, fontSize = 11.sp)
 
     /** The clip's colour under [p] (preview pixels in a [w] by [h] preview), or null off the clip. */
     fun colourAt(p: Offset, w: Float, h: Float): Int? {
@@ -433,7 +554,7 @@ fun ChromaSurface(vm: EditorViewModel, modifier: Modifier) {
         val p = Offset(at.x * size.width, at.y * size.height)
         val r = 30.dp.toPx()
         val ring = 9.dp.toPx()
-        val colour = colourAt(p, size.width, size.height)?.let { Color(0xFF000000.toInt() or it) } ?: Color(0xFF777777)
+        val colour = colourAt(p, size.width, size.height)?.let { Color(0xFF000000.toInt() or it) } ?: Palette.TextTertiary
         drawCircle(colour, r, p, style = Stroke(ring))
         drawCircle(Color.White, r + ring / 2, p, style = Stroke(1.5.dp.toPx()))
         drawCircle(Color.White, r - ring / 2, p, style = Stroke(1.5.dp.toPx()))

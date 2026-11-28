@@ -268,9 +268,50 @@ impl Drop for HeavyJob {
     }
 }
 
+/// Put first in a job thread's body: if the thread panics, the listener hears
+/// `on_failed` as it unwinds instead of nothing, which left the app's progress
+/// on screen for ever.
+pub(crate) struct PanicReport(Box<dyn Fn() + Send>);
+
+const PANIC_MESSAGE: &str = "Something went wrong in the engine. Please try again.";
+
+impl PanicReport {
+    pub(crate) fn new(listener: &std::sync::Arc<dyn speech::SpeechListener>) -> PanicReport {
+        let listener = std::sync::Arc::clone(listener);
+        PanicReport(Box::new(move || listener.on_failed(PANIC_MESSAGE.to_owned())))
+    }
+
+    /// [`PanicReport::new`] for a transcript job.
+    pub(crate) fn transcript(listener: &std::sync::Arc<dyn speech::TranscriptListener>) -> PanicReport {
+        let listener = std::sync::Arc::clone(listener);
+        PanicReport(Box::new(move || listener.on_failed(PANIC_MESSAGE.to_owned())))
+    }
+}
+
+impl Drop for PanicReport {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            (self.0)();
+        }
+    }
+}
+
+static HEAVY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub(crate) fn heavy_job() -> HeavyJob {
-    static GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    HeavyJob(GATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
+    // the assistant's warm-up is only a head start: it gives way at once
+    assist::yield_warm();
+    HeavyJob(HEAVY.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
+}
+
+/// [`heavy_job`] for the assistant itself, which must not stop its own warm-up.
+pub(crate) fn heavy_job_keep_warm() -> HeavyJob {
+    HeavyJob(HEAVY.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
+}
+
+/// Whether a heavy AI job holds the gate now.
+pub(crate) fn heavy_busy() -> bool {
+    matches!(HEAVY.try_lock(), Err(std::sync::TryLockError::WouldBlock))
 }
 
 /// Where an export named `name` is written before the app publishes it:

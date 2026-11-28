@@ -181,7 +181,7 @@ fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () 
                 val list = community
                 when {
                     list == null -> Grid { items(3) { LoadingCard() } }
-                    list.isEmpty() -> Empty(communityError ?: "No community templates yet. Share one of yours to be the first.")
+                    list.isEmpty() -> Empty(communityError ?: "Nothing here yet. Share one of your templates and be the first.")
                     else -> Grid {
                         items(list, key = { it.id }) { c ->
                             GridCard(c.name, c.line(), null, c.strip(), c.author.ifBlank { "Anonymous" }) { onPick(TemplateEntry.Community(c)) }
@@ -208,11 +208,11 @@ private fun CreateCard(onClick: () -> Unit) {
                     Glyph(LucideIcons.Plus, s.onAccent, size = 22.dp)
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Turn a project into a template", style = txt(12f, color = s.muted), maxLines = 3)
+                Text("Make one from a video you edited", style = txt(12f, color = s.muted), maxLines = 3)
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text("Create", style = txt(13f, FontWeight.Medium), maxLines = 1)
+        Text("New template", style = txt(13f, FontWeight.Medium), maxLines = 1)
     }
 }
 
@@ -221,7 +221,7 @@ private fun HintCard() {
     val s = CurrentSimpulSurfacePalette
     Box(CardArt.clip(RoundedCornerShape(12.dp)).background(s.tile).padding(12.dp), contentAlignment = Alignment.Center) {
         Text(
-            "A template keeps a video's effects, text, music and timing. Fill it with new clips in one go.",
+            "A template remembers how a video was edited. Drop in new clips and the same look, text and timing are applied for you.",
             style = txt(12f, color = s.muted),
         )
     }
@@ -254,14 +254,14 @@ fun CreateTemplateSheet(projects: List<ProjectSummary>, onDismiss: () -> Unit, o
             Spacer(Modifier.height(14.dp))
             Text("Create a template", style = txt(17f, FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp))
             Text(
-                "Pick a project. Its videos and photos become empty slots; text, music, effects and timing stay.",
+                "Pick a video you edited. Its look, text, music and timing are kept; the clips themselves are left out so you can drop in new ones.",
                 style = txt(13f, color = s.muted),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
             Spacer(Modifier.height(8.dp))
             if (projects.isEmpty()) {
                 Text(
-                    "No projects yet. Edit a video first, then come back to turn it into a template.",
+                    "You have no videos yet. Edit one first, then come back and turn it into a template.",
                     style = txt(14f),
                     modifier = Modifier.padding(16.dp),
                 )
@@ -296,7 +296,7 @@ fun CreateTemplateSheet(projects: List<ProjectSummary>, onDismiss: () -> Unit, o
 @Composable
 private fun Grid(content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -420,6 +420,15 @@ private fun Poster(path: String?): Bitmap? {
  * A template opened from Home's row or the full list: its detail sheet (preview, Use template, share,
  * delete), then the per-slot picker. A community template is kept on the phone when it is used.
  */
+/** A cancelled coroutine must stay cancelled: [runCatching] would otherwise swallow it as a failure. */
+private fun <T> Result<T>.keepCancel(): Result<T> = onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
+
+/**
+ * Work that must finish even when its sheet is closed (sharing a template): the message still
+ * reaches Home, and the Running-processes row always ends.
+ */
+private val templateWork = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+
 @Composable
 fun TemplateFlow(entry: TemplateEntry, onClose: () -> Unit, open: (path: String) -> Unit, onMessage: (String) -> Unit) {
     val context = LocalContext.current
@@ -444,6 +453,7 @@ fun TemplateFlow(entry: TemplateEntry, onClose: () -> Unit, open: (path: String)
                     onDelete = {
                         scope.launch {
                             runCatching { withContext(Threads.commands) { deleteTemplate(entry.template.path) } }
+                                .keepCancel()
                                 .onSuccess { onMessage("Template deleted") }
                                 .onFailure { onMessage(it.userMessage) }
                             onClose()
@@ -458,16 +468,26 @@ fun TemplateFlow(entry: TemplateEntry, onClose: () -> Unit, open: (path: String)
                     busy = "Getting the template…"
                     scope.launch {
                         val c = entry.template
+                        val running = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.begin("template-import", "Getting template", io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.TEMPLATES)
                         runCatching {
-                            withContext(Threads.commands) { importTemplateJson(c.json, c.id.toString(), c.author.ifBlank { null }) }
-                        }.onSuccess { filling = it }
+                            try {
+                                withContext(Threads.commands) { importTemplateJson(c.json, c.id.toString(), c.author.ifBlank { null }) }
+                            } finally {
+                                running.end()
+                            }
+                        }.keepCancel()
+                            .onSuccess { filling = it }
                             .onFailure { onMessage(it.userMessage) }
                         busy = null
                     }
                 }
             }
         }
-        busy?.let { BusyOverlay(it) }
+        busy?.let {
+            // the template is being saved: Back would drop it half-way
+            BackHandler(enabled = true) {}
+            BusyOverlay(it)
+        }
     }
 }
 
@@ -516,8 +536,11 @@ private fun MineDetail(
     onMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val hash by produceState<String?>(null, t.path) { value = withContext(Threads.thumbnails) { TemplateCommunity.hashOf(t.path) } }
+    // null while it is checked; then the hash, or why it cannot be shared
+    val check by produceState<Result<String>?>(null, t.path) {
+        value = withContext(Threads.thumbnails) { TemplateCommunity.shareCheck(t.path) }
+    }
+    val hash = check?.getOrNull()
     var shared by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     var askShare by remember { mutableStateOf(false) }
@@ -535,7 +558,20 @@ private fun MineDetail(
                     Text("Sharing to the community…", style = txt(14f))
                 }
                 alreadyShared -> SheetButton("Shared to the community", LucideIcons.Check, enabled = false) {}
-                hash == null -> SheetButton("Can't be shared (over 2 minutes or too large)", LucideIcons.Info, enabled = false) {}
+                check == null -> Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = CurrentSimpulSurfacePalette.accent, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Checking if it can be shared…", style = txt(14f))
+                }
+                hash == null -> {
+                    val error = check?.exceptionOrNull()
+                    val why = if (error != null && TemplateCommunity.isTooLong(error)) {
+                        "Too long to share (2 minutes at most)"
+                    } else {
+                        "Can't share this one: ${error?.userMessage ?: "something went wrong"}"
+                    }
+                    SheetButton(why, LucideIcons.Info, enabled = false) {}
+                }
                 else -> SheetButton("Share to the community", LucideIcons.Share2) { askShare = true }
             }
         }
@@ -546,9 +582,14 @@ private fun MineDetail(
         ShareDialog(onDismiss = { askShare = false }) { author ->
             askShare = false
             sharing = true
-            scope.launch {
-                TemplateCommunity.share(context, t.path, author)
-                    .onSuccess { shared = true; onMessage("Shared. Thank you!") }
+            templateWork.launch {
+                val running = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.begin("template-share", "Sharing template", io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.TEMPLATES)
+                val result = try {
+                    TemplateCommunity.share(context, t.path, author)
+                } finally {
+                    running.end()
+                }
+                result.onSuccess { shared = true; onMessage("Shared. Thank you!") }
                     .onFailure { onMessage(it.userMessage) }
                 sharing = false
             }
@@ -569,7 +610,7 @@ private fun CommunityDetail(c: CommunityTemplate, onDismiss: () -> Unit, onUse: 
     DetailSheet(onDismiss) {
         DetailHeader(c.name, "${c.line()} · by ${c.author.ifBlank { "Anonymous" }}", null, c.strip())
         Text(
-            "Shared by the community without any videos, photos or music. You pick your own for each slot.",
+            "Made by someone in the community. It comes with no videos, photos or music: you add your own.",
             style = txt(13f, color = CurrentSimpulSurfacePalette.muted),
         )
         Spacer(Modifier.height(12.dp))
@@ -619,12 +660,12 @@ private fun ShareDialog(onDismiss: () -> Unit, onShare: (author: String?) -> Uni
         content = {
             Column {
                 Text(
-                    "Others can use your template's effects, text and timing. No videos, photos or music are sent: " +
-                        "they stay empty slots, and people pick their own song. Each template is shared once.",
+                    "Other people will be able to use this template's look, text and timing. Your videos, photos and " +
+                        "music are never sent. You can share each template once.",
                     style = TextStyle(color = Color(0xFFA3A3A3), fontSize = 12.sp),
                 )
                 Spacer(Modifier.height(12.dp))
-                listOf(false to "Anonymous", true to "Use a name").forEach { (value, label) ->
+                listOf(false to "Share without a name", true to "Show my name").forEach { (value, label) ->
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable { named = value },
                         verticalAlignment = Alignment.CenterVertically,
@@ -709,7 +750,11 @@ private fun FillSlots(
                 }
             }.onSuccess { onDone(it) }
                 .onFailure { error ->
-                    projectPath?.let { p -> withContext(Threads.commands) { runCatching { deleteProject(p) } } }
+                    // the half-made project goes, even when this was cancelled
+                    projectPath?.let { p ->
+                        withContext(kotlinx.coroutines.NonCancellable + Threads.commands) { runCatching { deleteProject(p) } }
+                    }
+                    if (error is kotlin.coroutines.cancellation.CancellationException) throw error
                     onMessage(error.userMessage)
                     working = false
                 }
@@ -727,7 +772,27 @@ private fun FillSlots(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(t.name, style = txt(17f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Pick a file for each slot", style = txt(12f, color = s.muted))
+                    Text("Three steps and your video is ready", style = txt(12f, color = s.muted))
+                }
+            }
+            // Where the person is: pick, check, open.
+            run {
+                val left = picked.count { it == null }
+                val step = if (left > 0) 0 else 1
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf("Pick clips", "Check", "Open").forEachIndexed { i, label ->
+                        val on = i <= step
+                        Box(
+                            Modifier.size(22.dp).clip(CircleShape).background(if (on) s.accent else s.tile),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("${i + 1}", style = txt(11f, FontWeight.SemiBold, if (on) s.onAccent else s.muted)) }
+                        Spacer(Modifier.width(6.dp))
+                        Text(label, style = txt(12f, if (i == step) FontWeight.SemiBold else FontWeight.Normal, if (on) s.ink else s.muted))
+                        if (i < 2) Box(Modifier.weight(1f).padding(horizontal = 8.dp).height(1.dp).background(s.hairline))
+                    }
                 }
             }
             SlotStrip(t.strip(), Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(32.dp).clip(RoundedCornerShape(6.dp)))
@@ -759,9 +824,9 @@ private fun FillSlots(
                             Text(slot.name, style = txt(15f, FontWeight.Medium))
                             Text(
                                 when {
-                                    done -> "Picked · tap to change"
-                                    audio -> "Pick a song · ${"%.1f".format(slot.seconds)} s"
-                                    else -> "Pick a video or photo · ${"%.1f".format(slot.seconds)} s"
+                                    done -> "Added · tap to change"
+                                    audio -> "Tap to add a song · ${"%.0f".format(slot.seconds)} seconds"
+                                    else -> "Tap to add a video or photo · ${"%.0f".format(slot.seconds)} seconds"
                                 },
                                 style = txt(12f, color = s.muted),
                             )
@@ -777,11 +842,11 @@ private fun FillSlots(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    if (ready) "Make video" else "${picked.count { it == null }} slot(s) left",
+                    if (ready) "Open my video" else picked.count { it == null }.let { n -> if (n == 1) "1 more to add" else "$n more to add" },
                     style = txt(15f, FontWeight.SemiBold, if (ready && !working) s.onAccent else s.muted),
                 )
             }
         }
-        if (working) BusyOverlay("Making your project…")
+        if (working) BusyOverlay("Putting your video together…")
     }
 }

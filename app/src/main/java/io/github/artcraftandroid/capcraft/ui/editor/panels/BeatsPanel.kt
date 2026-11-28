@@ -97,7 +97,7 @@ fun BeatsPanel(vm: EditorViewModel) {
             Row(
                 Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(if (inside) Color.White else Color(0xFF5A5A5A))
+                    .background(if (inside) Palette.Inverse else Palette.Track)
                     .clickable(enabled = inside) {
                         if (deleting) vm.setBeats(clip.mediaId, marks.filterIndexed { i, _ -> i != near })
                         else vm.setBeats(clip.mediaId, marks + here)
@@ -123,7 +123,7 @@ fun BeatsPanel(vm: EditorViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text(if (finding) "Listening…" else "Auto-generate", style = Type.Small.copy(color = Palette.Text, fontSize = 13.sp))
             }
-            Box(Modifier.width(1.dp).height(52.dp).background(Color(0xFF3A3A3A)))
+            Box(Modifier.width(1.dp).height(52.dp).background(Palette.Field))
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 TwoStops(intense, enabled = auto) {
                     if (it != intense) {
@@ -176,7 +176,7 @@ private fun BeatStrip(vm: EditorViewModel, clip: ClipView) {
         val mid = size.width / 2
         val top = 4.dp.toPx()
         val h = size.height - 8.dp.toPx()
-        drawRect(Color(0xFF3B3E42), Offset(0f, top), Size(size.width, h))
+        drawRect(Palette.on(Color(0xFF3B3E42), Palette.Field), Offset(0f, top), Size(size.width, h))
         val x0 = mid + (clip.startUs - vm.playhead) * pxPerUs
         val x1 = x0 + clip.durationUs * pxPerUs
         if (x1 > 0f && x0 < size.width) {
@@ -195,12 +195,12 @@ private fun BeatStrip(vm: EditorViewModel, clip: ClipView) {
                 line.moveTo(x0, base)
                 line.lineTo(x1, base)
             }
-            drawPath(line, Palette.Accent, style = Stroke(2.dp.toPx()))
+            drawPath(line, Palette.AccentInk, style = Stroke(2.dp.toPx()))
             vm.beatTimes(clip).forEach { t ->
                 drawCircle(Palette.Beat, 3.dp.toPx(), Offset(mid + (t - vm.playhead) * pxPerUs, top + h - 10.dp.toPx()))
             }
         }
-        drawLine(Color.White, Offset(mid, 0f), Offset(mid, size.height), 2.dp.toPx())
+        drawLine(Palette.Text, Offset(mid, 0f), Offset(mid, size.height), 2.dp.toPx())
     }
 }
 
@@ -212,17 +212,17 @@ private fun Toggle(on: Boolean, onClick: () -> Unit) {
         val cy = size.height / 2
         val trackH = 4.dp.toPx()
         drawRoundRect(
-            if (on) Palette.Accent else Color(0xFF6A6A6A),
+            if (on) Palette.AccentInk else Palette.TextTertiary,
             Offset(r, cy - trackH / 2),
             Size(size.width - 2 * r, trackH),
             CornerRadius(trackH / 2),
         )
         val cx = if (on) size.width - r - 1.dp.toPx() else r + 1.dp.toPx()
         if (on) {
-            drawCircle(Color.White, r, Offset(cx, cy))
+            drawCircle(Palette.Text, r, Offset(cx, cy))
         } else {
             drawCircle(Palette.DockSelected, r, Offset(cx, cy))
-            drawCircle(Color.White, r - 1.dp.toPx(), Offset(cx, cy), style = Stroke(2.dp.toPx()))
+            drawCircle(Palette.Text, r - 1.dp.toPx(), Offset(cx, cy), style = Stroke(2.dp.toPx()))
         }
     }
 }
@@ -253,10 +253,10 @@ private fun TwoStops(right: Boolean, enabled: Boolean, onChange: (Boolean) -> Un
     ) {
         val r = 7.dp.toPx()
         val cy = size.height / 2
-        drawLine(Color(0xFF555555), Offset(r, cy), Offset(size.width - r, cy), 2.dp.toPx())
-        drawCircle(Color(0xFF555555), 2.dp.toPx(), Offset(size.width - r, cy))
+        drawLine(Palette.Track, Offset(r, cy), Offset(size.width - r, cy), 2.dp.toPx())
+        drawCircle(Palette.Track, 2.dp.toPx(), Offset(size.width - r, cy))
         val cx = if (right) size.width - r else r
-        if (enabled && right) drawLine(Palette.Accent, Offset(r, cy), Offset(cx, cy), 2.dp.toPx())
-        drawCircle(if (enabled) Color.White else Color(0xFF666666), r, Offset(cx, cy))
+        if (enabled && right) drawLine(Palette.AccentInk, Offset(r, cy), Offset(cx, cy), 2.dp.toPx())
+        drawCircle(if (enabled) Palette.Text else Palette.TextTertiary, r, Offset(cx, cy))
     }
 }

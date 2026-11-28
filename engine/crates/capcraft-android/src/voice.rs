@@ -507,6 +507,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-voice".to_owned())
             .spawn(move || {
+                let _report = crate::PanicReport::new(&listener);
                 let (target, bg_secondary_path) = if let Some(ref uvr_model) = uvr_model_path {
                     let Some((voice_target, bg_target)) =
                         target_paths_for_uvr(&project_path, &source_media, uvr_model, video)

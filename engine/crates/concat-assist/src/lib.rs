@@ -11,6 +11,8 @@ pub mod plan;
 
 pub use catalog::{TIERS, Tier};
 pub use llm::{Llm, Stop};
+/// What stops a model run from another thread; see [`Llm::stopper`].
+pub use ort::session::RunOptions;
 pub use plan::{ClipInfo, Context, Plan, Step};
 
 /// The most tokens an answer may run to.

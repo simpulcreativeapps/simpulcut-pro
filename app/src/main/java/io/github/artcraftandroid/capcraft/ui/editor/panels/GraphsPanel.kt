@@ -132,7 +132,7 @@ private fun CurveEditor(start: DoubleArray, onSet: (DoubleArray) -> Unit) {
     fun y(v: Double, h: Float) = h * (1.6f - v.toFloat()) / 2.2f
     fun v(y: Float, h: Float) = (1.6 - y / h * 2.2).coerceIn(-0.6, 1.6)
     Canvas(
-        Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 40.dp, vertical = 4.dp).background(Color(0xFF2A2A2A)).pointerInput(Unit) {
+        Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 40.dp, vertical = 4.dp).background(Palette.Divider).pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 val w = size.width.toFloat()
@@ -156,17 +156,17 @@ private fun CurveEditor(start: DoubleArray, onSet: (DoubleArray) -> Unit) {
     ) {
         val w = size.width
         val h = size.height
-        drawLine(Color(0x33FFFFFF), Offset(0f, y(0.0, h)), Offset(w, y(0.0, h)), 1.dp.toPx())
-        drawLine(Color(0x33FFFFFF), Offset(0f, y(1.0, h)), Offset(w, y(1.0, h)), 1.dp.toPx())
+        drawLine(Palette.Text.copy(alpha = 0.2f), Offset(0f, y(0.0, h)), Offset(w, y(0.0, h)), 1.dp.toPx())
+        drawLine(Palette.Text.copy(alpha = 0.2f), Offset(0f, y(1.0, h)), Offset(w, y(1.0, h)), 1.dp.toPx())
         val a = Offset(0f, y(0.0, h))
         val b = Offset(w, y(1.0, h))
         val c1 = Offset(points[0].toFloat() * w, y(points[1], h))
         val c2 = Offset(points[2].toFloat() * w, y(points[3], h))
-        drawLine(Color(0x88FFFFFF), a, c1, 1.dp.toPx())
-        drawLine(Color(0x88FFFFFF), b, c2, 1.dp.toPx())
+        drawLine(Palette.Text.copy(alpha = 0.53f), a, c1, 1.dp.toPx())
+        drawLine(Palette.Text.copy(alpha = 0.53f), b, c2, 1.dp.toPx())
         drawPath(Path().apply { moveTo(a.x, a.y); cubicTo(c1.x, c1.y, c2.x, c2.y, b.x, b.y) }, Palette.Text, style = Stroke(2.dp.toPx()))
-        drawCircle(Palette.Accent, 7.dp.toPx(), c1)
-        drawCircle(Palette.Accent, 7.dp.toPx(), c2)
+        drawCircle(Palette.AccentInk, 7.dp.toPx(), c1)
+        drawCircle(Palette.AccentInk, 7.dp.toPx(), c2)
     }
 }
 
@@ -193,8 +193,8 @@ private fun GraphGlyph(p: DoubleArray) {
             moveTo(0f, y(0.0))
             cubicTo(p[0].toFloat() * w, y(p[1]), p[2].toFloat() * w, y(p[3]), w, y(1.0))
         }
-        drawLine(Color(0x44FFFFFF), Offset(0f, y(0.0)), Offset(w, y(0.0)), 1.dp.toPx())
-        drawLine(Color(0x44FFFFFF), Offset(0f, y(1.0)), Offset(w, y(1.0)), 1.dp.toPx())
+        drawLine(Palette.Text.copy(alpha = 0.27f), Offset(0f, y(0.0)), Offset(w, y(0.0)), 1.dp.toPx())
+        drawLine(Palette.Text.copy(alpha = 0.27f), Offset(0f, y(1.0)), Offset(w, y(1.0)), 1.dp.toPx())
         drawPath(path, Palette.Text, style = Stroke(1.8.dp.toPx()))
     }
 }

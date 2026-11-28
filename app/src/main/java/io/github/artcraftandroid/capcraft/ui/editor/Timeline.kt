@@ -116,7 +116,7 @@ private fun foldColour(kind: RowKind): Color = when (kind) {
     RowKind.TEXT -> Palette.TextClip
     RowKind.EFFECT -> Palette.EffectClip
     RowKind.FILTER -> Palette.FilterClip
-    else -> Color(0xFF8A8A8A)
+    else -> Palette.TextSecondary
 }
 
 /**
@@ -599,14 +599,14 @@ fun Timeline(vm: EditorViewModel, modifier: Modifier) {
                     if (d.row == 0) {
                         // where it will land among the main track's clips
                         val x = mainDropX(layout, row, clip, r.center.x)
-                        drawLine(Palette.Accent, Offset(x, r.top - 4 * dp), Offset(x, r.bottom + 4 * dp), 3 * dp)
+                        drawLine(Palette.AccentInk, Offset(x, r.top - 4 * dp), Offset(x, r.bottom + 4 * dp), 3 * dp)
                     }
                 }
                 // transitions between main-track clips
                 layout.transitionButtons(vm.selected).forEach { (r, next) ->
                     if (r.right < 0 || r.left > size.width) return@forEach
                     val has = next.transitionId.isNotEmpty()
-                    drawRoundRect(Color.White, r.topLeft, r.size, CornerRadius(4 * dp))
+                    drawRoundRect(Palette.Inverse, r.topLeft, r.size, CornerRadius(4 * dp))
                     if (has) {
                         // a transition: two wedges, one from each side, meeting in the middle
                         val hw = 4.5f * dp
@@ -616,9 +616,9 @@ fun Timeline(vm: EditorViewModel, modifier: Modifier) {
                             moveTo(c.x - hw, c.y - hh); lineTo(c.x, c.y); lineTo(c.x - hw, c.y + hh); close()
                             moveTo(c.x + hw, c.y - hh); lineTo(c.x, c.y); lineTo(c.x + hw, c.y + hh); close()
                         }
-                        drawPath(bow, Color(0xFF333333), style = Stroke(1.6f * dp, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                        drawPath(bow, Palette.OnInverse, style = Stroke(1.6f * dp, join = androidx.compose.ui.graphics.StrokeJoin.Round))
                     } else {
-                        drawRect(Color(0xFF1C1C1C), Offset(r.center.x - 1 * dp, r.center.y - 4.5f * dp), Size(2 * dp, 9 * dp))
+                        drawRect(Palette.OnInverse, Offset(r.center.x - 1 * dp, r.center.y - 4.5f * dp), Size(2 * dp, 9 * dp))
                     }
                 }
                 drawLeadingTiles(vm, layout, measurer, volumeOn, volumeOff, pencilIcon)
@@ -663,14 +663,16 @@ fun Timeline(vm: EditorViewModel, modifier: Modifier) {
                 }
                 // the add button stays at the right
                 val a = layout.addButton
-                drawRoundRect(Color.White, a.topLeft, a.size, CornerRadius(6 * dp))
+                drawRoundRect(Palette.Inverse, a.topLeft, a.size, CornerRadius(6 * dp))
                 translate(a.left + 7 * dp, a.top + 7 * dp) {
-                    with(plus) { draw(Size(a.width - 14 * dp, a.height - 14 * dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black)) }
+                    with(plus) { draw(Size(a.width - 14 * dp, a.height - 14 * dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Palette.OnInverse)) }
                 }
             }
             // the playhead, fixed at the centre
             val cx = size.width / 2
-            drawLine(Color.White, Offset(cx, layout.rulerH + 5 * dp), Offset(cx, size.height), strokeWidth = 2 * dp)
+            // a halo under the line keeps it visible over any thumbnail, in every theme
+            drawLine(Palette.PlayheadHalo, Offset(cx, layout.rulerH + 5 * dp), Offset(cx, size.height), strokeWidth = 4 * dp)
+            drawLine(Palette.Playhead, Offset(cx, layout.rulerH + 5 * dp), Offset(cx, size.height), strokeWidth = 2 * dp)
         }
     }
 }
@@ -848,14 +850,14 @@ private fun DrawScope.drawLeadingTiles(
     if (cover.right > 0) {
         val first = main.clips.first()
         val pic = coverPicture(first, cover.height.roundToInt())
-        drawRoundRect(Color(0xFF2A2A2A), cover.topLeft, cover.size, CornerRadius(10 * dp))
+        drawRoundRect(Palette.Divider, cover.topLeft, cover.size, CornerRadius(10 * dp))
         clipRectRounded(cover, 10 * dp) {
             if (pic != null) drawCropped(pic, cover)
             drawRect(Color(0x33000000), cover.topLeft, cover.size)
         }
         val p = 18 * dp
         translate(cover.left + (cover.width - p) / 2, cover.top + 9 * dp) {
-            with(pencil) { draw(Size(p, p), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White)) }
+            with(pencil) { draw(Size(p, p), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Palette.OnStage)) }
         }
         val label = measurer.measure(
             "Cover",
@@ -977,25 +979,25 @@ private fun DrawScope.drawClip(
         }
     }
     if (clip.speed != 1.0 && (clip.kind == "video" || clip.kind == "audio")) {
-        val chip = measurer.measure("%.1fx".format(clip.speed), TextStyle(color = Color.White, fontSize = 9.sp))
+        val chip = measurer.measure("%.1fx".format(clip.speed), TextStyle(color = Palette.OnStage, fontSize = 9.sp))
         drawRoundRect(Color(0x99000000), Offset(inner.left + 3 * dp, inner.bottom - chip.size.height - 4 * dp), Size(chip.size.width + 6f * dp, chip.size.height + 2f * dp), CornerRadius(3 * dp))
         drawText(chip, topLeft = Offset(inner.left + 6 * dp, inner.bottom - chip.size.height - 3 * dp))
     }
     // one of several chosen together: outlined, with no handles to trim it by
     if (vm.chosen?.contains(clip.id) == true) {
-        drawRoundRect(Color.White, Offset(r.left, r.top), r.size, CornerRadius(radius), style = Stroke(1.5f * dp))
+        drawRoundRect(Palette.Selection, Offset(r.left, r.top), r.size, CornerRadius(radius), style = Stroke(1.5f * dp))
     }
     if (selected) {
         val h = Track.HANDLE * dp
-        drawRoundRect(Color.White, Offset(r.left, r.top), r.size, CornerRadius(radius), style = Stroke(2 * dp))
+        drawRoundRect(Palette.Selection, Offset(r.left, r.top), r.size, CornerRadius(radius), style = Stroke(2 * dp))
         // handles outside the clip, with a grip line
-        drawRoundRect(Color.White, Offset(r.left - h, r.top), Size(h, r.height), CornerRadius(radius))
-        drawRoundRect(Color.White, Offset(r.right, r.top), Size(h, r.height), CornerRadius(radius))
-        drawLine(Color.Black, Offset(r.left - h / 2, r.top + r.height * 0.32f), Offset(r.left - h / 2, r.bottom - r.height * 0.32f), 2 * dp)
-        drawLine(Color.Black, Offset(r.right + h / 2, r.top + r.height * 0.32f), Offset(r.right + h / 2, r.bottom - r.height * 0.32f), 2 * dp)
+        drawRoundRect(Palette.Selection, Offset(r.left - h, r.top), Size(h, r.height), CornerRadius(radius))
+        drawRoundRect(Palette.Selection, Offset(r.right, r.top), Size(h, r.height), CornerRadius(radius))
+        drawLine(Palette.OnSelection, Offset(r.left - h / 2, r.top + r.height * 0.32f), Offset(r.left - h / 2, r.bottom - r.height * 0.32f), 2 * dp)
+        drawLine(Palette.OnSelection, Offset(r.right + h / 2, r.top + r.height * 0.32f), Offset(r.right + h / 2, r.bottom - r.height * 0.32f), 2 * dp)
         // a main-track clip shows its length; the thinner rows keep their label clear
         if (kind == RowKind.MAIN) {
-            val label = measurer.measure(seconds1(clip.durationUs), TextStyle(color = Color.White, fontSize = 9.sp))
+            val label = measurer.measure(seconds1(clip.durationUs), TextStyle(color = Palette.OnStage, fontSize = 9.sp))
             drawRoundRect(Color(0xAA000000), Offset(r.left + 4 * dp, r.top + 3 * dp), Size(label.size.width + 8f * dp, label.size.height + 2f * dp), CornerRadius(3 * dp))
             drawText(label, topLeft = Offset(r.left + 8 * dp, r.top + 4 * dp))
         }
@@ -1047,14 +1049,14 @@ private fun DrawScope.drawLabel(
     val left = max(r.left, 0f) + 6 * dp
     if (icon != null) {
         translate(left, r.top + (r.height - s) / 2) {
-            with(icon) { draw(Size(s, s), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White)) }
+            with(icon) { draw(Size(s, s), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Palette.OnStage)) }
         }
     }
     val room = (r.right - left - s - 10 * dp).roundToInt()
     if (room <= 8) return
     val m = measurer.measure(
         text,
-        TextStyle(color = Color.White, fontSize = 11.sp),
+        TextStyle(color = Palette.OnStage, fontSize = 11.sp),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         constraints = androidx.compose.ui.unit.Constraints(maxWidth = room),

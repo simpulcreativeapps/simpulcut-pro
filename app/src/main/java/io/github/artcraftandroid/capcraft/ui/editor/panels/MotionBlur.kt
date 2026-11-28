@@ -98,7 +98,8 @@ fun MotionBlurPanel(vm: EditorViewModel) {
         vm.stop()
         progress = 0f
         scope.launch(Threads.commands) {
-            runCatching { s.motionBlur(clip.id, b.roundToInt().toUInt(), m.roundToInt().toUInt(), direction.toUInt(), (times + 1).toUInt(), listener) }
+            runCatching { s.motionBlur(clip.id, b.roundToInt().toUInt(), m.roundToInt().toUInt(), direction.toUInt(), (times + 1).toUInt(), io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("motion-blur", "Motion blur", listener) { runCatching { cancelMotionBlur() } }) }
+                .onFailure { e -> io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("motion-blur", "Failed"); Unit }
                 .onFailure { e -> launch(Dispatchers.Main) { progress = null; vm.message = e.userMessage } }
         }
     }
@@ -163,7 +164,7 @@ private fun Choice(label: String, options: List<String>, chosen: Int, onChoose: 
         Text(label, style = Type.Small.copy(fontSize = 13.sp, color = Palette.Text), modifier = Modifier.weight(1f))
         Box {
             Row(
-                Modifier.size(width = 100.dp, height = 36.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF3A3A3A))
+                Modifier.size(width = 100.dp, height = 36.dp).clip(RoundedCornerShape(4.dp)).background(Palette.Field)
                     .clickable { open = true },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
@@ -172,10 +173,10 @@ private fun Choice(label: String, options: List<String>, chosen: Int, onChoose: 
                 Spacer(Modifier.width(4.dp))
                 Glyph(io.github.artcraftandroid.capcraft.ui.MaterialIcons.ArrowDropDown, Palette.Text, size = 18.dp)
             }
-            DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Color(0xFF2E2E2E)) {
+            DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Palette.CardPressed) {
                 options.forEachIndexed { i, option ->
                     DropdownMenuItem(
-                        text = { Text(option, style = Type.Small.copy(color = if (i == chosen) Palette.Accent else Palette.Text)) },
+                        text = { Text(option, style = Type.Small.copy(color = if (i == chosen) Palette.AccentInk else Palette.Text)) },
                         onClick = {
                             onChoose(i)
                             open = false

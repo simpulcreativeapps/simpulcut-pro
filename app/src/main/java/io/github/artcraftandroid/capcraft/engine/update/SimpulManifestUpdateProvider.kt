@@ -108,6 +108,8 @@ object SimpulManifestUpdateProvider : UpdateManifestProvider {
             notesUrl = release.optString("notes_url").takeIf { it.isNotBlank() },
             mandatory = false,
             seq = seq,
+            highlights = UpdateHighlights.read(release.optJSONArray("highlights")),
+            highlightsId = UpdateHighlights.read(release.optJSONArray("highlights_id")),
         )
         if (info.versionCode <= currentVersionCode) {
             UpdateCheckState.UpToDate(BuildConfig.VERSION_NAME, System.currentTimeMillis())

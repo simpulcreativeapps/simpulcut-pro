@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.lifecycle.viewModelScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -58,6 +59,16 @@ private sealed interface Job {
     data class Running(val label: String, val fraction: Float) : Job
 }
 
+/** The panel's job as the editor keeps it, so captions or speech still land if the sheet closes. */
+private class SpeechJobHolder {
+    var job by mutableStateOf<Job>(Job.Idle)
+}
+
+private val speechJobs = java.util.WeakHashMap<EditorViewModel, MutableMap<Boolean, SpeechJobHolder>>()
+
+private fun speechJob(vm: EditorViewModel, captions: Boolean): SpeechJobHolder =
+    synchronized(speechJobs) { speechJobs.getOrPut(vm) { mutableMapOf() }.getOrPut(captions) { SpeechJobHolder() } }
+
 /**
  * Auto captions ([captions]) or reading the title [clipId] aloud. The model is downloaded once, on
  * first use, with its size shown; everything then runs on the phone.
@@ -70,7 +81,9 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
     var voiceList by remember { mutableStateOf<List<Voice>>(emptyList()) }
     var model by remember { mutableIntStateOf(0) }
     var voice by remember { mutableStateOf<Int?>(null) }
-    var job by remember { mutableStateOf<Job>(Job.Idle) }
+    val held = remember(vm, captions) { speechJob(vm, captions) }
+    var job by held::job
+    val editorScope = vm.viewModelScope
     var refresh by remember { mutableIntStateOf(0) }
     // captions made before, which new ones replace unless this is unticked
     val existing = remember(vm.timeline?.revision) { runCatching { vm.session?.captionCount()?.toInt() }.getOrNull() ?: 0 }
@@ -103,12 +116,22 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
             voiceList = v
         }
     }
-    DisposableEffect(Unit) { onDispose { if (job is Job.Running) runCatching { AndroidModelDownloader.cancel() } } }
+    // A model download stops with the sheet (it is not listed anywhere else); captions and speech
+    // being made carry on and land when ready.
+    DisposableEffect(Unit) {
+        onDispose {
+            val j = held.job
+            if (j is Job.Running && j.label == "Downloading") {
+                runCatching { AndroidModelDownloader.cancel() }
+                held.job = Job.Idle
+            }
+        }
+    }
 
     val listener = remember {
         object : SpeechListener {
             override fun onProgress(fraction: Float, stage: String) {
-                scope.launch(Dispatchers.Main) {
+                editorScope.launch(Dispatchers.Main) {
                     val label = when (stage) {
                         "download" -> "Downloading"
                         "unpack" -> "Unpacking"
@@ -116,16 +139,16 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                         "load" -> "Loading"
                         else -> if (captions) "Recognizing" else "Generating"
                     }
-                    job = Job.Running(label, fraction)
+                    held.job = Job.Running(label, fraction)
                 }
             }
 
             override fun onDone(result: TimelineView?) {
-                scope.launch(Dispatchers.Main) {
-                    job = Job.Idle
+                editorScope.launch(Dispatchers.Main) {
+                    held.job = Job.Idle
                     if (result != null) {
                         vm.applyView(result)
-                        vm.panel = null
+                        if (vm.panel is io.github.artcraftandroid.capcraft.ui.editor.Panel.Speech || vm.panel == io.github.artcraftandroid.capcraft.ui.editor.Panel.Captions) vm.panel = null
                         vm.message = if (captions) "Captions added" else "Speech added"
                     } else {
                         refresh++
@@ -134,9 +157,9 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
             }
 
             override fun onFailed(message: String) {
-                scope.launch(Dispatchers.Main) {
-                    job = Job.Idle
-                    vm.message = message
+                editorScope.launch(Dispatchers.Main) {
+                    held.job = Job.Idle
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
                 }
             }
         }
@@ -151,14 +174,14 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                     value = words,
                     onValueChange = { words = io.github.artcraftandroid.capcraft.ui.common.SafeInput.clean(it, 600) },
                     textStyle = Type.Body.copy(color = Palette.Text),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Palette.Accent),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Palette.AccentInk),
                     decorationBox = { inner ->
                         Box {
                             if (words.isEmpty()) Text("Type the words to be read aloud", style = Type.Body.copy(color = Palette.TextSecondary))
                             inner()
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3A3A)).padding(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Field).padding(12.dp),
                 )
                 Spacer(Modifier.height(12.dp))
             }
@@ -204,7 +227,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                         height = 5.dp,
                         cornerRadius = 3.dp,
                         trackColor = Palette.Disabled,
-                        fillColor = Palette.Accent,
+                        fillColor = Palette.AccentInk,
                         stageKey = j.label,
                     )
                     Spacer(Modifier.height(10.dp))
@@ -233,19 +256,21 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                                 val s = vm.session ?: return@clickable
                                 if (captions) {
                                     job = Job.Running("Reading the sound", 0f)
-                                    scope.launch(Threads.commands) {
+                                    editorScope.launch(Threads.commands) {
                                         runCatching { s.autoCaptions(target.id, replace && existing > 0, listener) }
-                                            .onFailure { e -> launch(Dispatchers.Main) { job = Job.Idle; vm.message = e.userMessage } }
+                                            .onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
                                     }
                                 } else {
                                     val v = voice ?: return@clickable
                                     if (typed && words.isBlank()) return@clickable
                                     job = Job.Running("Generating", 0f)
                                     val at = vm.playhead
-                                    scope.launch(Threads.commands) {
+                                    editorScope.launch(Threads.commands) {
                                         runCatching {
-                                            if (clipId == null) s.speakText(words, at, target.id, v, listener) else s.textToSpeech(clipId, target.id, v, listener)
-                                        }.onFailure { e -> launch(Dispatchers.Main) { job = Job.Idle; vm.message = e.userMessage } }
+                                            val tracked = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("tts", "Text to speech", listener) { runCatching { io.github.artcraftandroid.capcraft.core.cancelSpeech() } }
+                                            runCatching { if (clipId == null) s.speakText(words, at, target.id, v, tracked) else s.textToSpeech(clipId, target.id, v, tracked) }
+                                                .onFailure { io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("tts", "Failed") }.getOrThrow()
+                                        }.onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
                                     }
                                 }
                             },
@@ -265,9 +290,9 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
 @Composable
 private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(if (selected) Palette.Text else Palette.Card).clickable(onClick = onClick)
+        Modifier.clip(RoundedCornerShape(16.dp)).background(if (selected) Palette.Inverse else Palette.Card).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
-    ) { Text(label, style = Type.Small.copy(color = if (selected) Palette.Black else Palette.Text)) }
+    ) { Text(label, style = Type.Small.copy(color = if (selected) Palette.OnInverse else Palette.Text)) }
 }
 
 /** A voice's name as people read it: "af_heart" is Heart (US), "bm_george" George (UK). */

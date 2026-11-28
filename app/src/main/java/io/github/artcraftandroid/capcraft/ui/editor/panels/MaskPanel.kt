@@ -173,7 +173,7 @@ fun MaskPanel(vm: EditorViewModel) {
         put("shape", id)
     }
     PanelFrame("Mask", vm, height = 168.dp, left = {
-        val tint = if (inverted) Palette.Accent else Palette.DockText
+        val tint = if (inverted) Palette.AccentInk else Palette.DockText
         Row(
             Modifier
                 .clickable {
@@ -210,15 +210,15 @@ private fun MaskTile(label: String, selected: Boolean, adjust: Boolean, onClick:
             Modifier
                 .size(60.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF3A3A3A))
-                .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(10.dp)) else Modifier),
+                .background(Palette.Field)
+                .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(10.dp)) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             if (adjust) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Glyph(LucideIcons.SlidersHorizontal, Color.White, size = 20.dp)
+                    Glyph(LucideIcons.SlidersHorizontal, Palette.OnStage, size = 20.dp)
                     Spacer(Modifier.height(2.dp))
-                    Text("Adjust", style = Type.Tiny.copy(color = Color.White, fontWeight = FontWeight.SemiBold))
+                    Text("Adjust", style = Type.Tiny.copy(color = Palette.OnStage, fontWeight = FontWeight.SemiBold))
                 }
             } else {
                 glyph()
@@ -236,7 +236,7 @@ private fun MaskGlyph(shape: Int) {
         val w = size.width
         val h = size.height
         val line = 1.5.dp.toPx()
-        val c = Color(0xFFE6E6E6)
+        val c = Palette.DockText
         val shade = Color(0x55FFFFFF)
         val corner = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
         drawRoundRect(c, Offset(line / 2, line / 2), Size(w - line, h - line), corner, style = Stroke(line))
@@ -491,13 +491,13 @@ fun TickRuler(
             val major = k % 5 == 0
             val h = if (major) 13.dp.toPx() else 8.dp.toPx()
             drawLine(
-                Color.White.copy(alpha = (if (major) 0.85f else 0.4f) * fade),
+                Palette.Text.copy(alpha = (if (major) 0.85f else 0.4f) * fade),
                 Offset(x, cy - h / 2),
                 Offset(x, cy + h / 2),
                 1.dp.toPx(),
             )
         }
-        drawLine(Palette.Accent, Offset(mid, cy - 12.dp.toPx()), Offset(mid, cy + 12.dp.toPx()), 2.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(Palette.AccentInk, Offset(mid, cy - 12.dp.toPx()), Offset(mid, cy + 12.dp.toPx()), 2.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
@@ -697,7 +697,7 @@ fun MaskSurface(vm: EditorViewModel, modifier: Modifier) {
                     val icon = 14.dp.toPx()
                     rotate(turnDegrees, at) {
                         translate(at.x - icon / 2, at.y - icon / 2) {
-                            with(painter) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(Color(0xFF161616))) }
+                            with(painter) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(Palette.Chrome)) }
                         }
                     }
                 }
@@ -715,5 +715,5 @@ private fun DrawScope.cornerMark(at: Offset) {
         quadraticTo(at.x - r, at.y - r, at.x, at.y - r)
         lineTo(at.x + r, at.y - r)
     }
-    drawPath(p, Color(0xFF161616), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(p, Palette.Chrome, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
 }

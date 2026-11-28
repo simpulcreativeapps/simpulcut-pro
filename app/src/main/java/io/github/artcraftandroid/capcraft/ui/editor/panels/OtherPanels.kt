@@ -245,10 +245,10 @@ private fun AnimHeader(
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {
         Box(
-            Modifier.size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { onQuery("") },
+            Modifier.size(32.dp).clip(CircleShape).background(Palette.Field).clickable { onQuery("") },
             contentAlignment = Alignment.Center,
         ) { Glyph(LucideIcons.Search, Palette.DockText, size = 16.dp, description = "Search animations") }
-        Box(Modifier.padding(horizontal = 8.dp).size(1.dp, 16.dp).background(Color(0xFF444444)))
+        Box(Modifier.padding(horizontal = 8.dp).size(1.dp, 16.dp).background(Palette.Track))
         Box(Modifier.size(32.dp).clickable(onClick = onKept), contentAlignment = Alignment.Center) {
             Glyph(LucideIcons.Bookmark, if (kept) Palette.Text else Palette.TextSecondary, size = 18.dp, description = "Favorites")
         }
@@ -513,7 +513,7 @@ private fun AnimGlyph(
         val y = at("offsetY", 0.0).toFloat() * (if (full) h else w * 0.5f)
         val r = at("rotation", 0.0).toFloat()
         val o = at("opacity", 1.0).toFloat().coerceIn(0f, 1f)
-        if (!full) drawRect(Color(0x33FFFFFF), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        if (!full) drawRect(Palette.Text.copy(alpha = 0.2f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
         clipRect {
             withTransform({
                 translate(x, y)
@@ -603,7 +603,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                 0 -> {
                     // the eyedropper takes a colour from the preview
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable {
+                        Modifier.size(38.dp).clip(CircleShape).background(Palette.Field).clickable {
                             vm.pickColor = { rgb -> set(JSONObject().put("kind", "color").put("color", "#%06x".format(rgb and 0xFFFFFF))) }
                             vm.message = "Tap the preview to pick a colour"
                         },
@@ -611,16 +611,16 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                     ) { Glyph(LucideIcons.Pipette, Palette.DockText, size = 18.dp) }
                     Spacer(Modifier.width(10.dp))
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { set(null) },
+                        Modifier.size(38.dp).clip(CircleShape).background(Palette.Field).clickable { set(null) },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 18.dp) }
-                    Box(Modifier.padding(horizontal = 12.dp).size(1.dp, 24.dp).background(Color(0xFF4A4A4A)))
+                    Box(Modifier.padding(horizontal = 12.dp).size(1.dp, 24.dp).background(Palette.Track))
                     SWATCHES.forEach { hex ->
                         val on = kind == "color" && current?.optString("color").equals(hex, true)
                         Box(
                             Modifier.padding(end = 10.dp).size(38.dp).clip(CircleShape)
                                 .background(Color(android.graphics.Color.parseColor(hex)))
-                                .then(if (on) Modifier.border(3.dp, Palette.Accent, CircleShape) else Modifier)
+                                .then(if (on) Modifier.border(3.dp, Palette.AccentInk, CircleShape) else Modifier)
                                 .clickable { set(JSONObject().put("kind", "color").put("color", hex)) },
                         )
                     }
@@ -657,8 +657,8 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
 @Composable
 private fun BgTile(selected: Boolean, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     Box(
-        Modifier.padding(end = 14.dp).size(width = 58.dp, height = 58.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF3A3A3A))
-            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier)
+        Modifier.padding(end = 14.dp).size(width = 58.dp, height = 58.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Field)
+            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
         content = content,
@@ -733,8 +733,8 @@ fun VoiceoverPanel(vm: EditorViewModel) {
                     val on = voice?.id == p?.id
                     Text(
                         p?.name ?: "None",
-                        style = Type.Small.copy(color = if (on) Palette.Black else Palette.Text),
-                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Text else Color(0xFF3A3A3A))
+                        style = Type.Small.copy(color = if (on) Palette.OnInverse else Palette.Text),
+                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Palette.Inverse else Palette.Field)
                             .clickable { voice = p; choosingVoice = false }.padding(horizontal = 12.dp, vertical = 7.dp),
                     )
                 }
@@ -776,7 +776,7 @@ fun VoiceoverPanel(vm: EditorViewModel) {
                     value = script,
                     onValueChange = { script = io.github.artcraftandroid.capcraft.ui.common.SafeInput.clean(it, io.github.artcraftandroid.capcraft.ui.common.SafeInput.SCRIPT) },
                     textStyle = Type.Body,
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Palette.Accent),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Palette.AccentInk),
                     decorationBox = { inner ->
                         Box {
                             if (script.isEmpty()) Text("Type what you will say; it scrolls over the picture while you record.", style = Type.Small)
@@ -797,11 +797,11 @@ fun VoiceoverPanel(vm: EditorViewModel) {
 @Composable
 private fun RecordTool(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Glyph(icon, if (on) Palette.Accent else Palette.DockText, size = 23.dp)
+        Glyph(icon, if (on) Palette.AccentInk else Palette.DockText, size = 23.dp)
         Spacer(Modifier.height(6.dp))
         Text(
             label,
-            style = Type.DockLabel.copy(color = if (on) Palette.Accent else Palette.DockText, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            style = Type.DockLabel.copy(color = if (on) Palette.AccentInk else Palette.DockText, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             maxLines = 2,
         )
     }

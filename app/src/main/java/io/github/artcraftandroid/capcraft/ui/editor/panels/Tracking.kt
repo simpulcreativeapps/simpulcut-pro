@@ -74,7 +74,7 @@ fun TrackSurface(modifier: Modifier) {
         val c = Offset(TrackTarget.at.x * size.width, TrackTarget.at.y * size.height)
         val r = 34.dp.toPx()
         drawCircle(Color(0x33000000), r + 2.dp.toPx(), c)
-        drawCircle(Palette.Accent, r, c, style = Stroke(3.dp.toPx()))
+        drawCircle(Palette.AccentInk, r, c, style = Stroke(3.dp.toPx()))
         drawLine(Color.White, Offset(c.x - 10.dp.toPx(), c.y), Offset(c.x + 10.dp.toPx(), c.y), 2.dp.toPx())
         drawLine(Color.White, Offset(c.x, c.y - 10.dp.toPx()), Offset(c.x, c.y + 10.dp.toPx()), 2.dp.toPx())
     }
@@ -124,7 +124,7 @@ fun TrackingPanel(vm: EditorViewModel) {
             Spacer(Modifier.height(16.dp))
             Box(
                 Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (running == null) Palette.Accent else Color(0xFF3A3A3A))
+                    .background(if (running == null) Palette.Accent else Palette.Field)
                     .clickable {
                         if (running != null) {
                             runCatching { cancelTracking() }
@@ -193,13 +193,13 @@ fun CameraTrackingPanel(vm: EditorViewModel) {
             Text("Select tracking subject", style = Type.Small.copy(color = Palette.TextSecondary, fontSize = 13.sp))
             Spacer(Modifier.height(10.dp))
             Box(
-                Modifier.size(width = 104.dp, height = 56.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF262626))
-                    .border(1.5.dp, Palette.Accent, RoundedCornerShape(6.dp)),
+                Modifier.size(width = 104.dp, height = 56.dp).clip(RoundedCornerShape(6.dp)).background(Palette.DockSelected)
+                    .border(1.5.dp, Palette.AccentInk, RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Glyph(LucideIcons.Crosshair, Palette.Accent, size = 20.dp)
-                    Text("Custom", style = Type.Small.copy(color = Palette.Accent, fontSize = 12.sp))
+                    Glyph(LucideIcons.Crosshair, Palette.AccentInk, size = 20.dp)
+                    Text("Custom", style = Type.Small.copy(color = Palette.AccentInk, fontSize = 12.sp))
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -209,7 +209,7 @@ fun CameraTrackingPanel(vm: EditorViewModel) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(width = 150.dp, height = 40.dp).clip(RoundedCornerShape(6.dp))
-                        .background(if (running == null) Palette.Accent else Color(0xFF3A3A3A))
+                        .background(if (running == null) Palette.Accent else Palette.Field)
                         .clickable {
                             if (running != null) {
                                 runCatching { cancelTracking() }
@@ -231,7 +231,7 @@ fun CameraTrackingPanel(vm: EditorViewModel) {
                     }
                     Text(
                         if (running == null) "Track" else "Stop  ${(running * 100).toInt()}%",
-                        style = Type.BodyStrong.copy(fontSize = 15.sp, color = Color.White),
+                        style = Type.BodyStrong.copy(fontSize = 15.sp, color = Palette.Text),
                     )
                 }
             }

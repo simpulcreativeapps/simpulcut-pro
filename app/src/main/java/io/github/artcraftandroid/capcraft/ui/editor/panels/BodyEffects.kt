@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.lifecycle.viewModelScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -75,26 +76,29 @@ fun BodyEffectsPanel(vm: EditorViewModel) {
         runCatching { vm.session?.extra(BODY)?.takeIf { it.isNotBlank() }?.let(::JSONObject)?.optJSONObject(clip.id)?.optString("kind") }
             .getOrNull().orEmpty()
     }
-    var progress by remember { mutableStateOf<Pair<String, Float>?>(null) }
+    // the job is the editor's: the masks still land if the sheet is closed meanwhile
+    val held = remember(vm) { panelJob(vm, "body-effects") }
+    var progress by held::state
+    val editorScope = vm.viewModelScope
     val listener = remember {
         object : SpeechListener {
             override fun onProgress(fraction: Float, stage: String) {
-                scope.launch(Dispatchers.Main) {
-                    progress = (if (stage == "download") "Downloading the model" else "Finding the person") to fraction
+                editorScope.launch(Dispatchers.Main) {
+                    held.state = (if (stage == "download") "Downloading the model" else "Finding the person") to fraction
                 }
             }
 
             override fun onDone(result: TimelineView?) {
-                scope.launch(Dispatchers.Main) {
-                    progress = null
+                editorScope.launch(Dispatchers.Main) {
+                    held.state = null
                     result?.let { vm.applyView(it) }
                 }
             }
 
             override fun onFailed(message: String) {
-                scope.launch(Dispatchers.Main) {
-                    progress = null
-                    vm.message = message
+                editorScope.launch(Dispatchers.Main) {
+                    held.state = null
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
                 }
             }
         }
@@ -103,9 +107,10 @@ fun BodyEffectsPanel(vm: EditorViewModel) {
         val s = vm.session ?: return
         if (kind == current) return
         if (kind.isNotEmpty()) progress = "Finding the person" to 0f
-        scope.launch(Threads.commands) {
+        editorScope.launch(Threads.commands) {
             // the edit is in at once; the masks come after, through the listener
-            runCatching { s.bodyEffect(clip.id, kind, listener); s.view() }
+            runCatching { s.bodyEffect(clip.id, kind, if (kind.isEmpty()) listener else io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("body-effect", "Body effect", listener) { runCatching { s.cancelBackground() } }); s.view() }
+                .onFailure { e -> io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("body-effect", "Failed"); Unit }
                 .onSuccess { view -> launch(Dispatchers.Main) { vm.applyView(view) } }
                 .onFailure { e -> launch(Dispatchers.Main) { progress = null; vm.message = e.userMessage } }
         }

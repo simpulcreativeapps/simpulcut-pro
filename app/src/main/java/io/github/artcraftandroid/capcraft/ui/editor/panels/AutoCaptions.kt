@@ -560,7 +560,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                             Modifier.fillMaxWidth().height(44.dp).clickable { model = i; choosing = false }.padding(start = 48.dp, end = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(languageOf(option), style = Type.Body.copy(color = if (i == model) Palette.Accent else Palette.Text), modifier = Modifier.weight(1f))
+                            Text(languageOf(option), style = Type.Body.copy(color = if (i == model) Palette.AccentInk else Palette.Text), modifier = Modifier.weight(1f))
                             Text(
                                 mb(option.sizeBytes) + if (option.downloaded) "" else "  ↓",
                                 style = Type.Small.copy(color = Palette.TextSecondary),
@@ -628,16 +628,16 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF252834))
-                    .border(1.dp, Palette.Accent.copy(alpha = 0.32f), RoundedCornerShape(10.dp))
+                    .background(Palette.on(Color(0xFF252834), Palette.Card))
+                    .border(1.dp, Palette.AccentInk.copy(alpha = 0.32f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                Glyph(LucideIcons.Sparkles, Palette.Accent, size = 16.dp, modifier = Modifier.padding(top = 2.dp))
+                Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 16.dp, modifier = Modifier.padding(top = 2.dp))
                 Spacer(Modifier.width(9.dp))
                 Text(
                     "On-device AI & Hardware Acceleration: Whisper speech recognition & voice separation run 100% locally on your phone's CPU/GPU. Speed depends on device specs & video duration. If generation ever takes abnormally long, use Copy / Export Log below to report.",
-                    style = Type.Tiny.copy(color = Color(0xFFCBD5E1), fontSize = 11.sp),
+                    style = Type.Tiny.copy(color = Palette.on(Color(0xFFCBD5E1), Palette.TextSecondary), fontSize = 11.sp),
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -652,7 +652,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                 0f
             }
             Box(
-                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp)).background(if (running == null) Palette.Accent else Color(0xFF3A3A3A))
+                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp)).background(if (running == null) Palette.Accent else Palette.Field)
                     .clickable(enabled = running == null && models.isNotEmpty()) { generate() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -721,7 +721,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF2E2E2E))
+                            .background(Palette.CardPressed)
                             .clickable {
                                 userCancelled = true
                                 SimpulLogManager.event("captions", "cancelled by user")
@@ -741,7 +741,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF252834))
+                            .background(Palette.on(Color(0xFF252834), Palette.Card))
                             .clickable {
                                 scope.launch {
                                     withContext(Dispatchers.IO) { SimpulLogManager.copyReport(context) }
@@ -750,12 +750,12 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                             }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
-                        Text("Taking too long? Copy Log", style = Type.Tiny.copy(color = Palette.Accent, fontSize = 11.sp))
+                        Text("Taking too long? Copy Log", style = Type.Tiny.copy(color = Palette.AccentInk, fontSize = 11.sp))
                     }
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF252834))
+                            .background(Palette.on(Color(0xFF252834), Palette.Card))
                             .clickable {
                                 scope.launch {
                                     withContext(Dispatchers.IO) { SimpulLogManager.exportReport(context) }
@@ -778,7 +778,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                     )
                     Text(
                         "Taking too long? Report Log (.txt)",
-                        style = Type.Tiny.copy(color = Palette.Accent, fontWeight = FontWeight.SemiBold),
+                        style = Type.Tiny.copy(color = Palette.AccentInk, fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.clickable {
                             scope.launch {
                                 withContext(Dispatchers.IO) { SimpulLogManager.exportReport(context) }
@@ -794,7 +794,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
 /** A rounded card on the sheet. */
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2E2E2E))) { content() }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Palette.CardPressed)) { content() }
 }
 
 /** One setting on the sheet: an icon, its name, and what it is set to, with a chevron when it opens. */
@@ -820,8 +820,8 @@ private fun SheetRow(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
 private fun LookChip(l: CaptionLook, selected: Boolean, onClick: () -> Unit) {
     val faces = rememberFontFaces().toMap()
     Box(
-        Modifier.size(78.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3A3A))
-            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier)
+        Modifier.size(78.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Field)
+            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -852,7 +852,7 @@ private fun LookChip(l: CaptionLook, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun Switch(on: Boolean) {
     Box(
-        Modifier.size(40.dp, 24.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Palette.Accent else Color(0xFF555555)).padding(3.dp),
+        Modifier.size(40.dp, 24.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Palette.on(Palette.Accent, Palette.AccentInk) else Palette.Track).padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) { Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White)) }
 }

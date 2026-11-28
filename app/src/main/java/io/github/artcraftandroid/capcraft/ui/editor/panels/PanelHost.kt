@@ -79,6 +79,8 @@ import org.json.JSONObject
 @Composable
 fun PanelHost(vm: EditorViewModel) {
     val panel = vm.panel
+    // a panel owns the bottom of the screen: the update banner waits until it is closed
+    if (panel != null) io.github.artcraftandroid.capcraft.ui.common.HoldUpdateBanner()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible = panel != null,
@@ -222,7 +224,7 @@ fun PanelFrame(
         } else {
             // a hairline sets the title bar apart from what it closes
             Column(Modifier.fillMaxWidth().height(full - 50.5.dp)) { content() }
-            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color(0xFF3C3C3C)))
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Palette.DockBack))
             bar()
         }
     }
@@ -286,7 +288,7 @@ private fun SpeedRuler(position: Float, onChange: (Float) -> Unit, onDone: () ->
             }
             val tx = pad + span * position
             drawCircle(Palette.DockSelected, thumb.toPx() / 2 - 1.dp.toPx(), Offset(tx, cy))
-            drawCircle(Palette.Accent, thumb.toPx() / 2 - 1.5f.dp.toPx(), Offset(tx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f.dp.toPx()))
+            drawCircle(Palette.AccentInk, thumb.toPx() / 2 - 1.5f.dp.toPx(), Offset(tx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f.dp.toPx()))
         }
     }
 }
@@ -378,8 +380,8 @@ fun CapSlider(
                         Modifier
                             .size(thumb)
                             .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(if (filled) Color.White else Palette.DockSelected)
-                            .border(2.dp, Color.White, androidx.compose.foundation.shape.CircleShape),
+                            .background(if (filled) Palette.Inverse else Palette.DockSelected)
+                            .border(2.dp, Palette.Selection, androidx.compose.foundation.shape.CircleShape),
                     )
                 },
                 track = { _ ->
@@ -389,11 +391,11 @@ fun CapSlider(
                             drawLine(track, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                             return@Canvas
                         }
-                        drawLine(Color(0xFF4A4A4A), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                        drawLine(Palette.Accent, androidx.compose.ui.geometry.Offset(size.width * zero, y), androidx.compose.ui.geometry.Offset(size.width * fraction, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(Palette.Track, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(Palette.AccentInk, androidx.compose.ui.geometry.Offset(size.width * zero, y), androidx.compose.ui.geometry.Offset(size.width * fraction, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         if (centred) {
                             val x = size.width * zero
-                            drawLine(Palette.Accent, androidx.compose.ui.geometry.Offset(x, y - 5.dp.toPx()), androidx.compose.ui.geometry.Offset(x, y + 5.dp.toPx()), 1.5.dp.toPx())
+                            drawLine(Palette.AccentInk, androidx.compose.ui.geometry.Offset(x, y - 5.dp.toPx()), androidx.compose.ui.geometry.Offset(x, y + 5.dp.toPx()), 1.5.dp.toPx())
                         }
                     }
                 },
@@ -467,8 +469,8 @@ fun GridTile(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF333333))
-                .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier),
+                .background(Palette.Raised)
+                .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(8.dp)) else Modifier),
             contentAlignment = Alignment.Center,
         ) { content() }
         Spacer(Modifier.height(6.dp))
@@ -496,7 +498,7 @@ fun ChoiceTile(
                 .size(size)
                 .clip(RoundedCornerShape(6.dp))
                 .background(Palette.Card)
-                .then(if (selected) Modifier.background(Color(0x22FFFFFF)) else Modifier),
+                .then(if (selected) Modifier.background(Palette.Text.copy(alpha = 0.13f)) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             content()
@@ -504,7 +506,7 @@ fun ChoiceTile(
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color.Transparent)) {
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         drawRoundRect(
-                            Color.White,
+                            Palette.Selection,
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
                             style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
                         )
@@ -553,7 +555,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
         ) {
             Box(
                 Modifier.size(18.dp).clip(CircleShape)
-                    .then(if (pitchFollows) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                    .then(if (pitchFollows) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                 contentAlignment = Alignment.Center,
             ) { if (pitchFollows) Box(Modifier.size(7.dp).clip(CircleShape).background(Palette.OnAccent)) }
             Spacer(Modifier.width(8.dp))
@@ -571,7 +573,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                 // the lengths before and after, heading the sheet
                 Row(Modifier.padding(start = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Duration:  %.1fs".format(sourceUs / 1e6), style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
-                    Text("  →  ", style = Type.Small.copy(fontSize = 14.sp, color = Color(0xFFFFC94D)))
+                    Text("  →  ", style = Type.Small.copy(fontSize = 14.sp, color = Palette.on(Color(0xFFFFC94D), Palette.Warning)))
                     Text("%.1fs".format(sourceUs / 1e6 / speed), style = Type.Small.copy(fontSize = 14.sp, color = Palette.Text))
                 }
                 Spacer(Modifier.height(18.dp))
@@ -659,7 +661,7 @@ private fun CurveGlyph(points: List<Pair<Double, Double>>?) {
             val y = (size.height - (s / max) * size.height * 0.85 - size.height * 0.05).toFloat()
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
-        drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        drawPath(path, Palette.Text, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }
 }
 
@@ -708,7 +710,7 @@ private fun BlendSample(id: String) {
         val across = w / roofs.size
         roofs.forEachIndexed { i, top ->
             drawRect(
-                Color(0xFF6E5853),
+                Palette.on(Color(0xFF6E5853), Palette.Track),
                 androidx.compose.ui.geometry.Offset(i * across, h * top),
                 androidx.compose.ui.geometry.Size(across * 0.86f, h * (1 - top)),
             )
@@ -806,11 +808,11 @@ private fun VolumePanel(vm: EditorViewModel) {
             Spacer(Modifier.height(10.dp))
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 CLEANERS.forEachIndexed { i, (id, label, about) ->
-                    if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color(0xFF333333)))
+                    if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Palette.Raised))
                     SwitchRow(label, about, id in chain) { toggle(id) }
                 }
                 if (!sound) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color(0xFF333333)))
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Palette.Raised))
                     // every clip with sound brought to this one's loudness, or the adjustment off them all
                     SwitchRow("Loudness adjustment", "Brings the other clips' sound to this clip's loudness.", LOUDNESS in chain) {
                         val want = LOUDNESS !in chain
@@ -840,9 +842,9 @@ fun SwitchRow(label: String, about: String, on: Boolean, onToggle: () -> Unit) {
             onCheckedChange = { onToggle() },
             colors = androidx.compose.material3.SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = Palette.Accent,
+                checkedTrackColor = Palette.AccentInk,
                 uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFF3A3A3A),
+                uncheckedTrackColor = Palette.on(Palette.Field, Palette.Track),
                 uncheckedBorderColor = Color.Transparent,
             ),
         )
@@ -982,8 +984,8 @@ private fun RatioPanel(vm: EditorViewModel) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
-                        Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF3A3A3A))
-                            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier),
+                        Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Field)
+                            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (r.w == 0) {
@@ -1085,7 +1087,7 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
                 }
             }
         }
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp).size(24.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4A4A4A)))
+        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp).size(24.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Track))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val none = if (query.isBlank() && !keptTab) 1 else 0
             if (keptTab && query.isBlank() && shown.isEmpty()) {
@@ -1139,7 +1141,7 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
         }
         if (chosen != null) {
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFF2C2C2C)).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().background(Palette.CardPressed).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("0.1s", style = Type.Small.copy(color = Palette.TextSecondary))
@@ -1159,7 +1161,7 @@ internal fun SearchField(value: String, onChange: (String) -> Unit, hint: String
     if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Row(
         Modifier.padding(start = 12.dp, end = 4.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF3A3A3A)).padding(horizontal = 10.dp),
+            .background(Palette.Field).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Glyph(LucideIcons.Search, Palette.TextSecondary, size = 16.dp)
@@ -1171,7 +1173,7 @@ internal fun SearchField(value: String, onChange: (String) -> Unit, hint: String
                 onValueChange = { onChange(io.github.artcraftandroid.capcraft.ui.common.SafeInput.line(it, io.github.artcraftandroid.capcraft.ui.common.SafeInput.SEARCH)) },
                 singleLine = true,
                 textStyle = Type.Body.copy(color = Palette.Text),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(Palette.Accent),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Palette.AccentInk),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide() }),
                 modifier = Modifier.fillMaxWidth().then(Modifier.focusRequester(focus)),

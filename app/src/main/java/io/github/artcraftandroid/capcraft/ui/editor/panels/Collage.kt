@@ -154,7 +154,7 @@ fun CollagePanel(vm: EditorViewModel) {
 private fun LayoutTile(cells: List<Cell>, selected: Boolean, onClick: () -> Unit) {
     Canvas(Modifier.padding(horizontal = 9.dp).size(48.dp).clickable(onClick = onClick)) {
         val gap = 1.5.dp.toPx()
-        val edge = if (selected) Palette.Accent else Color(0xFFDDDDDD)
+        val edge = if (selected) Palette.AccentInk else Palette.DockText
         cells.forEach { c ->
             val at = Offset(c.x * size.width + gap / 2, c.y * size.height + gap / 2)
             val box = Size(c.w * size.width - gap, c.h * size.height - gap)

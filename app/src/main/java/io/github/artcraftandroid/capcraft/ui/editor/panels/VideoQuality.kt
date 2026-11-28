@@ -421,11 +421,11 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF333333))
-                        .then(if (which == t.key) Modifier.border(2.dp, Color.White, CircleShape) else Modifier),
+                    Modifier.size(48.dp).clip(CircleShape).background(Palette.Raised)
+                        .then(if (which == t.key) Modifier.border(2.dp, Palette.Selection, CircleShape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Glyph(t.icon, if (active) Palette.Accent else Palette.DockText, size = 22.dp)
+                    Glyph(t.icon, if (active) Palette.AccentInk else Palette.DockText, size = 22.dp)
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -438,7 +438,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
                 )
             }
             if (i == 0) {
-                Box(Modifier.padding(top = 14.dp).width(1.dp).height(28.dp).background(Color(0xFF3A3A3A)))
+                Box(Modifier.padding(top = 14.dp).width(1.dp).height(28.dp).background(Palette.Field))
             }
         }
     }

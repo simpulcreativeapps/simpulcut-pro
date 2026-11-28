@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
@@ -666,6 +667,65 @@ fun LanguageSelectorDropdownContent(
 }
 
 /**
+ * "What's new in X": what the update that is waiting brings, from the signed manifest, with a link
+ * to the full release notes. Shown in Settings → App updates only while an update is known.
+ */
+@Composable
+fun UpdateWhatsNewCard() {
+    val context = LocalContext.current
+    val surface = CurrentSimpulSurfacePalette
+    val state by io.github.artcraftandroid.capcraft.engine.update.UpdateCheckerFramework.state.collectAsState()
+    val release = when (val st = state) {
+        is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.UpdateAvailable -> st.release
+        is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.Downloading -> st.release
+        is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.Verifying -> st.release
+        is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.NeedsInstallPermission -> st.release
+        is io.github.artcraftandroid.capcraft.engine.update.UpdateCheckState.ReadyToInstall -> st.release
+        else -> null
+    } ?: return
+    val lines = remember(release) { release.highlightsFor() }
+    val notes = release.notesUrl?.takeIf { it.startsWith("https://") }
+    if (lines.isEmpty() && notes == null) return
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(surface.field)
+            .border(1.dp, surface.hairline, RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text("What's new in ${release.versionName}", style = simpulText(13f, FontWeight.SemiBold))
+        lines.forEach { line ->
+            Spacer(Modifier.height(4.dp))
+            Row {
+                Text("•", style = simpulText(12f, color = surface.muted))
+                Spacer(Modifier.width(6.dp))
+                Text(line, style = simpulText(12f))
+            }
+        }
+        if (notes != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Full release notes",
+                style = simpulText(12f, FontWeight.SemiBold, surface.accent),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(notes))
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                    .padding(vertical = 6.dp),
+            )
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/**
  * Inline App Updates controls content for `CollapsiblePreferenceRow("App updates")` (`Coming Soon` scaffold).
  */
 @Composable
@@ -680,6 +740,7 @@ fun AppUpdatesDropdownContent(
     onOpenBetaLogin: (() -> Unit)? = null,
 ) {
     val surface = CurrentSimpulSurfacePalette
+    UpdateWhatsNewCard()
     Text(
         "Updates come only from the official signed SimpulCut Pro release.",
         style = simpulText(11.5f, color = surface.muted),

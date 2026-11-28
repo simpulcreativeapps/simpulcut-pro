@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.lifecycle.viewModelScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
+import io.github.artcraftandroid.capcraft.ui.editor.Panel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,26 +57,29 @@ fun AutoReframePanel(vm: EditorViewModel) {
     val scope = rememberCoroutineScope()
     val current = SHAPES.indexOfFirst { (_, r) -> r.first * t.height.toInt() == r.second * t.width.toInt() }
     var chosen by remember { mutableIntStateOf(if (current >= 0) current else 0) }
-    var job by remember { mutableStateOf<Pair<String, Float>?>(null) }
+    // the job is the editor's: the sheet can close while the person is being found
+    val held = remember(vm) { panelJob(vm, "auto-reframe") }
+    var job by held::state
+    val editorScope = vm.viewModelScope
     val listener = remember {
         object : SpeechListener {
             override fun onProgress(fraction: Float, stage: String) {
-                scope.launch(Dispatchers.Main) { job = (if (stage == "download") "Downloading the model" else "Finding the person") to fraction }
+                editorScope.launch(Dispatchers.Main) { held.state = (if (stage == "download") "Downloading the model" else "Finding the person") to fraction }
             }
 
             override fun onDone(result: TimelineView?) {
-                scope.launch(Dispatchers.Main) {
-                    job = null
+                editorScope.launch(Dispatchers.Main) {
+                    held.state = null
                     result?.let { vm.applyView(it) }
-                    vm.panel = null
+                    if (vm.panel == Panel.AutoReframe) vm.panel = null
                     vm.message = "Reframed"
                 }
             }
 
             override fun onFailed(message: String) {
-                scope.launch(Dispatchers.Main) {
-                    job = null
-                    vm.message = message
+                editorScope.launch(Dispatchers.Main) {
+                    held.state = null
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
                 }
             }
         }
@@ -86,11 +91,11 @@ fun AutoReframePanel(vm: EditorViewModel) {
         val (fw, fh) = frameFor(w, h)
         job = "Finding the person" to 0f
         vm.stop()
-        scope.launch(Threads.commands) {
+        editorScope.launch(Threads.commands) {
             runCatching {
                 if (fw != t.width.toInt() || fh != t.height.toInt()) s.setCanvas(fw.toUInt(), fh.toUInt())
-                s.autoReframe(clip.id, listener)
-            }.onFailure { e -> launch(Dispatchers.Main) { job = null; vm.message = e.userMessage } }
+                s.autoReframe(clip.id, io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("auto-reframe", "Auto reframe", listener) { runCatching { io.github.artcraftandroid.capcraft.core.cancelTracking() } })
+            }.onFailure { e -> io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("auto-reframe", "Failed"); Unit }.onFailure { e -> launch(Dispatchers.Main) { held.state = null; vm.message = e.userMessage } }
         }
     }
     PanelFrame("Auto reframe", vm, height = 250.dp, titleOnTop = true) {
@@ -102,8 +107,8 @@ fun AutoReframePanel(vm: EditorViewModel) {
                     val w = (h * aspect).coerceAtMost(76f)
                     Column(Modifier.padding(end = 14.dp).clickable { chosen = i }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
-                            Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF3A3A3A))
-                                .then(if (i == chosen) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier),
+                            Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Field)
+                                .then(if (i == chosen) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier),
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(label, style = Type.Small.copy(fontSize = 12.sp, color = if (i == chosen) Palette.Text else Palette.TextSecondary))
@@ -115,7 +120,7 @@ fun AutoReframePanel(vm: EditorViewModel) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(width = 170.dp, height = 40.dp).clip(RoundedCornerShape(6.dp))
-                        .background(if (running == null) Palette.Accent else Color(0xFF3A3A3A))
+                        .background(if (running == null) Palette.Accent else Palette.Field)
                         .clickable(enabled = running == null, onClick = ::reframe),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -124,7 +129,7 @@ fun AutoReframePanel(vm: EditorViewModel) {
                     }
                     Text(
                         if (running == null) "Reframe" else "${(running.second * 100).roundToInt()}%",
-                        style = Type.BodyStrong.copy(fontSize = 15.sp, color = Color.White),
+                        style = Type.BodyStrong.copy(fontSize = 15.sp, color = Palette.Text),
                     )
                 }
             }

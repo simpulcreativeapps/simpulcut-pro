@@ -160,7 +160,7 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
             val h = size.height
             fun y(s: Double) = ((1 - speedToY(s)) * h).toFloat()
             for ((s, label) in listOf(10.0 to "10x", 1.0 to "1x", 0.1 to "0.1x")) {
-                drawLine(Color(0x33FFFFFF), Offset(0f, y(s)), Offset(w, y(s)), 1.dp.toPx())
+                drawLine(Palette.Text.copy(alpha = 0.2f), Offset(0f, y(s)), Offset(w, y(s)), 1.dp.toPx())
                 drawContext.canvas.nativeCanvas.drawText(
                     label, -20.dp.toPx(), y(s) + 4.dp.toPx(),
                     android.graphics.Paint().apply { color = 0x99FFFFFF.toInt(); textSize = 9.dp.toPx(); isAntiAlias = true },
@@ -171,13 +171,13 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
                 val x = (at * w).toFloat()
                 if (i == 0) path.moveTo(x, y(s)) else path.lineTo(x, y(s))
             }
-            drawPath(path, Color.White, style = Stroke(2.dp.toPx()))
+            drawPath(path, Palette.Text, style = Stroke(2.dp.toPx()))
             points.forEachIndexed { i, (at, s) ->
                 val c = Offset((at * w).toFloat(), y(s))
-                drawCircle(if (i == chosen) Palette.Accent else Color.White, radius = if (i == chosen) 7.dp.toPx() else 5.dp.toPx(), center = c)
+                drawCircle(if (i == chosen) Palette.AccentInk else Palette.Text, radius = if (i == chosen) 7.dp.toPx() else 5.dp.toPx(), center = c)
             }
             val px = (playheadAt * w).toFloat()
-            drawLine(Palette.Accent.copy(alpha = 0.8f), Offset(px, 0f), Offset(px, h), 1.5.dp.toPx())
+            drawLine(Palette.AccentInk.copy(alpha = 0.8f), Offset(px, 0f), Offset(px, h), 1.5.dp.toPx())
         }
     }
 }

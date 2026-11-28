@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.lifecycle.viewModelScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -209,6 +210,18 @@ private fun updateRetouchLink(
  * - Top bar with **`AI Face Track`** pill (with optional model `↓` icon, smooth `0->100%` progress,
  *   universal `—` Minimize, and `✓ Face Tracked` indicator) + **`Reset`** button.
  */
+/** One editor's face tracking for Retouch: the clip being tracked, its progress, and a tick bumped when it ends. */
+internal class RetouchTrackState {
+    var clipId by mutableStateOf<String?>(null)
+    var progress by mutableFloatStateOf(0f)
+    var tick by mutableIntStateOf(0)
+}
+
+private val retouchTrackStates = java.util.WeakHashMap<EditorViewModel, RetouchTrackState>()
+
+internal fun retouchTrackState(vm: EditorViewModel): RetouchTrackState =
+    synchronized(retouchTrackStates) { retouchTrackStates.getOrPut(vm) { RetouchTrackState() } }
+
 @Composable
 fun RetouchPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip ?: run { vm.panel = null; return }
@@ -216,10 +229,14 @@ fun RetouchPanel(vm: EditorViewModel) {
     val scope = rememberCoroutineScope()
 
     var activeTab by remember { mutableIntStateOf(0) }
-    var tracking by remember { mutableStateOf(false) }
-    var trackProgress by remember { mutableFloatStateOf(0f) }
+    // The tracking job and its progress belong to the editor, not this sheet: minimizing or
+    // closing the sheet must not drop the result.
+    val track = remember(vm) { retouchTrackState(vm) }
+    val tracking = track.clipId == clip.id
+    val trackProgress = track.progress
     var trackStageKey by remember { mutableIntStateOf(0) }
-    var modelCheckTick by remember { mutableIntStateOf(0) }
+    val modelCheckTick = track.tick
+    val appContext = context.applicationContext
 
     val retouchLink = remember(clip.json) {
         vm.clipJson(clip.id)?.optJSONArray("videoEffects")?.let { chain ->
@@ -252,9 +269,9 @@ fun RetouchPanel(vm: EditorViewModel) {
     }
 
     fun startFaceTrack(downloadModelFirst: Boolean) {
-        if (tracking) return
-        tracking = true
-        trackProgress = 0.02f
+        if (track.clipId != null) return
+        track.clipId = clip.id
+        track.progress = 0.02f
         trackStageKey++
 
         SystemActivityMonitor.setTaskActions(
@@ -265,7 +282,7 @@ fun RetouchPanel(vm: EditorViewModel) {
             },
             onCancel = {
                 RetouchFaceTracker.requestCancel()
-                tracking = false
+                track.clipId = null
             },
         )
 
@@ -275,10 +292,12 @@ fun RetouchPanel(vm: EditorViewModel) {
         val trimStartUs = (if (clip.sourceStartUs > 0L) clip.sourceStartUs else fallbackSourceStartUs).coerceAtLeast(0L)
         val trimEndUs = (trimStartUs + clip.durationUs.coerceAtLeast(100_000L))
 
-        scope.launch {
+        val editorScope = vm.viewModelScope
+        val clipId = clip.id
+        editorScope.launch {
             val result = withContext(Dispatchers.Default) {
                 RetouchFaceTracker.trackClipFace(
-                    context = context,
+                    context = appContext,
                     mediaPath = mediaPath,
                     clipId = clip.id,
                     projectDir = vm.path,
@@ -289,18 +308,19 @@ fun RetouchPanel(vm: EditorViewModel) {
                     downloadModelIfMissing = downloadModelFirst,
                     forceRescan = true,
                     onProgress = { frac ->
-                        scope.launch(Dispatchers.Main) {
-                            trackProgress = frac
+                        editorScope.launch(Dispatchers.Main) {
+                            if (track.clipId == clipId) track.progress = frac
                         }
                     },
                 )
             }
-            tracking = false
-            modelCheckTick++
-            if (result != null) {
+            val wanted = track.clipId == clipId
+            track.clipId = null
+            track.tick++
+            if (result != null && wanted) {
                 updateRetouchLink(
                     vm = vm,
-                    clipId = clip.id,
+                    clipId = clipId,
                     updates = emptyMap(),
                     trackedResult = result,
                     gesture = null,
@@ -321,7 +341,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                 },
                 onCancel = {
                     RetouchFaceTracker.requestCancel()
-                    tracking = false
+                    track.clipId = null
                 },
             )
             vm.panel = null
@@ -340,7 +360,7 @@ fun RetouchPanel(vm: EditorViewModel) {
         onMinimizeTask = if (tracking) ({ minimizeTrackingToBackground() }) else null,
         onCancelTask = if (tracking) ({
             RetouchFaceTracker.requestCancel()
-            tracking = false
+            track.clipId = null
         }) else null,
         left = {
             Row(
@@ -374,7 +394,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                         )
                         .border(
                             width = 1.dp,
-                            color = if (isFaceTracked) Palette.Accent else Color(0xFF3E3E3E),
+                            color = if (isFaceTracked) Palette.AccentInk else Palette.Field,
                             shape = RoundedCornerShape(7.dp),
                         )
                         .clickable(enabled = !tracking) {
@@ -385,7 +405,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                 ) {
                     Glyph(
                         image = if (isFaceTracked) LucideIcons.Check else LucideIcons.Crosshair,
-                        tint = if (isFaceTracked) Palette.Accent else Palette.DockText,
+                        tint = if (isFaceTracked) Palette.AccentInk else Palette.DockText,
                         size = 13.dp,
                     )
                     Spacer(Modifier.width(5.dp))
@@ -393,7 +413,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                         text = if (isFaceTracked) "Face Tracked" else "AI Face Track",
                         style = Type.Tiny.copy(
                             fontSize = 11.sp,
-                            color = if (isFaceTracked) Palette.Accent else Palette.Text,
+                            color = if (isFaceTracked) Palette.AccentInk else Palette.Text,
                             fontWeight = FontWeight.SemiBold,
                         ),
                     )
@@ -401,7 +421,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                         Spacer(Modifier.width(5.dp))
                         Glyph(
                             image = LucideIcons.Download,
-                            tint = Palette.Accent,
+                            tint = Palette.AccentInk,
                             size = 12.dp,
                             description = "Download model",
                         )
@@ -428,7 +448,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                         .padding(horizontal = 16.dp, vertical = 6.dp)
                         .clip(RoundedCornerShape(9.dp))
                         .background(Palette.Card)
-                        .border(1.dp, Palette.Accent.copy(alpha = 0.5f), RoundedCornerShape(9.dp))
+                        .border(1.dp, Palette.AccentInk.copy(alpha = 0.5f), RoundedCornerShape(9.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Row(
@@ -449,7 +469,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                             onMinimize = { minimizeTrackingToBackground() },
                             onCloseOrCancel = {
                                 RetouchFaceTracker.requestCancel()
-                                tracking = false
+                                track.clipId = null
                             },
                         )
                     }
@@ -458,8 +478,8 @@ fun RetouchPanel(vm: EditorViewModel) {
                         progress = trackProgress,
                         height = 4.dp,
                         cornerRadius = 2.dp,
-                        trackColor = Color(0xFF3A3A3A),
-                        fillColor = Palette.Accent,
+                        trackColor = Palette.Field,
+                        fillColor = Palette.AccentInk,
                         active = tracking,
                         stageKey = trackStageKey,
                     )
@@ -477,7 +497,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                 Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0xFF2E2E2E)),
+                    .background(Palette.CardPressed),
             )
 
             // ── Scrollable Tab Content ──
@@ -655,7 +675,7 @@ private fun RetouchKnobSlider(
             },
             style = Type.Tiny.copy(
                 fontSize = 11.5.sp,
-                color = if (abs(displayVal - spec.default) > 0.5f) Palette.Accent else Palette.TextSecondary,
+                color = if (abs(displayVal - spec.default) > 0.5f) Palette.AccentInk else Palette.TextSecondary,
                 fontWeight = if (abs(displayVal - spec.default) > 0.5f) FontWeight.Bold else FontWeight.Normal,
             ),
             modifier = Modifier
@@ -699,7 +719,7 @@ private fun SwatchSelectorRow(
                         .background(if (isSelected) Palette.Accent.copy(alpha = 0.16f) else Palette.Card)
                         .border(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) Palette.Accent else Color(0xFF3A3A3A),
+                            color = if (isSelected) Palette.AccentInk else Palette.Field,
                             shape = RoundedCornerShape(14.dp),
                         )
                         .clickable { onSelect(swatch) }
@@ -718,7 +738,7 @@ private fun SwatchSelectorRow(
                         text = swatch.name,
                         style = Type.Tiny.copy(
                             fontSize = 11.sp,
-                            color = if (isSelected) Palette.Accent else Palette.Text,
+                            color = if (isSelected) Palette.AccentInk else Palette.Text,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         ),
                     )

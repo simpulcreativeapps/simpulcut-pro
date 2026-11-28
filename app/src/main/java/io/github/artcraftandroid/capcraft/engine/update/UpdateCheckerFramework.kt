@@ -61,7 +61,50 @@ data class UpdateReleaseInfo(
     val notesUrl: String? = null,
     val mandatory: Boolean = false,
     val seq: Long = 0L,
-)
+    /** What this version brings, a few short plain lines from the signed manifest (English). */
+    val highlights: List<String> = emptyList(),
+    /** The same in Indonesian, when the manifest has it. */
+    val highlightsId: List<String> = emptyList(),
+) {
+    /** The highlights in the phone's language: Indonesian when it is set and written, else English. */
+    fun highlightsFor(locale: java.util.Locale = java.util.Locale.getDefault()): List<String> {
+        val indonesian = locale.language == "in" || locale.language == "id"
+        return if (indonesian && highlightsId.isNotEmpty()) highlightsId else highlights
+    }
+}
+
+/**
+ * Reads a release's `highlights` from the manifest as plain text: at most [MAX_HIGHLIGHTS] lines of
+ * at most [MAX_HIGHLIGHT_CHARS] characters, control and formatting characters removed. The text is
+ * shown as it is, never as markup or a link.
+ */
+object UpdateHighlights {
+    const val MAX_HIGHLIGHTS = 5
+    const val MAX_HIGHLIGHT_CHARS = 90
+
+    fun clean(line: String): String = line
+        .filter { ch ->
+            val type = Character.getType(ch).toByte()
+            type != Character.CONTROL && type != Character.FORMAT && type != Character.SURROGATE &&
+                type != Character.PRIVATE_USE && type != Character.UNASSIGNED &&
+                type != Character.LINE_SEPARATOR && type != Character.PARAGRAPH_SEPARATOR
+        }
+        .trim()
+        .replace(Regex("\\s+"), " ")
+        .take(MAX_HIGHLIGHT_CHARS)
+        .trim()
+
+    fun read(array: org.json.JSONArray?): List<String> {
+        if (array == null) return emptyList()
+        val out = ArrayList<String>()
+        for (i in 0 until minOf(array.length(), 20)) {
+            val line = (array.opt(i) as? String)?.let(::clean).orEmpty()
+            if (line.isNotEmpty()) out += line
+            if (out.size == MAX_HIGHLIGHTS) break
+        }
+        return out
+    }
+}
 
 /**
  * UI and scheduler state for app update checks.

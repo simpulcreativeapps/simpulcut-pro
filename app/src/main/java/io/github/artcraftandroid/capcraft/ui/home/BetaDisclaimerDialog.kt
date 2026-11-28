@@ -135,6 +135,8 @@ fun BetaDisclaimerDialog(
     onAcknowledge: () -> Unit,
 ) {
     val context = LocalContext.current
+    // this dialog's buttons sit where the update banner would: it waits
+    io.github.artcraftandroid.capcraft.ui.common.HoldUpdateBanner()
     val theme = ActiveStudioThemeState.value
     val seenCode = remember { BetaDisclaimerStore.lastSeenVersionCode(context) }
     val isUpdate = seenCode > 0

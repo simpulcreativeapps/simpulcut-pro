@@ -67,7 +67,7 @@ fun TaskSheetHeaderActions(
     onCloseOrCancel: () -> Unit,
     modifier: Modifier = Modifier,
     alwaysShowMinimize: Boolean = true,
-    buttonBgColor: Color = Color(0xFF282C3E),
+    buttonBgColor: Color = Palette.on(Color(0xFF282C3E), Palette.Card),
     iconTint: Color = Palette.Text,
 ) {
     Row(
@@ -83,7 +83,7 @@ fun TaskSheetHeaderActions(
                     .background(if (isRunning) Palette.Accent.copy(alpha = 0.20f) else buttonBgColor)
                     .border(
                         width = 1.dp,
-                        color = if (isRunning) Palette.Accent.copy(alpha = 0.55f) else Color(0xFF3A3F58),
+                        color = if (isRunning) Palette.AccentInk.copy(alpha = 0.55f) else Palette.on(Color(0xFF3A3F58), Palette.Field),
                         shape = RoundedCornerShape(17.dp),
                     )
                     .clickable {
@@ -96,7 +96,7 @@ fun TaskSheetHeaderActions(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Glyph(
                         LucideIcons.Minus,
-                        if (isRunning) Palette.Accent else iconTint,
+                        if (isRunning) Palette.AccentInk else iconTint,
                         size = 16.dp,
                         description = "Minimize to background",
                     )
@@ -107,7 +107,7 @@ fun TaskSheetHeaderActions(
                             style = Type.Tiny.copy(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Palette.Accent,
+                                color = Palette.AccentInk,
                             ),
                         )
                     }
@@ -120,7 +120,7 @@ fun TaskSheetHeaderActions(
                 .size(34.dp)
                 .clip(CircleShape)
                 .background(buttonBgColor)
-                .border(1.dp, Color(0xFF3A3F58), CircleShape)
+                .border(1.dp, Palette.on(Color(0xFF3A3F58), Palette.Field), CircleShape)
                 .clickable {
                     SimpulLogManager.trace("TaskSheetHeaderActions", "onCloseOrCancel") { "isRunning=$isRunning" }
                     onCloseOrCancel()
@@ -206,8 +206,8 @@ fun MinimizedTasksFloatingPill(
                 .padding(horizontal = 12.dp, vertical = 4.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xEE171B2A))
-                .border(1.dp, Palette.Accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                .background(Palette.on(Color(0xEE171B2A), Palette.Panel))
+                .border(1.dp, Palette.AccentInk.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                 .clickable {
                     SimpulLogManager.trace("MinimizedTasksFloatingPill", "onRestore") { "taskId=${task.id}" }
                     if (!SystemActivityMonitor.restoreTask(task.id)) {
@@ -233,7 +233,7 @@ fun MinimizedTasksFloatingPill(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = task.title,
-                            style = Type.BodyStrong.copy(fontSize = 12.5.sp, color = Color.White),
+                            style = Type.BodyStrong.copy(fontSize = 12.5.sp, color = Palette.Text),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
@@ -245,7 +245,7 @@ fun MinimizedTasksFloatingPill(
                                 style = Type.Tiny.copy(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Palette.Accent,
+                                    color = Palette.AccentInk,
                                 ),
                             )
                         }
@@ -254,7 +254,7 @@ fun MinimizedTasksFloatingPill(
                         text = "${task.stage} · $pct% · $etaBadge (Tap to expand)",
                         style = Type.Tiny.copy(
                             fontSize = 11.sp,
-                            color = Color(0xFFCBD5E1),
+                            color = Palette.on(Color(0xFFCBD5E1), Palette.TextSecondary),
                             fontFamily = FontFamily.Monospace,
                         ),
                         maxLines = 1,
@@ -273,7 +273,7 @@ fun MinimizedTasksFloatingPill(
                         style = Type.Tiny.copy(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Palette.Accent,
+                            color = Palette.AccentInk,
                             fontFamily = FontFamily.Monospace,
                         ),
                     )
@@ -283,14 +283,14 @@ fun MinimizedTasksFloatingPill(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF262B3F))
+                        .background(Palette.on(Color(0xFF262B3F), Palette.Card))
                         .clickable {
                             SimpulLogManager.trace("MinimizedTasksFloatingPill", "onCancel") { "taskId=${task.id}" }
                             SystemActivityMonitor.cancelTask(task.id)
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Glyph(LucideIcons.X, Color.White, size = 14.dp, description = "Cancel background task")
+                    Glyph(LucideIcons.X, Palette.Text, size = 14.dp, description = "Cancel background task")
                 }
             }
             SmoothAnimatedProgressBar(

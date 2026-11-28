@@ -120,12 +120,13 @@ impl MobileSession {
         let cutouts = crate::cutout::cutouts()?;
         std::thread::Builder::new()
             .name("capcraft-reframe".to_owned())
-            .spawn(
-                move || match self.reframe(&clip_id, &plan, cutouts, &*listener) {
+            .spawn(move || {
+                let _report = crate::PanicReport::new(&listener);
+                match self.reframe(&clip_id, &plan, cutouts, &*listener) {
                     Ok(view) => listener.on_done(Some(view)),
                     Err(message) => listener.on_failed(message),
-                },
-            )
+                }
+            })
             .map_err(|error| MobileError::Failed(format!("could not start: {error}")))?;
         Ok(())
     }

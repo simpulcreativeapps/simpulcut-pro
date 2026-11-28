@@ -53,13 +53,65 @@ pub struct AssistPlan {
     pub skipped: Vec<String>,
     /// The request read as Indonesian.
     pub indonesian: bool,
+    /// Sound effects the plan adds: the app places these itself, from its
+    /// sound library, after [`MobileSession::assist_apply`].
+    pub sfx: Vec<AssistSfx>,
 }
 
-static CANCEL: AtomicBool = AtomicBool::new(false);
+/// One sound effect of a plan.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AssistSfx {
+    /// What to look for in the sound library, in words.
+    pub query: String,
+    /// Where it starts on the timeline, in microseconds.
+    pub at_us: i64,
+    /// Its volume in percent, or -1 for the library's own.
+    pub volume_percent: i32,
+}
+
+/// Bumped by every [`assist_cancel`]: a plan reads it when it is asked for and
+/// checks it at each step (its turn at the heavy gate, the model loaded, every
+/// token), so a cancel reaches a plan still waiting its turn, and a new plan
+/// never un-cancels an old one (a shared flag reset by each new plan did).
+static PLAN_EPOCH: AtomicU64 = AtomicU64::new(0);
+/// The plan generating now has this flag; [`assist_cancel`] sets it.
+static PLAN_FLAG: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
+/// A plan is generating now (so a cancel may stop the model's run).
+static PLANNING: AtomicBool = AtomicBool::new(false);
+/// The download running now has this flag; [`assist_cancel`] sets it.
+static DOWNLOAD_FLAG: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
+/// Held by a download thread for its whole life: a new download waits for a
+/// cancelled one to let go, so two never write the same `.part` file.
+static DOWNLOADING: Mutex<()> = Mutex::new(());
+/// The model was asked to go while it was busy: it goes when that work ends.
+static RELEASE_PENDING: AtomicBool = AtomicBool::new(false);
 static NEXT_TOKEN: AtomicU64 = AtomicU64::new(1);
 
 /// The loaded model and which one it is.
 static LOADED: Mutex<Option<(String, Llm)>> = Mutex::new(None);
+
+/// The loaded model's stopper, reachable while a run holds [`LOADED`].
+static STOPPER: Mutex<Option<Arc<concat_assist::RunOptions>>> = Mutex::new(None);
+
+/// A warm-up is reading the prompt now (and may be stopped for other work).
+static WARMING: AtomicBool = AtomicBool::new(false);
+
+/// Stops what the model is doing now.
+fn stop_run() {
+    if let Ok(held) = STOPPER.lock() {
+        if let Some(stop) = held.as_ref() {
+            let _ = stop.terminate();
+        }
+    }
+}
+
+/// Another heavy AI job wants the phone: a warm-up is only a head start, so it
+/// gives way. A plan being written is not stopped.
+pub(crate) fn yield_warm() {
+    if WARMING.load(Ordering::Relaxed) {
+        stop_run();
+    }
+}
 
 /// The last plan shown, by token.
 static PENDING: Mutex<Option<(u64, Vec<Step>)>> = Mutex::new(None);
@@ -109,10 +161,22 @@ pub fn assist_download(id: String, listener: Arc<dyn SpeechListener>) -> Result<
     let dir = folder(tier.id)?;
     std::fs::create_dir_all(&dir)
         .map_err(|error| format!("could not create {}: {error}", dir.display()))?;
-    CANCEL.store(false, Ordering::Relaxed);
+    let cancel = Arc::new(AtomicBool::new(false));
+    if let Ok(mut held) = DOWNLOAD_FLAG.lock() {
+        // a download still running is superseded: it stops at its next chunk
+        if let Some(old) = held.replace(Arc::clone(&cancel)) {
+            old.store(true, Ordering::Relaxed);
+        }
+    }
     std::thread::Builder::new()
         .name("capcraft-assist-fetch".to_owned())
         .spawn(move || {
+            let _report = crate::PanicReport::new(&listener);
+            let _one = DOWNLOADING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            if cancel.load(Ordering::Relaxed) {
+                listener.on_failed("download cancelled".to_owned());
+                return;
+            }
             let total = tier.bytes().max(1);
             let mut before = 0u64;
             for file in tier.files {
@@ -128,7 +192,7 @@ pub fn assist_download(id: String, listener: Arc<dyn SpeechListener>) -> Result<
                     &partial,
                     file.bytes,
                     file.sha256,
-                    &CANCEL,
+                    &cancel,
                     "download cancelled",
                     &mut |received, _| {
                         listener.on_progress(
@@ -153,10 +217,33 @@ pub fn assist_download(id: String, listener: Arc<dyn SpeechListener>) -> Result<
     Ok(())
 }
 
-/// Stops a download or a plan being written.
+/// Stops a download or a plan being written, including a plan still waiting
+/// for its turn. A warm-up is left alone (see [`assist_cancel_warm`]).
 #[uniffi::export]
 pub fn assist_cancel() {
-    CANCEL.store(true, Ordering::Relaxed);
+    PLAN_EPOCH.fetch_add(1, Ordering::Relaxed);
+    if let Ok(held) = PLAN_FLAG.lock() {
+        if let Some(flag) = held.as_ref() {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+    if let Ok(held) = DOWNLOAD_FLAG.lock() {
+        if let Some(flag) = held.as_ref() {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+    // mid-run too: reading the prompt is one long run
+    if PLANNING.load(Ordering::Relaxed) {
+        stop_run();
+    }
+}
+
+/// Stops the warm-up only ("Preparing AI model"), never a plan being written.
+#[uniffi::export]
+pub fn assist_cancel_warm() {
+    if WARMING.load(Ordering::Relaxed) {
+        stop_run();
+    }
 }
 
 /// Deletes model `id` from the phone.
@@ -176,6 +263,62 @@ pub fn assist_delete(id: String) -> Result<(), MobileError> {
     Ok(())
 }
 
+/// Loads `tier` into `slot` unless it already holds it.
+fn load_into(slot: &mut Option<(String, Llm)>, tier: &catalog::Tier) -> Result<(), MobileError> {
+    if slot.as_ref().is_none_or(|(held, _)| held != tier.id) {
+        *slot = None;
+        let threads = std::thread::available_parallelism()
+            .map(|count| count.get())
+            .unwrap_or(2)
+            .clamp(1, if crate::light_mode() { 2 } else { 4 });
+        let llm = Llm::load(&folder(tier.id)?, threads)?;
+        if let Ok(mut held) = STOPPER.lock() {
+            *held = Some(llm.stopper());
+        }
+        *slot = Some((tier.id.to_owned(), llm));
+    }
+    Ok(())
+}
+
+/// Loads model `model_id` and reads the fixed part of the prompt now, so the
+/// first plan only has the request to read. Blocks for as long as that takes:
+/// call it off the main thread, when the sheet opens. Does nothing if the
+/// model is not downloaded or something else is using the slot.
+#[uniffi::export]
+pub fn assist_warm(model_id: String) -> Result<(), MobileError> {
+    let tier = tier(&model_id)?;
+    if !installed(tier) {
+        return Ok(());
+    }
+    // No heavy-job gate: warming is a head start, and any heavy job that comes
+    // along stops it (`yield_warm`) instead of waiting behind it.
+    if crate::heavy_busy() {
+        return Ok(());
+    }
+    let Ok(mut loaded) = LOADED.try_lock() else {
+        return Ok(());
+    };
+    load_into(&mut loaded, tier)?;
+    let (_, llm) = loaded.as_mut().expect("loaded above");
+    llm.resume();
+    let started = Instant::now();
+    WARMING.store(true, Ordering::Relaxed);
+    let warmed = llm.warm(&plan::prompt_prefix());
+    WARMING.store(false, Ordering::Relaxed);
+    if RELEASE_PENDING.swap(false, Ordering::Relaxed) {
+        *loaded = None;
+        log::info!("assist: model let go after the warm-up, as asked");
+        return Ok(());
+    }
+    if let Err(error) = warmed {
+        // stopped for other work: the next plan reads the prompt itself
+        log::info!("assist: warm-up stopped ({error})");
+        return Ok(());
+    }
+    log::info!("assist: {} ready in {:?}", tier.id, started.elapsed());
+    Ok(())
+}
+
 /// Drops the loaded model from memory, unless a plan is being written.
 #[uniffi::export]
 pub fn assist_release() {
@@ -184,8 +327,13 @@ pub fn assist_release() {
 
 /// [`assist_release`], for the engine's own trim.
 pub(crate) fn release() {
-    if let Ok(mut loaded) = LOADED.try_lock() {
-        *loaded = None;
+    match LOADED.try_lock() {
+        Ok(mut loaded) => {
+            *loaded = None;
+            RELEASE_PENDING.store(false, Ordering::Relaxed);
+        }
+        // busy warming or writing a plan: it goes when that ends
+        Err(_) => RELEASE_PENDING.store(true, Ordering::Relaxed),
     }
 }
 
@@ -346,6 +494,8 @@ impl MobileSession {
                             ripple: true,
                         });
                     }
+                    // placed by the app from its sound library
+                    Step::Sfx { .. } => {}
                     Step::AddText { text, start, duration } => {
                         commands.push(Command::AddTextClip {
                             track_id: None,
@@ -381,6 +531,41 @@ impl MobileSession {
 /// The engine's Adjust package, as the Adjust panel writes it.
 const ADJUST: &str = "concat.adjust";
 
+impl MobileSession {
+    /// Keeps a checked plan for [`MobileSession::assist_apply`] and words it.
+    fn assist_finish(&self, checked: concat_assist::Plan, context: &concat_assist::Context, request: &str) -> AssistPlan {
+        let indonesian = plan::is_indonesian(request);
+        let token = NEXT_TOKEN.fetch_add(1, Ordering::Relaxed);
+        let steps = checked
+            .steps
+            .iter()
+            .map(|step| plan::describe(step, context, indonesian))
+            .collect();
+        let sfx = checked
+            .steps
+            .iter()
+            .filter_map(|step| match step {
+                Step::Sfx { query, at, volume } => Some(AssistSfx {
+                    query: query.clone(),
+                    at_us: (at * 1_000_000.0).round() as i64,
+                    volume_percent: volume.map_or(-1, |percent| percent.round() as i32),
+                }),
+                _ => None,
+            })
+            .collect();
+        if let Ok(mut pending) = PENDING.lock() {
+            *pending = Some((token, checked.steps));
+        }
+        AssistPlan {
+            token,
+            steps,
+            skipped: checked.skipped,
+            indonesian,
+            sfx,
+        }
+    }
+}
+
 #[uniffi::export]
 impl MobileSession {
     /// Writes a plan for `request` with model `model_id` (downloaded first).
@@ -403,49 +588,65 @@ impl MobileSession {
             return Err(MobileError::Failed("Describe the edit first.".to_owned()));
         }
         let context = self.assist_context(&selected, playhead_us)?;
-        CANCEL.store(false, Ordering::Relaxed);
+        // This request's place among cancels: any cancel from now on is for it.
+        let asked = PLAN_EPOCH.load(Ordering::Relaxed);
+        let cancelled = || PLAN_EPOCH.load(Ordering::Relaxed) != asked;
+        let stop = || MobileError::Failed("cancelled".to_owned());
+        // What the words say outright needs no model: the plan is there at once.
+        if let Some(checked) = plan::quick(&request, &context) {
+            log::info!("assist: planned from the words alone");
+            return Ok(self.assist_finish(checked, &context, &request));
+        }
         // One heavy AI job at a time; taken before the model, let go after it,
         // so in light mode the model is dropped as soon as the plan is written.
-        let _heavy = crate::heavy_job();
+        let _heavy = crate::heavy_job_keep_warm();
+        if cancelled() {
+            return Err(stop());
+        }
         let answer = {
             let mut loaded = LOADED.lock().map_err(|_| MobileError::Failed("model slot poisoned".to_owned()))?;
-            if loaded.as_ref().is_none_or(|(held, _)| held != tier.id) {
-                *loaded = None;
-                let threads = std::thread::available_parallelism()
-                    .map(|count| count.get())
-                    .unwrap_or(2)
-                    .clamp(1, if crate::light_mode() { 2 } else { 4 });
-                let llm = Llm::load(&folder(tier.id)?, threads)?;
-                *loaded = Some((tier.id.to_owned(), llm));
+            if cancelled() {
+                return Err(stop());
+            }
+            load_into(&mut loaded, tier)?;
+            let flag = Arc::new(AtomicBool::new(false));
+            if let Ok(mut held) = PLAN_FLAG.lock() {
+                *held = Some(Arc::clone(&flag));
+            }
+            if cancelled() {
+                return Err(stop());
             }
             let (_, llm) = loaded.as_mut().expect("loaded above");
-            let (answer, stop) = llm.generate(
-                &plan::prompt(&context, &request),
+            llm.resume();
+            PLANNING.store(true, Ordering::Relaxed);
+            let generated = llm.generate(
+                &plan::prompt_prefix(),
+                &plan::prompt_rest(&context, &request),
                 concat_assist::MAX_ANSWER_TOKENS,
-                &CANCEL,
+                &flag,
                 Instant::now() + Duration::from_secs(concat_assist::MAX_ANSWER_SECONDS),
                 &mut |text| plan::is_complete(text),
-            )?;
-            log::info!("assist: {} answered in {:?} ({} chars)", tier.id, stop, answer.len());
+            );
+            PLANNING.store(false, Ordering::Relaxed);
+            if let Ok(mut held) = PLAN_FLAG.lock() {
+                held.take_if(|held| Arc::ptr_eq(held, &flag));
+            }
+            if RELEASE_PENDING.swap(false, Ordering::Relaxed) {
+                *loaded = None;
+            }
+            let (answer, how) = match generated {
+                Ok(done) => done,
+                Err(_) if cancelled() => return Err(stop()),
+                Err(error) => return Err(MobileError::Failed(error)),
+            };
+            if cancelled() {
+                return Err(stop());
+            }
+            log::info!("assist: {} answered in {:?} ({} chars)", tier.id, how, answer.len());
             answer
         };
-        let checked = plan::parse(&answer, &context);
-        let indonesian = plan::is_indonesian(&request);
-        let token = NEXT_TOKEN.fetch_add(1, Ordering::Relaxed);
-        let steps = checked
-            .steps
-            .iter()
-            .map(|step| plan::describe(step, &context, indonesian))
-            .collect();
-        if let Ok(mut pending) = PENDING.lock() {
-            *pending = Some((token, checked.steps));
-        }
-        Ok(AssistPlan {
-            token,
-            steps,
-            skipped: checked.skipped,
-            indonesian,
-        })
+        let checked = plan::parse_for(&answer, &context, &request);
+        Ok(self.assist_finish(checked, &context, &request))
     }
 
     /// Applies the plan `token` names, as one undo step.

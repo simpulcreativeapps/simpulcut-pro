@@ -289,11 +289,11 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                     change("text-typing") { put("content", it) }
                 },
                 textStyle = Type.Body.copy(fontSize = 16.sp),
-                cursorBrush = SolidColor(Palette.Accent),
+                cursorBrush = SolidColor(Palette.AccentInk),
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF3A3A3A))
+                    .background(Palette.Field)
                     .padding(horizontal = 12.dp, vertical = 11.dp)
                     .focusRequester(focus)
                     .onFocusChanged { if (it.isFocused) tab = 0 },
@@ -327,7 +327,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
             ) { Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Done") }
         }
         // the sheet's handle
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 6.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF555555)))
+        Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 6.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Track))
         Tabs(listOf("Templates", "Fonts", "Styles", "Effects", "Animations", "Bubbles"), tab - 1) {
             tab = it + 1
             keyboard?.hide()
@@ -342,7 +342,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
             ) {
                 Box(
                     Modifier.size(18.dp).clip(CircleShape)
-                        .then(if (toAll) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                        .then(if (toAll) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                     contentAlignment = Alignment.Center,
                 ) { if (toAll) Box(Modifier.size(7.dp).clip(CircleShape).background(Color.Black)) }
                 Spacer(Modifier.width(8.dp))
@@ -402,7 +402,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                                 row.forEach { (f, typeface) ->
                                     if (f.isEmpty()) {
                                         Column(
-                                            Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF333333))
+                                            Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Raised)
                                                 .clickable { importFont.launch(FONT_TYPES) },
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center,
@@ -418,8 +418,8 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                                             .weight(1f)
                                             .height(46.dp)
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(Color(0xFF333333))
-                                            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier)
+                                            .background(Palette.Raised)
+                                            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier)
                                             .combinedClickable(
                                                 onClick = { change(null) { put("fontFamily", f) } },
                                                 onLongClick = { kept(Favorites.toggle(context, "font", f)) },
@@ -490,7 +490,7 @@ internal fun FullTextEditor(start: String, onBack: () -> Unit, onDone: (String) 
         onDismissRequest = onBack,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF1E1E1E)).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().background(Palette.Panel).statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.ChevronLeft, Palette.Text, size = 26.dp, description = "Back")
@@ -513,8 +513,8 @@ internal fun FullTextEditor(start: String, onBack: () -> Unit, onDone: (String) 
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Done",
-                    style = Type.BodyStrong.copy(fontSize = 14.sp, color = Color(0xFF111111)),
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White).clickable { onDone(words) }
+                    style = Type.BodyStrong.copy(fontSize = 14.sp, color = Palette.on(Color(0xFF111111), Palette.Chrome)),
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Palette.Inverse).clickable { onDone(words) }
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -528,7 +528,7 @@ internal fun FullTextEditor(start: String, onBack: () -> Unit, onDone: (String) 
                     words = it
                 },
                 textStyle = Type.Body.copy(fontSize = 17.sp, color = Palette.Text),
-                cursorBrush = SolidColor(Palette.Accent),
+                cursorBrush = SolidColor(Palette.AccentInk),
                 modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp, vertical = 12.dp).focusRequester(focus),
             )
         }
@@ -576,8 +576,8 @@ private fun BubblesTab(style: JSONObject, onPick: (Bubble?) -> Unit) {
                             .weight(1f)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF333333))
-                            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier)
+                            .background(Palette.Raised)
+                            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(8.dp)) else Modifier)
                             .clickable { onPick(b) },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -818,8 +818,8 @@ private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, 
                             .weight(1f)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF2E2E2E))
-                            .then(if (chosen) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier)
+                            .background(Palette.CardPressed)
+                            .then(if (chosen) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier)
                             .combinedClickable(
                                 onClick = { wear(look) },
                                 onLongClick = {
@@ -975,8 +975,8 @@ private fun TemplatesTab(style: JSONObject, onKept: (Boolean) -> Unit, onPick: (
                             .weight(1f)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF2E2E2E))
-                            .then(if (chosen) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier)
+                            .background(Palette.CardPressed)
+                            .then(if (chosen) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier)
                             .combinedClickable(
                                 onClick = { onPick(t) },
                                 onLongClick = { if (t !== DEFAULT_TEMPLATE) onKept(Favorites.toggle(context, "template", t.key)) },
@@ -1057,7 +1057,7 @@ private fun KindsRow(
         Box(Modifier.size(30.dp).clickable { onQuery("") }, contentAlignment = Alignment.Center) {
             Glyph(LucideIcons.Search, Palette.DockText, size = 18.dp, description = hint)
         }
-        Box(Modifier.padding(horizontal = 8.dp).size(1.dp, 16.dp).background(Color(0xFF444444)))
+        Box(Modifier.padding(horizontal = 8.dp).size(1.dp, 16.dp).background(Palette.Track))
         // the ones kept by a long press
         Box(Modifier.padding(end = 10.dp).size(28.dp).clickable(onClick = onKept), contentAlignment = Alignment.Center) {
             Glyph(LucideIcons.Bookmark, if (keptOn) Palette.Text else Palette.TextSecondary, size = 17.dp, description = "Favorites")
@@ -1427,7 +1427,7 @@ private fun GlowPart(vm: EditorViewModel, clipId: String) {
                 "Aa",
                 style = Type.BodyStrong.copy(
                     fontSize = 20.sp,
-                    color = Color.White,
+                    color = Palette.Text,
                     shadow = androidx.compose.ui.graphics.Shadow(Color.White, androidx.compose.ui.geometry.Offset.Zero, 18f),
                 ),
             )
@@ -1542,8 +1542,8 @@ private fun CurvePart(vm: EditorViewModel, clipId: String) {
 @Composable
 private fun StyleTile(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier.width(110.dp), content: @Composable () -> Unit) {
     Box(
-        modifier.height(40.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3A3A))
-            .then(if (selected) Modifier.border(1.5.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier)
+        modifier.height(40.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Field)
+            .then(if (selected) Modifier.border(1.5.dp, Palette.Selection, RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
@@ -1574,7 +1574,7 @@ private fun ArcWord(word: String) {
 private fun LookTile(look: TextLook, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Card)
-            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier)
+            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -1622,7 +1622,7 @@ internal fun SwatchRow(selected: String?, allowNone: Boolean = false, vm: Editor
         if (vm != null) {
             val picking = vm.pickColor != null
             Box(
-                Modifier.size(28.dp).clip(CircleShape).background(if (picking) Palette.Text else Palette.Card).clickable {
+                Modifier.size(28.dp).clip(CircleShape).background(if (picking) Palette.Inverse else Palette.Card).clickable {
                     if (picking) {
                         vm.pickColor = null
                     } else {
@@ -1631,19 +1631,19 @@ internal fun SwatchRow(selected: String?, allowNone: Boolean = false, vm: Editor
                     }
                 },
                 contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.Pipette, if (picking) Palette.Black else Palette.Text, size = 15.dp, description = "Pick a colour") }
+            ) { Glyph(LucideIcons.Pipette, if (picking) Palette.OnInverse else Palette.Text, size = 15.dp, description = "Pick a colour") }
         }
         Box(
             Modifier.size(28.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.sweepGradient(HUES))
                 .then(if (own || mixing) Modifier.border(2.dp, Palette.Text, CircleShape) else Modifier)
                 .clickable { mixing = !mixing },
         )
-        Box(Modifier.size(1.dp, 20.dp).background(Color(0x44FFFFFF)))
+        Box(Modifier.size(1.dp, 20.dp).background(Palette.Text.copy(alpha = 0.27f)))
         SWATCHES.forEach { hex ->
             val on = selected?.equals(hex, ignoreCase = true) == true
             Box(
                 Modifier.size(28.dp).clip(CircleShape).background(color(hex))
-                    .border(if (on) 2.dp else 0.5.dp, if (on) Palette.Accent else Color(0x55FFFFFF), CircleShape)
+                    .border(if (on) 2.dp else 0.5.dp, if (on) Palette.AccentInk else Palette.Text.copy(alpha = 0.33f), CircleShape)
                     .clickable { onPick(hex) },
             )
         }
@@ -1693,14 +1693,14 @@ private fun ColourMixer(start: String, onPick: (String) -> Unit) {
             drawCircle(Color.White, 7.dp.toPx(), at, style = Stroke(2.dp.toPx()))
         }
         Spacer(Modifier.width(12.dp))
-        Box(Modifier.size(36.dp).clip(CircleShape).background(Color.hsv(hue, saturation, brightness)).border(1.dp, Color(0x55FFFFFF), CircleShape))
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Color.hsv(hue, saturation, brightness)).border(1.dp, Palette.Text.copy(alpha = 0.33f), CircleShape))
     }
     androidx.compose.foundation.Canvas(
         Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(11.dp)).follow { x, _ -> hue = (x * 360f).coerceIn(0f, 359.9f) },
     ) {
         drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(HUES))
         drawCircle(
-            Color.White,
+            Palette.Selection,
             size.height / 2 - 2.dp.toPx(),
             androidx.compose.ui.geometry.Offset(hue / 360f * size.width, size.height / 2),
             style = Stroke(2.dp.toPx()),
@@ -1711,9 +1711,9 @@ private fun ColourMixer(start: String, onPick: (String) -> Unit) {
 @Composable
 private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Box(
-        Modifier.clip(RoundedCornerShape(6.dp)).background(if (on) Palette.Text else Palette.Card).clickable { onChange(!on) }
+        Modifier.clip(RoundedCornerShape(6.dp)).background(if (on) Palette.Inverse else Palette.Card).clickable { onChange(!on) }
             .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) { Text(label, style = Type.Small.copy(color = if (on) Palette.Black else Palette.Text, fontWeight = FontWeight.Medium)) }
+    ) { Text(label, style = Type.Small.copy(color = if (on) Palette.OnInverse else Palette.Text, fontWeight = FontWeight.Medium)) }
 }
 
 // ── Stickers ──

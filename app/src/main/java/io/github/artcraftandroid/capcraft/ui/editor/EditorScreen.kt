@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -214,6 +215,10 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
         if (vm.recording && vm.prompter.isNotBlank()) Teleprompter(vm.prompter)
         if (vm.toolSearch) ToolSearch(vm) { vm.toolSearch = false }
         if (vm.fullscreen) FullscreenPreview(vm)
+        if (vm.exportSheet || vm.previewScaleSheet || toolsMenuSheet || nerdStatsSheet) {
+            // a sheet owns the bottom of the screen: the update banner waits until it is closed
+            io.github.artcraftandroid.capcraft.ui.common.HoldUpdateBanner()
+        }
         if (vm.exportSheet) ExportSheet(vm, onExport = ::export)
         if (vm.previewScaleSheet) PreviewScaleSheet(vm)
         if (SaveTemplateRequest.open) SaveTemplateDialog(vm) { SaveTemplateRequest.open = false }
@@ -302,14 +307,14 @@ private fun TopBar(
                     maxLines = 1,
                     softWrap = false,
                     style = Type.Small.copy(
-                        color = if (activeTasks.isNotEmpty()) Palette.Accent else Palette.Text,
+                        color = if (activeTasks.isNotEmpty()) Palette.AccentInk else Palette.Text,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
                 )
                 Glyph(
                     MaterialIcons.ArrowDropDown,
-                    if (activeTasks.isNotEmpty()) Palette.Accent else Palette.Text,
+                    if (activeTasks.isNotEmpty()) Palette.AccentInk else Palette.Text,
                     size = 18.dp,
                 )
             }
@@ -345,7 +350,7 @@ private fun TopBar(
             val engineBusy by io.github.artcraftandroid.capcraft.engine.Busy.state.collectAsState()
             io.github.artcraftandroid.capcraft.ui.common.LoadingGauge(
                 busy = engineBusy || activeTasks.isNotEmpty(),
-                color = Palette.Accent,
+                color = Palette.AccentInk,
                 size = 14.dp,
             )
             Spacer(Modifier.width(4.dp))
@@ -438,7 +443,7 @@ private fun ToolsDropdownSheet(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Glyph(LucideIcons.Sparkles, Palette.Accent, size = 18.dp)
+                Glyph(LucideIcons.Sparkles, Palette.AccentInk, size = 18.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Studio Tools & Diagnostics",
@@ -538,7 +543,7 @@ private fun ToolsDropdownRow(
                 .background(Palette.Accent.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center,
         ) {
-            Glyph(icon, Palette.Accent, size = 18.dp)
+            Glyph(icon, Palette.AccentInk, size = 18.dp)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -550,7 +555,7 @@ private fun ToolsDropdownRow(
                 subtitle,
                 style = Type.Small.copy(
                     fontSize = 11.5.sp,
-                    color = if (highlight) Palette.Accent else Palette.TextSecondary,
+                    color = if (highlight) Palette.AccentInk else Palette.TextSecondary,
                 ),
             )
         }
@@ -588,7 +593,8 @@ fun resolutionLabel(short: Int): String = when {
  */
 @Composable
 fun Preview(vm: EditorViewModel, modifier: Modifier) {
-    BoxWithConstraints(modifier.background(Palette.EditorTop), contentAlignment = Alignment.Center) {
+    // the picture sits on the dark stage in every theme, so it is judged against the same surround
+    BoxWithConstraints(modifier.background(Palette.Stage), contentAlignment = Alignment.Center) {
         val t = vm.timeline
         if (t == null) {
             CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
@@ -869,7 +875,8 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
 }
 
 /**
- * Compact drop-down sheet in the Editor top bar for selecting Preview Quality (`Auto`, `Full 1/1`, `1/2`, `1/4`, `1/8`).
+ * The sheet under the Editor's gauge chip: the preview quality options side by side (`Auto`, `1/1`,
+ * `1/2`, `1/4`, `1/8`), and under them what the app is running right now.
  */
 @Composable
 private fun PreviewScaleSheet(vm: EditorViewModel) {
@@ -891,10 +898,10 @@ private fun PreviewScaleSheet(vm: EditorViewModel) {
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Glyph(LucideIcons.Gauge, Palette.Accent, size = 18.dp)
+                Glyph(LucideIcons.Gauge, Palette.AccentInk, size = 18.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Preview Quality (Currently 1/$effectiveDiv)",
+                    "Preview quality · now 1/$effectiveDiv",
                     style = Type.BodyStrong.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.weight(1f),
                 )
@@ -902,50 +909,57 @@ private fun PreviewScaleSheet(vm: EditorViewModel) {
                     Glyph(LucideIcons.X, Palette.DockText, size = 18.dp)
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Lower preview resolution keeps playback & shader effects smooth on mid/budget phones. Paused frames and Export always render at 100% full resolution.",
-                style = Type.Small.copy(fontSize = 12.sp),
-            )
-            Spacer(Modifier.height(12.dp))
-            io.github.artcraftandroid.capcraft.ui.PreviewScale.entries.forEach { opt ->
-                val selected = opt == active
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (selected) Palette.Accent.copy(alpha = 0.18f) else Palette.Card)
-                        .clickable {
-                            io.github.artcraftandroid.capcraft.ui.savePreviewScale(context, opt)
-                            if (opt == io.github.artcraftandroid.capcraft.ui.PreviewScale.AUTO) {
-                                vm.autoPreviewDivisor = if (vm.hasActiveEffects()) 4 else 2
-                            }
-                            io.github.artcraftandroid.capcraft.diag.SimpulLogManager.event(
-                                "preview",
-                                "editor preview scale changed to ${opt.name} (effective=1/${vm.effectivePreviewDivisor(Motion.PLAYING)})",
-                            )
-                            vm.message = "Preview quality: ${opt.label}"
-                            vm.previewScaleSheet = false
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
+            Spacer(Modifier.height(10.dp))
+            // Every option side by side: one tap, no list to read.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                io.github.artcraftandroid.capcraft.ui.PreviewScale.entries.forEach { opt ->
+                    val selected = opt == active
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (selected) Palette.Accent else Palette.Card)
+                            .clickable {
+                                io.github.artcraftandroid.capcraft.ui.savePreviewScale(context, opt)
+                                if (opt == io.github.artcraftandroid.capcraft.ui.PreviewScale.AUTO) {
+                                    vm.autoPreviewDivisor = if (vm.hasActiveEffects()) 4 else 2
+                                }
+                                io.github.artcraftandroid.capcraft.diag.SimpulLogManager.event(
+                                    "preview",
+                                    "editor preview scale changed to ${opt.name} (effective=1/${vm.effectivePreviewDivisor(Motion.PLAYING)})",
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
-                            opt.label,
+                            opt.badge,
+                            maxLines = 1,
+                            softWrap = false,
                             style = Type.BodyStrong.copy(
                                 fontSize = 14.sp,
-                                color = if (selected) Palette.Accent else Palette.Text,
+                                color = if (selected) Palette.OnAccent else Palette.Text,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             ),
                         )
-                        Text(opt.subtitle, style = Type.Small.copy(fontSize = 11.5.sp))
-                    }
-                    if (selected) {
-                        Glyph(LucideIcons.Check, Palette.Accent, size = 18.dp)
                     }
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "${active.label}: ${active.subtitle}. Export is always full quality.",
+                style = Type.Small.copy(fontSize = 12.sp),
+            )
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Divider))
+            Spacer(Modifier.height(12.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .then(Modifier.heightIn(max = 340.dp))
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            ) {
+                io.github.artcraftandroid.capcraft.ui.common.RunningProcesses()
             }
         }
     }
@@ -985,7 +999,7 @@ private fun PlayBar(vm: EditorViewModel) {
                 ) {
                     Glyph(
                         if (onKey) LucideIcons.DiamondMinus else LucideIcons.DiamondPlus,
-                        if (!inside) Palette.Disabled else if (onKey) Palette.Accent else Palette.DockText,
+                        if (!inside) Palette.Disabled else if (onKey) Palette.AccentInk else Palette.DockText,
                         size = 24.dp,
                         description = if (onKey) "Remove keyframe" else "Add keyframe",
                     )
@@ -1036,17 +1050,17 @@ private fun LinkageGlyph(on: Boolean) {
 
 @Composable
 private fun FullscreenPreview(vm: EditorViewModel) {
-    Column(Modifier.fillMaxSize().background(Palette.Black).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Palette.Stage).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) { Preview(vm, Modifier.fillMaxSize()) }
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {
-                Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.Text, size = 26.dp)
+                Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.OnStage, size = 26.dp)
             }
-            Text(clock(vm.playhead), style = Type.Small.copy(color = Palette.Text))
+            Text(clock(vm.playhead), style = Type.Small.copy(color = Palette.OnStage))
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) { Scrubber(vm) }
-            Text(clock(vm.timeline?.durationUs ?: 0), style = Type.Small)
+            Text(clock(vm.timeline?.durationUs ?: 0), style = Type.Small.copy(color = Palette.OnStageSecondary))
             Box(Modifier.size(40.dp).clickable { vm.fullscreen = false }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Minimize, Palette.Text, size = 20.dp, description = "Exit full screen")
+                Glyph(LucideIcons.Minimize, Palette.OnStage, size = 20.dp, description = "Exit full screen")
             }
         }
     }
@@ -1077,10 +1091,10 @@ private fun Scrubber(vm: EditorViewModel) {
         val r = 8.dp.toPx()
         val cy = size.height / 2
         val x = r + (size.width - 2 * r) * fraction
-        drawLine(Color(0xFF5A5A5A), Offset(r, cy), Offset(size.width - r, cy), 1.5.dp.toPx())
-        drawLine(Color.White, Offset(r, cy), Offset(x, cy), 1.5.dp.toPx())
-        drawCircle(Palette.Black, r - 1.dp.toPx(), Offset(x, cy))
-        drawCircle(Color.White, r - 1.dp.toPx(), Offset(x, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        drawLine(Palette.OnStage.copy(alpha = 0.33f), Offset(r, cy), Offset(size.width - r, cy), 1.5.dp.toPx())
+        drawLine(Palette.OnStage, Offset(r, cy), Offset(x, cy), 1.5.dp.toPx())
+        drawCircle(Palette.Stage, r - 1.dp.toPx(), Offset(x, cy))
+        drawCircle(Palette.OnStage, r - 1.dp.toPx(), Offset(x, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }
 }
 
@@ -1094,7 +1108,7 @@ private fun Busy(label: String) {
             Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Panel).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(32.dp), strokeWidth = 2.5.dp)
+            CircularProgressIndicator(color = Palette.AccentInk, modifier = Modifier.size(32.dp), strokeWidth = 2.5.dp)
             Spacer(Modifier.height(12.dp))
             Text(label, style = Type.Body)
         }
@@ -1137,7 +1151,7 @@ private fun Teleprompter(script: String) {
             Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000))
                 .verticalScroll(scroll, enabled = false).padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Text(script, style = Type.Title.copy(fontSize = 22.sp, lineHeight = 30.sp, color = Color.White))
+            Text(script, style = Type.Title.copy(fontSize = 22.sp, lineHeight = 30.sp, color = Palette.OnStage))
         }
     }
 }

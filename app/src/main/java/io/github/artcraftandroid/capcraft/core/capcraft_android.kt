@@ -855,6 +855,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_assist_cancel(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_assist_cancel_warm(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_assist_delete(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_assist_download(
@@ -864,6 +866,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_func_assist_recommended(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_assist_release(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_assist_warm(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_detect_beats(
     ): Int
@@ -1460,6 +1464,8 @@ internal object UniffiLib {
     ): Byte
     external fun uniffi_capcraft_android_fn_func_assist_cancel(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_assist_cancel_warm(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_func_assist_delete(`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_assist_download(`id`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1469,6 +1475,8 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_func_assist_recommended(`totalRamMb`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_assist_release(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_assist_warm(`modelId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_detect_beats(`path`: RustBuffer.ByValue,`project`: RustBuffer.ByValue,`fromUs`: Long,`toUs`: Long,`dense`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1745,7 +1753,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_update_verify_manifest() and 0xFFFF) != 39559) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_capcraft_android_checksum_func_assist_cancel() and 0xFFFF) != 12088) {
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_cancel() and 0xFFFF) != 64928) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_cancel_warm() and 0xFFFF) != 5213) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_assist_delete() and 0xFFFF) != 12195) {
@@ -1761,6 +1772,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_assist_release() and 0xFFFF) != 13195) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_assist_warm() and 0xFFFF) != 11188) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_detect_beats() and 0xFFFF) != 11618) {
@@ -1985,7 +1999,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_body_effect() and 0xFFFF) != 32359) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_cancel_background() and 0xFFFF) != 58701) {
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_cancel_background() and 0xFFFF) != 42012) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_cancel_smart_strokes() and 0xFFFF) != 23825) {
@@ -3239,7 +3253,9 @@ public interface MobileSessionInterface {
     fun `bodyEffect`(`clipId`: kotlin.String, `kind`: kotlin.String, `listener`: SpeechListener)
     
     /**
-     * Stops a background removal in progress.
+     * Stops a background removal in progress and puts the clip back as it
+     * was: the cutout went on before its masks were found, and a cutout with
+     * no masks is not what anyone asked for.
      */
     fun `cancelBackground`()
     
@@ -3991,7 +4007,9 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
 
     
     /**
-     * Stops a background removal in progress.
+     * Stops a background removal in progress and puts the clip back as it
+     * was: the cutout went on before its masks were found, and a cutout with
+     * no masks is not what anyone asked for.
      */override fun `cancelBackground`()
         = 
     callWithHandle {
@@ -7185,6 +7203,12 @@ data class AssistPlan (
      * The request read as Indonesian.
      */
     var `indonesian`: kotlin.Boolean
+    , 
+    /**
+     * Sound effects the plan adds: the app places these itself, from its
+     * sound library, after [`MobileSession::assist_apply`].
+     */
+    var `sfx`: List<AssistSfx>
     
 ){
     
@@ -7205,6 +7229,7 @@ public object FfiConverterTypeAssistPlan: FfiConverterRustBuffer<AssistPlan> {
             FfiConverterSequenceString.read(buf),
             FfiConverterSequenceString.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeAssistSfx.read(buf),
         )
     }
 
@@ -7212,7 +7237,8 @@ public object FfiConverterTypeAssistPlan: FfiConverterRustBuffer<AssistPlan> {
             FfiConverterULong.allocationSize(value.`token`) +
             FfiConverterSequenceString.allocationSize(value.`steps`) +
             FfiConverterSequenceString.allocationSize(value.`skipped`) +
-            FfiConverterBoolean.allocationSize(value.`indonesian`)
+            FfiConverterBoolean.allocationSize(value.`indonesian`) +
+            FfiConverterSequenceTypeAssistSfx.allocationSize(value.`sfx`)
     )
 
     override fun write(value: AssistPlan, buf: ByteBuffer) {
@@ -7220,6 +7246,62 @@ public object FfiConverterTypeAssistPlan: FfiConverterRustBuffer<AssistPlan> {
             FfiConverterSequenceString.write(value.`steps`, buf)
             FfiConverterSequenceString.write(value.`skipped`, buf)
             FfiConverterBoolean.write(value.`indonesian`, buf)
+            FfiConverterSequenceTypeAssistSfx.write(value.`sfx`, buf)
+    }
+}
+
+
+
+/**
+ * One sound effect of a plan.
+ */
+data class AssistSfx (
+    /**
+     * What to look for in the sound library, in words.
+     */
+    var `query`: kotlin.String
+    , 
+    /**
+     * Where it starts on the timeline, in microseconds.
+     */
+    var `atUs`: kotlin.Long
+    , 
+    /**
+     * Its volume in percent, or -1 for the library's own.
+     */
+    var `volumePercent`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAssistSfx: FfiConverterRustBuffer<AssistSfx> {
+    override fun read(buf: ByteBuffer): AssistSfx {
+        return AssistSfx(
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AssistSfx) = (
+            FfiConverterString.allocationSize(value.`query`) +
+            FfiConverterLong.allocationSize(value.`atUs`) +
+            FfiConverterInt.allocationSize(value.`volumePercent`)
+    )
+
+    override fun write(value: AssistSfx, buf: ByteBuffer) {
+            FfiConverterString.write(value.`query`, buf)
+            FfiConverterLong.write(value.`atUs`, buf)
+            FfiConverterInt.write(value.`volumePercent`, buf)
     }
 }
 
@@ -9335,6 +9417,34 @@ public object FfiConverterSequenceTypeAssistModel: FfiConverterRustBuffer<List<A
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeAssistSfx: FfiConverterRustBuffer<List<AssistSfx>> {
+    override fun read(buf: ByteBuffer): List<AssistSfx> {
+        val len = buf.getInt()
+        return List<AssistSfx>(len) {
+            FfiConverterTypeAssistSfx.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AssistSfx>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAssistSfx.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AssistSfx>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAssistSfx.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeClipBox: FfiConverterRustBuffer<List<ClipBox>> {
     override fun read(buf: ByteBuffer): List<ClipBox> {
         val len = buf.getInt()
@@ -9850,11 +9960,24 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
     
 
         /**
-         * Stops a download or a plan being written.
+         * Stops a download or a plan being written, including a plan still waiting
+         * for its turn. A warm-up is left alone (see [`assist_cancel_warm`]).
          */ fun `assistCancel`()
         = 
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_capcraft_android_fn_func_assist_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Stops the warm-up only ("Preparing AI model"), never a plan being written.
+         */ fun `assistCancelWarm`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_assist_cancel_warm(
     
         _status)
 }
@@ -9927,6 +10050,23 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
     UniffiLib.uniffi_capcraft_android_fn_func_assist_release(
     
         _status)
+}
+    
+    
+
+        /**
+         * Loads model `model_id` and reads the fixed part of the prompt now, so the
+         * first plan only has the request to read. Blocks for as long as that takes:
+         * call it off the main thread, when the sheet opens. Does nothing if the
+         * model is not downloaded or something else is using the slot.
+         */
+    @Throws(MobileException::class) fun `assistWarm`(`modelId`: kotlin.String)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_assist_warm(
+    
+        
+        FfiConverterString.lower(`modelId`),_status)
 }
     
     

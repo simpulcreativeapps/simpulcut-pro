@@ -136,6 +136,17 @@ impl Brushes {
         self.gate.cancel();
     }
 
+    /// The cancel epoch: read it when a job is asked for, and check
+    /// [`Self::cancelled_since`] when its turn comes.
+    pub fn epoch(&self) -> u64 {
+        self.gate.epoch()
+    }
+
+    /// Whether a cancel came after `epoch`.
+    pub fn cancelled_since(&self, epoch: u64) -> bool {
+        self.gate.cancelled_since(epoch)
+    }
+
     fn brush(
         &self,
         cancel: &AtomicBool,

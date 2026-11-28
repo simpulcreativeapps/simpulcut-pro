@@ -90,7 +90,7 @@ fun BatchEditPanel(vm: EditorViewModel) {
                 Glyph(LucideIcons.Check, Palette.Text, size = 26.dp, description = "Done")
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF2E2E2E)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.CardPressed))
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             items(alive, key = { it.first }) { (id, start) ->
                 CaptionLine(
@@ -101,7 +101,7 @@ fun BatchEditPanel(vm: EditorViewModel) {
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF2E2E2E)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.CardPressed))
         // what can be done to several lines at once
         Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             if (picking) {
@@ -138,7 +138,7 @@ private fun CaptionLine(vm: EditorViewModel, id: String, start: Long, current: B
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (current) Color(0xFF333333) else Palette.Panel)
+            .background(if (current) Palette.Raised else Palette.Panel)
             .clickable { if (tick != null) onTick() else { vm.selected = id; vm.scrub(start) } }
             .padding(horizontal = 14.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -146,7 +146,7 @@ private fun CaptionLine(vm: EditorViewModel, id: String, start: Long, current: B
         if (tick != null) {
             Box(
                 Modifier.size(20.dp).clip(CircleShape)
-                    .then(if (tick) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
+                    .then(if (tick) Modifier.background(Palette.AccentInk) else Modifier.border(1.5.dp, Palette.TextSecondary, CircleShape)),
                 contentAlignment = Alignment.Center,
             ) { if (tick) Glyph(LucideIcons.Check, Color.Black, size = 13.dp) }
             Spacer(Modifier.width(10.dp))
@@ -172,7 +172,7 @@ private fun CaptionLine(vm: EditorViewModel, id: String, start: Long, current: B
             },
             enabled = tick == null,
             textStyle = Type.Body.copy(color = if (current) Palette.Text else Palette.TextSecondary, fontSize = 15.sp),
-            cursorBrush = SolidColor(Palette.Accent),
+            cursorBrush = SolidColor(Palette.AccentInk),
             modifier = Modifier.weight(1f).padding(vertical = 10.dp),
         )
     }

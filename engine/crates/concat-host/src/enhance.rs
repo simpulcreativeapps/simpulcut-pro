@@ -237,6 +237,17 @@ impl Enhancers {
         self.gate.cancel();
     }
 
+    /// The cancel epoch: read it when a job is asked for, and check
+    /// [`Self::cancelled_since`] when its turn comes.
+    pub fn epoch(&self) -> u64 {
+        self.gate.epoch()
+    }
+
+    /// Whether a cancel came after `epoch`.
+    pub fn cancelled_since(&self, epoch: u64) -> bool {
+        self.gate.cancelled_since(epoch)
+    }
+
     /// Whether the model is on disk.
     pub fn installed(&self) -> bool {
         models::installed(&self.data, ModelId::Enhance)

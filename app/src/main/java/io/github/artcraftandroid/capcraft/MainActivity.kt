@@ -162,12 +162,15 @@ private fun App(shared: List<Uri>, consumeShared: () -> Unit) {
                 close = { screen = Screen.Home },
                 openFullEditor = { screen = Screen.Editor(s.path) },
             )
-            is Screen.Editor -> EditorScreen(
-                path = s.path,
-                incoming = s.incoming,
-                then = s.then,
-                close = { screen = Screen.Home },
-            )
+            is Screen.Editor -> {
+                io.github.artcraftandroid.capcraft.ui.editor.EditorSystemBars()
+                EditorScreen(
+                    path = s.path,
+                    incoming = s.incoming,
+                    then = s.then,
+                    close = { screen = Screen.Home },
+                )
+            }
         }
         io.github.artcraftandroid.capcraft.ui.common.MediaPickerHost()
     }
@@ -175,7 +178,7 @@ private fun App(shared: List<Uri>, consumeShared: () -> Unit) {
 
 @Composable
 private fun Loading() {
-    Box(Modifier.fillMaxSize().background(Palette.Black), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Palette.Chrome), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = Palette.Accent)
     }
 }
@@ -183,7 +186,7 @@ private fun Loading() {
 @Composable
 private fun Failed(message: String) {
     LaunchedEffect(message) { io.github.artcraftandroid.capcraft.diag.SimpulLogManager.e("engine", "editor could not start: $message") }
-    Box(Modifier.fillMaxSize().background(Palette.Black), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Palette.Chrome), contentAlignment = Alignment.Center) {
         io.github.artcraftandroid.capcraft.ui.common.ErrorReportDialog("The editor could not start", message, null)
     }
 }

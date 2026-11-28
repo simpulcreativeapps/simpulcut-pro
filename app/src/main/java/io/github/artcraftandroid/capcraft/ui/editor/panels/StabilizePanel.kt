@@ -391,7 +391,7 @@ fun StabilizePanel(vm: EditorViewModel) {
                     Text(
                         text = label,
                         style = Type.Small.copy(
-                            color = if (selected) Palette.Accent else Palette.TextSecondary,
+                            color = if (selected) Palette.AccentInk else Palette.TextSecondary,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             fontSize = 12.5.sp,
                         ),
@@ -540,19 +540,19 @@ private fun StopSlider(chosen: Int, count: Int, enabled: Boolean, onChoose: (Int
         val f = if (rawF.isNaN()) 0f else rawF.coerceIn(0f, 1f)
         val activeX = (w * f).coerceIn(0f, w)
 
-        drawLine(Color(0xFF4A4A4A), Offset(0f, cy), Offset(w, cy), 2.dp.toPx())
+        drawLine(Palette.Track, Offset(0f, cy), Offset(w, cy), 2.dp.toPx())
         if (activeX > 0f) {
-            drawLine(Palette.Accent, Offset(0f, cy), Offset(activeX, cy), 2.dp.toPx())
+            drawLine(Palette.AccentInk, Offset(0f, cy), Offset(activeX, cy), 2.dp.toPx())
         }
         for (i in 0 until count) {
             val x = w * i.toFloat() / maxIndex.toFloat()
-            val tickColor = if (x <= activeX + 0.5f) Palette.Accent else Color(0xFF6A6A6A)
+            val tickColor = if (x <= activeX + 0.5f) Palette.AccentInk else Palette.TextTertiary
             drawLine(tickColor, Offset(x, cy - 3.5.dp.toPx()), Offset(x, cy + 3.5.dp.toPx()), 1.5.dp.toPx())
         }
         val r = 8.dp.toPx()
         drawCircle(Palette.DockSelected, r, Offset(activeX, cy))
         drawCircle(
-            if (enabled) Palette.Accent else Color(0xFF888888),
+            if (enabled) Palette.AccentInk else Palette.TextSecondary,
             r - 1.dp.toPx(),
             Offset(activeX, cy),
             style = Stroke(2.2.dp.toPx()),

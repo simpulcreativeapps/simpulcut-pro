@@ -119,11 +119,11 @@ fun PhotoTab(
             Spacer(Modifier.width(16.dp))
             Column {
                 Text("Edit photo", style = ink(18f, FontWeight.SemiBold, colors.onInk))
-                Text("Pick a photo and edit it without a timeline", style = ink(12.5f, color = colors.onInk.copy(alpha = 0.75f)))
+                Text("Pick a photo and start editing", style = ink(12.5f, color = colors.onInk.copy(alpha = 0.75f)))
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text("Tools", style = ink(15f, FontWeight.SemiBold), modifier = Modifier.padding(start = 18.dp, bottom = 4.dp))
+        Text("Or start with a tool", style = ink(15f, FontWeight.SemiBold), modifier = Modifier.padding(start = 18.dp, bottom = 4.dp))
         PHOTO_HOME_TOOLS.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                 row.forEach { t ->
@@ -148,14 +148,14 @@ fun PhotoTab(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Photo projects", style = ink(15f, FontWeight.SemiBold), modifier = Modifier.padding(start = 18.dp, bottom = 8.dp))
+        Text("Your photos", style = ink(15f, FontWeight.SemiBold), modifier = Modifier.padding(start = 18.dp, bottom = 8.dp))
         val list = photoProjects
         when {
             list == null -> Box(Modifier.fillMaxWidth().height(90.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = colors.ink, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
             }
             list.isEmpty() -> Text(
-                "Photos you edit show up here.",
+                "Photos you edit are kept here so you can come back to them.",
                 style = ink(13f, color = colors.muted),
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
             )

@@ -214,6 +214,7 @@ pub fn download_speech_model(
     std::thread::Builder::new()
         .name("capcraft-download".to_owned())
         .spawn(move || {
+            let _report = crate::PanicReport::new(&listener);
             let report = |progress: DownloadProgress| report_download(&listener, progress);
             let result = if family == "whisper" {
                 transcriber().download_model(&dirs, &id, report)
@@ -357,6 +358,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-captions".to_owned())
             .spawn(move || {
+                let _report = crate::PanicReport::new(&listener);
                 if lyrics {
                     let count = windows.len() as f32;
                     for (index, (_, _, request)) in windows.iter_mut().enumerate() {
@@ -505,6 +507,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-transcript".to_owned())
             .spawn(move || {
+                let _report = crate::PanicReport::transcript(&listener);
                 let count = windows.len() as f32;
                 let mut lines: Vec<TranscriptLine> = Vec::new();
                 for (index, (start, speed, request)) in windows.iter().enumerate() {
@@ -610,6 +613,7 @@ fn speak_onto(
     std::thread::Builder::new()
         .name("capcraft-speech".to_owned())
         .spawn(move || {
+            let _report = crate::PanicReport::new(&listener);
             let request = SpeakRequest {
                 model_id,
                 voice,
@@ -802,6 +806,7 @@ impl MobileSession {
         std::thread::Builder::new()
             .name("capcraft-captions".to_owned())
             .spawn(move || {
+                let _report = crate::PanicReport::new(&listener);
                 let count = lines.len() as f32;
                 let mut readings = Vec::new();
                 for (index, line) in lines.iter().enumerate() {

@@ -129,11 +129,11 @@ fun AutoCutPanel(vm: EditorViewModel) {
                         .padding(bottom = 7.dp)
                         .clip(RoundedCornerShape(11.dp))
                         .background(
-                            if (isSelected) Palette.Accent.copy(alpha = 0.16f) else Color(0xFF1F222E),
+                            if (isSelected) Palette.Accent.copy(alpha = 0.16f) else Palette.on(Color(0xFF1F222E), Palette.Card),
                         )
                         .border(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) Palette.Accent else Color(0xFF303546),
+                            color = if (isSelected) Palette.AccentInk else Palette.on(Color(0xFF303546), Palette.Field),
                             shape = RoundedCornerShape(11.dp),
                         )
                         .clickable(enabled = !isRunning) {
@@ -148,7 +148,7 @@ fun AutoCutPanel(vm: EditorViewModel) {
                             .size(32.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(
-                                if (isSelected) Palette.Accent else Color(0xFF2B3042),
+                                if (isSelected) Palette.Accent else Palette.on(Color(0xFF2B3042), Palette.Field),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -169,7 +169,7 @@ fun AutoCutPanel(vm: EditorViewModel) {
                             style.label,
                             style = Type.BodyStrong.copy(
                                 fontSize = 13.8.sp,
-                                color = if (isSelected) Palette.Accent else Palette.Text,
+                                color = if (isSelected) Palette.AccentInk else Palette.Text,
                             ),
                         )
                         Spacer(Modifier.height(2.dp))
@@ -208,11 +208,11 @@ fun AutoCutPanel(vm: EditorViewModel) {
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(
-                                if (isSelected) Palette.Accent else Color(0xFF1F222E),
+                                if (isSelected) Palette.Accent else Palette.on(Color(0xFF1F222E), Palette.Card),
                             )
                             .border(
                                 width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) Palette.Accent else Color(0xFF303546),
+                                color = if (isSelected) Palette.AccentInk else Palette.on(Color(0xFF303546), Palette.Field),
                                 shape = RoundedCornerShape(10.dp),
                             )
                             .clickable(enabled = !isRunning) {
@@ -254,8 +254,8 @@ fun AutoCutPanel(vm: EditorViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF191D2A))
-                        .border(1.dp, Palette.Accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                        .background(Palette.on(Color(0xFF191D2A), Palette.Panel))
+                        .border(1.dp, Palette.AccentInk.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
                         .padding(12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -268,7 +268,7 @@ fun AutoCutPanel(vm: EditorViewModel) {
                             "${(smooth * 100f).toInt()}%",
                             style = Type.BodyStrong.copy(
                                 fontSize = 13.sp,
-                                color = Palette.Accent,
+                                color = Palette.AccentInk,
                                 fontFamily = FontFamily.Monospace,
                             ),
                         )

@@ -12,12 +12,17 @@
 //! only ever stop the job that is actually running and a new job can never be
 //! un-cancelled by a stale start or stopped by a stale cancel.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// The slot: at most one running job, identified by its own cancel flag.
 pub struct SingleFlight {
     slot: Mutex<Option<Arc<AtomicBool>>>,
+    /// Bumped by every [`SingleFlight::cancel`]. A job still waiting to start
+    /// (queued behind another heavy job, before its `begin`) has no flag in the
+    /// slot for a cancel to set: it reads the epoch when it is asked for and
+    /// again when its turn comes, and a change means it was cancelled.
+    epoch: AtomicU64,
 }
 
 impl Default for SingleFlight {
@@ -31,6 +36,7 @@ impl SingleFlight {
     pub fn new() -> Self {
         Self {
             slot: Mutex::new(None),
+            epoch: AtomicU64::new(0),
         }
     }
 
@@ -90,8 +96,21 @@ impl SingleFlight {
         self.slot.lock().map(|slot| slot.is_some()).unwrap_or(false)
     }
 
-    /// Cancels the running job. Idle is a harmless no-op.
+    /// The cancel epoch now; see [`SingleFlight::cancelled_since`].
+    pub fn epoch(&self) -> u64 {
+        self.epoch.load(Ordering::Relaxed)
+    }
+
+    /// Whether a cancel came after `epoch` was read: a job asked for then and
+    /// only starting now was cancelled while it waited.
+    pub fn cancelled_since(&self, epoch: u64) -> bool {
+        self.epoch.load(Ordering::Relaxed) != epoch
+    }
+
+    /// Cancels the running job, and any job asked for before now that has not
+    /// started yet. Idle is a harmless no-op.
     pub fn cancel(&self) {
+        self.epoch.fetch_add(1, Ordering::Relaxed);
         if let Ok(slot) = self.slot.lock()
             && let Some(cancel) = slot.as_ref()
         {
@@ -272,6 +291,18 @@ mod tests {
         std::mem::forget(Tripwire::arm(&dir));
         assert!(Tripwire::tripped(&dir), "left by a job that never ended");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_cancel_reaches_a_job_still_waiting_to_start() {
+        let flight = Arc::new(SingleFlight::new());
+        // asked for, queued behind other work: nothing in the slot yet
+        let asked = flight.epoch();
+        flight.cancel();
+        assert!(flight.cancelled_since(asked), "cancelled while it waited");
+        // a job asked for after the cancel is not
+        let later = flight.epoch();
+        assert!(!flight.cancelled_since(later));
     }
 
     #[test]

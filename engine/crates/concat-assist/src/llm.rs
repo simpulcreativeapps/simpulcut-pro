@@ -13,7 +13,9 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use ort::session::{Session, SessionInputValue};
+use std::sync::Arc;
+
+use ort::session::{RunOptions, Session, SessionInputValue};
 use ort::value::{DynValue, Tensor, TensorElementType, ValueType};
 use tokenizers::Tokenizer;
 
@@ -34,10 +36,27 @@ pub struct Llm {
     head_dim: usize,
     position_ids: bool,
     stop_ids: Vec<u32>,
+    /// The fixed start of every prompt (rules and examples) already read: its
+    /// tokens and each layer's key/value cache after them. Reading it is most
+    /// of a request's time on a phone, and it is the same every time.
+    prefix: Option<Prefix>,
+    /// What every run goes through; [`Llm::stopper`] hands it out so another
+    /// thread can stop a run mid-way (reading a long prompt is one run that
+    /// takes most of a minute on a phone).
+    stop: Arc<RunOptions>,
     /// The last answer's timing: prompt tokens and how long they took, then
     /// tokens made and how long those took.
     pub last_stats: (usize, std::time::Duration, usize, std::time::Duration),
 }
+
+/// A prompt start already read: its tokens and every layer's cache after it.
+struct Prefix {
+    tokens: Vec<i64>,
+    kv: Vec<(Vec<f32>, Vec<f32>)>,
+}
+
+/// One step's cache, a pair per layer.
+type Past = Vec<(DynValue, DynValue)>;
 
 /// Why generation stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,8 +141,21 @@ impl Llm {
             head_dim,
             position_ids,
             stop_ids,
+            prefix: None,
+            stop: Arc::new(RunOptions::new().map_err(|error| format!("onnx runtime: {error}"))?),
             last_stats: Default::default(),
         })
+    }
+
+    /// Stops the run in progress, and every run after it until [`Llm::resume`]:
+    /// `stopper().terminate()` from any thread.
+    pub fn stopper(&self) -> Arc<RunOptions> {
+        Arc::clone(&self.stop)
+    }
+
+    /// Lets runs go again after a stop.
+    pub fn resume(&self) {
+        let _ = self.stop.unterminate();
     }
 
     /// How many tokens `text` is.
@@ -139,29 +171,153 @@ impl Llm {
         Ok(encoding.get_ids().iter().map(|&id| id as i64).collect())
     }
 
-    /// Continues `prompt` (already in the model's chat format) by up to
-    /// `max_new` tokens, stopping early when the model ends its answer, when
-    /// `complete` says the text so far is whole, when `cancel` is set or at
-    /// `deadline`. Returns the new text and why it stopped.
+    /// Reads `prefix` now, if it is not the one already read, so the next
+    /// [`Llm::generate`] with it only reads its own part. For while the person
+    /// is still typing.
+    pub fn warm(&mut self, prefix: &str) -> Result<(), String> {
+        let tokens = self.encode(prefix)?;
+        self.ensure_prefix(&tokens)
+    }
+
+    fn ensure_prefix(&mut self, tokens: &[i64]) -> Result<(), String> {
+        if tokens.is_empty() || self.prefix.as_ref().is_some_and(|held| held.tokens == tokens) {
+            return Ok(());
+        }
+        self.prefix = None;
+        let past = self.empty_past()?;
+        let (_, past) = self.forward(tokens, past, 0)?;
+        let mut kv = Vec::with_capacity(past.len());
+        for (key, value) in &past {
+            kv.push((Self::read(key)?, Self::read(value)?));
+        }
+        self.prefix = Some(Prefix { tokens: tokens.to_vec(), kv });
+        Ok(())
+    }
+
+    fn read(value: &DynValue) -> Result<Vec<f32>, String> {
+        let (_, data) = value
+            .try_extract_tensor::<f32>()
+            .map_err(|error| format!("cache: {error}"))?;
+        Ok(data.to_vec())
+    }
+
+    /// A fresh cache holding the read prefix, and its length.
+    fn past_from_prefix(&self) -> Result<(Past, usize), String> {
+        let Some(prefix) = &self.prefix else {
+            return Ok((self.empty_past()?, 0));
+        };
+        let len = prefix.tokens.len();
+        let shape = [1usize, self.kv_heads, len, self.head_dim];
+        let mut past = Vec::with_capacity(prefix.kv.len());
+        for (key, value) in &prefix.kv {
+            let key = Tensor::from_array((shape, key.clone()))
+                .map_err(|error| format!("cache: {error}"))?
+                .into_dyn();
+            let value = Tensor::from_array((shape, value.clone()))
+                .map_err(|error| format!("cache: {error}"))?
+                .into_dyn();
+            past.push((key, value));
+        }
+        Ok((past, len))
+    }
+
+    fn empty_past(&self) -> Result<Past, String> {
+        let mut past = Vec::with_capacity(self.layers.len());
+        for _ in &self.layers {
+            past.push((self.empty_cache()?, self.empty_cache()?));
+        }
+        Ok(past)
+    }
+
+    /// Runs `fresh` after `past_len` cached positions: the most likely next
+    /// token and the cache with `fresh` added.
+    fn forward(&mut self, fresh: &[i64], mut past: Past, past_len: usize) -> Result<(u32, Past), String> {
+        let n = fresh.len();
+        let mut inputs: Vec<(std::borrow::Cow<'static, str>, SessionInputValue<'_>)> =
+            Vec::with_capacity(3 + 2 * self.layers.len());
+        inputs.push((
+            "input_ids".into(),
+            Tensor::from_array(([1usize, n], fresh.to_vec()))
+                .map_err(|error| format!("input_ids: {error}"))?
+                .into(),
+        ));
+        inputs.push((
+            "attention_mask".into(),
+            Tensor::from_array(([1usize, past_len + n], vec![1i64; past_len + n]))
+                .map_err(|error| format!("attention_mask: {error}"))?
+                .into(),
+        ));
+        if self.position_ids {
+            let positions: Vec<i64> = (past_len..past_len + n).map(|p| p as i64).collect();
+            inputs.push((
+                "position_ids".into(),
+                Tensor::from_array(([1usize, n], positions))
+                    .map_err(|error| format!("position_ids: {error}"))?
+                    .into(),
+            ));
+        }
+        for (layer, (key, value)) in self.layers.iter().zip(past.drain(..)) {
+            inputs.push((layer.past_key.clone().into(), key.into()));
+            inputs.push((layer.past_value.clone().into(), value.into()));
+        }
+        let stop = Arc::clone(&self.stop);
+        let mut outputs = self.session.run_with_options(inputs, &*stop).map_err(|error| {
+            let text = error.to_string();
+            if text.contains("terminate") {
+                "cancelled".to_owned()
+            } else {
+                format!("language model: {text}")
+            }
+        })?;
+        let next = {
+            let logits = outputs
+                .get("logits")
+                .ok_or("language model: no logits output")?;
+            let (shape, data) = logits
+                .try_extract_tensor::<f32>()
+                .map_err(|error| format!("logits: {error}"))?;
+            let vocab = *shape.last().ok_or("logits: no shape")? as usize;
+            if vocab == 0 || data.len() < vocab {
+                return Err("logits: empty".to_owned());
+            }
+            argmax(&data[data.len() - vocab..]) as u32
+        };
+        let mut present = Vec::with_capacity(self.layers.len());
+        for layer in &self.layers {
+            let key = outputs
+                .remove(&layer.present_key)
+                .ok_or_else(|| format!("language model: no {}", layer.present_key))?;
+            let value = outputs
+                .remove(&layer.present_value)
+                .ok_or_else(|| format!("language model: no {}", layer.present_value))?;
+            present.push((key, value));
+        }
+        Ok((next, present))
+    }
+
+    /// Continues `prefix` + `rest` (already in the model's chat format) by up
+    /// to `max_new` tokens, stopping early when the model ends its answer,
+    /// when `complete` says the text so far is whole, when `cancel` is set or
+    /// at `deadline`. `prefix` is read once and kept (see [`Llm::warm`]); only
+    /// `rest` is read each time. Returns the new text and why it stopped.
     pub fn generate(
         &mut self,
-        prompt: &str,
+        prefix: &str,
+        rest: &str,
         max_new: usize,
         cancel: &AtomicBool,
         deadline: Instant,
         complete: &mut dyn FnMut(&str) -> bool,
     ) -> Result<(String, Stop), String> {
-        let mut fresh = self.encode(prompt)?;
+        let started = Instant::now();
+        let prefix_tokens = self.encode(prefix)?;
+        self.ensure_prefix(&prefix_tokens)?;
+        let mut fresh = self.encode(rest)?;
         if fresh.is_empty() {
             return Err("empty prompt".to_owned());
         }
-        let mut past: Vec<(DynValue, DynValue)> = Vec::with_capacity(self.layers.len());
-        for _ in &self.layers {
-            past.push((self.empty_cache()?, self.empty_cache()?));
-        }
-        let mut past_len = 0usize;
-        let prompt_tokens = fresh.len();
-        let started = Instant::now();
+        let (mut past, mut past_len) = self.past_from_prefix()?;
+        let prompt_tokens = past_len + fresh.len();
         let mut prefill = std::time::Duration::ZERO;
         let mut made: Vec<u32> = Vec::new();
         let mut text = String::new();
@@ -173,62 +329,9 @@ impl Llm {
                 break Stop::Time;
             }
             let n = fresh.len();
-            let mut inputs: Vec<(std::borrow::Cow<'static, str>, SessionInputValue<'_>)> =
-                Vec::with_capacity(3 + 2 * self.layers.len());
-            inputs.push((
-                "input_ids".into(),
-                Tensor::from_array(([1usize, n], fresh.clone()))
-                    .map_err(|error| format!("input_ids: {error}"))?
-                    .into(),
-            ));
-            inputs.push((
-                "attention_mask".into(),
-                Tensor::from_array(([1usize, past_len + n], vec![1i64; past_len + n]))
-                    .map_err(|error| format!("attention_mask: {error}"))?
-                    .into(),
-            ));
-            if self.position_ids {
-                let positions: Vec<i64> = (past_len..past_len + n).map(|p| p as i64).collect();
-                inputs.push((
-                    "position_ids".into(),
-                    Tensor::from_array(([1usize, n], positions))
-                        .map_err(|error| format!("position_ids: {error}"))?
-                        .into(),
-                ));
-            }
-            for (layer, (key, value)) in self.layers.iter().zip(past.drain(..)) {
-                inputs.push((layer.past_key.clone().into(), key.into()));
-                inputs.push((layer.past_value.clone().into(), value.into()));
-            }
-            let mut outputs = self
-                .session
-                .run(inputs)
-                .map_err(|error| format!("language model: {error}"))?;
-            let next = {
-                let logits = outputs
-                    .get("logits")
-                    .ok_or("language model: no logits output")?;
-                let (shape, data) = logits
-                    .try_extract_tensor::<f32>()
-                    .map_err(|error| format!("logits: {error}"))?;
-                let vocab = *shape.last().ok_or("logits: no shape")? as usize;
-                if vocab == 0 || data.len() < vocab {
-                    return Err("logits: empty".to_owned());
-                }
-                let last = &data[data.len() - vocab..];
-                argmax(last) as u32
-            };
-            for layer in &self.layers {
-                let key = outputs
-                    .remove(&layer.present_key)
-                    .ok_or_else(|| format!("language model: no {}", layer.present_key))?;
-                let value = outputs
-                    .remove(&layer.present_value)
-                    .ok_or_else(|| format!("language model: no {}", layer.present_value))?;
-                past.push((key, value));
-            }
-            drop(outputs);
-            if past_len == 0 {
+            let (next, present) = self.forward(&fresh, past, past_len)?;
+            past = present;
+            if prefill.is_zero() {
                 prefill = started.elapsed();
             }
             past_len += n;

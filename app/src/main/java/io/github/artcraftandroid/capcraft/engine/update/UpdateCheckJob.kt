@@ -198,10 +198,27 @@ object UpdateNotifications {
     fun showAvailable(context: Context, release: UpdateReleaseInfo): Boolean {
         if (!allowed(context)) return false
         val mb = release.sizeBytes / (1024 * 1024)
-        val n = SimpulNotificationFramework.newPrivateBuilder(context, SimpulNotificationFramework.CHANNEL_UPDATES)
+        val highlights = release.highlightsFor()
+        val action = "Tap to download ($mb MB) and install the official update."
+        val builder = SimpulNotificationFramework.newPrivateBuilder(context, SimpulNotificationFramework.CHANNEL_UPDATES)
+        if (highlights.isEmpty()) {
+            builder
+                .setContentTitle("SimpulCut Pro ${release.versionName} is available")
+                .setContentText(action)
+        } else {
+            // What the update brings, so there is a reason to tap: the first line when collapsed,
+            // all of them when the notification is pulled open.
+            val style = NotificationCompat.BigTextStyle()
+                .setBigContentTitle("SimpulCut Pro ${release.versionName} is ready")
+                .bigText(highlights.joinToString("\n") { "• $it" })
+                .setSummaryText("$mb MB · tap to update")
+            builder
+                .setContentTitle("SimpulCut Pro ${release.versionName} is ready")
+                .setContentText(highlights.first())
+                .setStyle(style)
+        }
+        val n = builder
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("SimpulCut Pro ${release.versionName} is available")
-            .setContentText("Tap to download ($mb MB) and install the official update.")
             .setPublicVersion(publicVersion(context, "SimpulCut Pro update available"))
             .setContentIntent(UpdateCheckJob.installIntent(context))
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)

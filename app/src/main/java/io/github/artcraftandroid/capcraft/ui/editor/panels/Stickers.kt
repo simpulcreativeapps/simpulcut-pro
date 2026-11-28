@@ -250,14 +250,14 @@ fun StickersPanel(vm: EditorViewModel) {
                 contentAlignment = Alignment.Center,
             ) { Glyph(LucideIcons.ImagePlus, Palette.DockText, size = 22.dp, description = "A photo of your own") }
             Box(
-                Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (query.isBlank() && shelf == -1) Color(0xFF3A3A3A) else Color.Transparent)
+                Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (query.isBlank() && shelf == -1) Palette.Field else Color.Transparent)
                     .clickable { shelf = -1; query = "" },
                 contentAlignment = Alignment.Center,
             ) { Glyph(LucideIcons.Bookmark, Palette.DockText, size = 21.dp, description = "Favorites") }
             SHELVES.forEachIndexed { i, s ->
                 val on = query.isBlank() && i == shelf
                 Box(
-                    Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Color(0xFF3A3A3A) else Color.Transparent)
+                    Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Palette.Field else Color.Transparent)
                         .clickable { shelf = i; query = "" },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -278,7 +278,7 @@ fun StickersPanel(vm: EditorViewModel) {
         ChoiceGrid(shown.size, Modifier.weight(1f)) { i ->
             val s = shown[i]
             Box(
-                Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF333333))
+                Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(Palette.Raised)
                     .combinedClickable(
                         onClick = { add(s) },
                         onLongClick = { vm.message = if (Favorites.toggle(context, "sticker", s.key)) "Added to favorites" else "Removed from favorites" },

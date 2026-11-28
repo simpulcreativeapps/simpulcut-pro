@@ -661,7 +661,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
                     }
                     io.github.artcraftandroid.capcraft.ui.editor.panels.TRENDING_SOUNDS.forEach { name ->
                         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF3A3A3A)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Field), contentAlignment = Alignment.Center) {
                                 Glyph(LucideIcons.Music, Palette.DockText, size = 22.dp)
                             }
                             Spacer(Modifier.width(14.dp))
@@ -671,7 +671,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
                                 Text("00:%02d".format(kotlin.math.ceil(seconds).toInt()), style = Type.Small.copy(fontSize = 12.sp, color = Palette.TextSecondary))
                             }
                             Box(
-                                Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF3A3A3A)).clickable {
+                                Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Field).clickable {
                                     io.github.artcraftandroid.capcraft.ui.editor.panels.addSoundFx(vm, name, scope)
                                     onClose()
                                 },

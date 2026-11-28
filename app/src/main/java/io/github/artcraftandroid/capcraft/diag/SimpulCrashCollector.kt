@@ -526,8 +526,8 @@ fun SimpulCrashReportDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(Color(0xFF171A26))
-                .border(1.dp, Color(0xFF2D334A), RoundedCornerShape(22.dp))
+                .background(Palette.on(Color(0xFF171A26), Palette.Panel))
+                .border(1.dp, Palette.on(Color(0xFF2D334A), Palette.Field), RoundedCornerShape(22.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -553,13 +553,13 @@ fun SimpulCrashReportDialog(
                         style = Type.BodyStrong.copy(
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = Palette.Text,
                         ),
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         "v${current.versionName} · ${current.formattedTimestamp}",
-                        style = Type.Tiny.copy(color = Color(0xFF98A3C7), fontSize = 11.5.sp),
+                        style = Type.Tiny.copy(color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary), fontSize = 11.5.sp),
                     )
                 }
             }
@@ -570,7 +570,7 @@ fun SimpulCrashReportDialog(
                 "SimpulCut Pro closed unexpectedly in your last session. Would you like to report the last bug you experienced?",
                 style = Type.Body.copy(
                     fontSize = 13.8.sp,
-                    color = Color(0xFFE2E8F0),
+                    color = Palette.on(Color(0xFFE2E8F0), Palette.Text),
                     lineHeight = 19.sp,
                 ),
             )
@@ -582,8 +582,8 @@ fun SimpulCrashReportDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF11131D))
-                    .border(1.dp, Color(0xFF252A3E), RoundedCornerShape(12.dp))
+                    .background(Palette.on(Color(0xFF11131D), Palette.Chrome))
+                    .border(1.dp, Palette.on(Color(0xFF252A3E), Palette.Card), RoundedCornerShape(12.dp))
                     .clickable { showDetails = !showDetails }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
@@ -597,7 +597,7 @@ fun SimpulCrashReportDialog(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         current.crashTitle,
-                        style = Type.BodyStrong.copy(fontSize = 12.5.sp, color = Color.White),
+                        style = Type.BodyStrong.copy(fontSize = 12.5.sp, color = Palette.Text),
                         modifier = Modifier.weight(1f),
                     )
                     Text(
@@ -612,7 +612,7 @@ fun SimpulCrashReportDialog(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     current.summary,
-                    style = Type.Tiny.copy(color = Color(0xFF98A3C7), fontSize = 11.5.sp),
+                    style = Type.Tiny.copy(color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary), fontSize = 11.5.sp),
                     maxLines = if (showDetails) 6 else 2,
                 )
 
@@ -624,7 +624,7 @@ fun SimpulCrashReportDialog(
                                 .fillMaxWidth()
                                 .heightIn(max = 140.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF0C0E16))
+                                .background(Palette.on(Color(0xFF0C0E16), Palette.Chrome))
                                 .padding(8.dp)
                                 .verticalScroll(rememberScrollState()),
                         ) {
@@ -633,7 +633,7 @@ fun SimpulCrashReportDialog(
                                 style = Type.Tiny.copy(
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.5.sp,
-                                    color = Color(0xFFCBD5E1),
+                                    color = Palette.on(Color(0xFFCBD5E1), Palette.TextSecondary),
                                 ),
                             )
                         }
@@ -701,8 +701,8 @@ fun SimpulCrashReportDialog(
                         .weight(1f)
                         .height(42.dp)
                         .clip(RoundedCornerShape(11.dp))
-                        .background(Color(0xFF23283B))
-                        .border(1.dp, Color(0xFF353C57), RoundedCornerShape(11.dp))
+                        .background(Palette.on(Color(0xFF23283B), Palette.Card))
+                        .border(1.dp, Palette.on(Color(0xFF353C57), Palette.Field), RoundedCornerShape(11.dp))
                         .clickable {
                             SimpulCrashCollector.copyCrashReport(context, current) { ok ->
                                 notifyUser(if (ok) "Crash log copied to clipboard" else "Could not copy crash log")
@@ -711,9 +711,9 @@ fun SimpulCrashReportDialog(
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Glyph(LucideIcons.Copy, Color.White, size = 15.dp)
+                        Glyph(LucideIcons.Copy, Palette.Text, size = 15.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text("Copy Log", style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Color.White))
+                        Text("Copy Log", style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Palette.Text))
                     }
                 }
                 Box(
@@ -721,15 +721,15 @@ fun SimpulCrashReportDialog(
                         .weight(1f)
                         .height(42.dp)
                         .clip(RoundedCornerShape(11.dp))
-                        .background(Color(0xFF23283B))
-                        .border(1.dp, Color(0xFF353C57), RoundedCornerShape(11.dp))
+                        .background(Palette.on(Color(0xFF23283B), Palette.Card))
+                        .border(1.dp, Palette.on(Color(0xFF353C57), Palette.Field), RoundedCornerShape(11.dp))
                         .clickable { SimpulCrashCollector.shareBugReport(context, current) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Glyph(LucideIcons.Share2, Color.White, size = 15.dp)
+                        Glyph(LucideIcons.Share2, Palette.Text, size = 15.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text("Share", style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Color.White))
+                        Text("Share", style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Palette.Text))
                     }
                 }
             }
@@ -747,7 +747,7 @@ fun SimpulCrashReportDialog(
             ) {
                 Text(
                     "Dismiss",
-                    style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Color(0xFF98A3C7)),
+                    style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Palette.on(Color(0xFF98A3C7), Palette.TextSecondary)),
                 )
             }
         }

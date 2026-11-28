@@ -286,8 +286,8 @@ private fun render(projectPath: String, frameW: Int, frameH: Int): File? = runCa
 @Composable
 private fun BrushTile(brush: Brush, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF333333))
-            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier)
+        Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Raised)
+            .then(if (selected) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = onClick),
     ) {
         Canvas(Modifier.fillMaxSize().padding(8.dp)) {
@@ -369,21 +369,21 @@ fun DrawPanel(vm: EditorViewModel) {
                 listOf("Size", "Opacity").forEachIndexed { i, name ->
                     Text(
                         name,
-                        style = Type.Small.copy(fontSize = 13.sp, color = if (i == setting) Palette.Accent else Palette.TextSecondary),
+                        style = Type.Small.copy(fontSize = 13.sp, color = if (i == setting) Palette.AccentInk else Palette.TextSecondary),
                         modifier = Modifier.clickable { setting = i }.padding(end = 18.dp, top = 6.dp, bottom = 6.dp),
                     )
                 }
                 Spacer(Modifier.weight(1f))
                 // the pen and the eraser, side by side in one pill
-                Row(Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF333333))) {
+                Row(Modifier.clip(RoundedCornerShape(6.dp)).background(Palette.Raised)) {
                     Box(
-                        Modifier.size(44.dp, 32.dp).background(if (!Drawing.erasing) Color(0xFF4A4A4A) else Color.Transparent).clickable { Drawing.erasing = false },
+                        Modifier.size(44.dp, 32.dp).background(if (!Drawing.erasing) Palette.Track else Color.Transparent).clickable { Drawing.erasing = false },
                         contentAlignment = Alignment.Center,
-                    ) { Glyph(LucideIcons.Pencil, if (!Drawing.erasing) Palette.Accent else Palette.DockText, size = 17.dp, description = "Pen") }
+                    ) { Glyph(LucideIcons.Pencil, if (!Drawing.erasing) Palette.AccentInk else Palette.DockText, size = 17.dp, description = "Pen") }
                     Box(
-                        Modifier.size(44.dp, 32.dp).background(if (Drawing.erasing) Color(0xFF4A4A4A) else Color.Transparent).clickable { Drawing.erasing = true },
+                        Modifier.size(44.dp, 32.dp).background(if (Drawing.erasing) Palette.Track else Color.Transparent).clickable { Drawing.erasing = true },
                         contentAlignment = Alignment.Center,
-                    ) { Glyph(LucideIcons.Eraser, if (Drawing.erasing) Palette.Accent else Palette.DockText, size = 17.dp, description = "Eraser") }
+                    ) { Glyph(LucideIcons.Eraser, if (Drawing.erasing) Palette.AccentInk else Palette.DockText, size = 17.dp, description = "Eraser") }
                 }
             }
             if (setting == 0) {

@@ -126,7 +126,7 @@ private val PHOTO_CATEGORIES = listOf(
             PhotoTool("crop", "Crop", LucideIcons.Crop),
             PhotoTool("tune", "Adjust", LucideIcons.SlidersHorizontal),
             PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
-            PhotoTool("removebg", "Remove BG", LucideIcons.UserRoundX),
+            PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
             PhotoTool("background", "Background", LucideIcons.Palette),
         ),
     ),
@@ -141,7 +141,7 @@ private val PHOTO_CATEGORIES = listOf(
     PhotoCategory(
         "ai", "AI", LucideIcons.WandSparkles,
         listOf(
-            PhotoTool("removebg", "Remove BG", LucideIcons.UserRoundX),
+            PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
             PhotoTool("autofix", "Auto fix", LucideIcons.WandSparkles),
             PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
             PhotoTool("enhance", "Enhance", LucideIcons.Sparkles),
@@ -152,9 +152,9 @@ private val PHOTO_CATEGORIES = listOf(
 
 /** How a photo is saved. */
 private enum class PhotoFormat(val label: String, val mime: String, val ext: String) {
-    JPEG("JPEG", "image/jpeg", "jpg"),
-    PNG("PNG", "image/png", "png"),
-    TRANSPARENT("Transparent PNG", "image/png", "png"),
+    JPEG("Photo (JPEG)", "image/jpeg", "jpg"),
+    PNG("Best quality (PNG)", "image/png", "png"),
+    TRANSPARENT("Transparent background (PNG)", "image/png", "png"),
 }
 
 /** The longest side a saved photo may have. */
@@ -268,9 +268,16 @@ fun PhotoEditorScreen(
     }
 
     val tasks by SystemActivityMonitor.activeTasks.collectAsState()
-    val working = vm.busy != null || tasks.isNotEmpty()
+    // the circle over the picture is for work on the picture, not the assistant or a download elsewhere
+    val pictureCategories = setOf(
+        io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AI_CUTOUT,
+        io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AI_EFFECT,
+        io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.PREVIEW_RENDER,
+    )
+    val working = vm.busy != null || tasks.any { it.category in pictureCategories }
+    var processesSheet by remember { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize().background(Palette.Black)) {
+    Box(Modifier.fillMaxSize().background(Palette.Stage)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             PhotoTopBar(
                 hasMedia = hasMedia,
@@ -335,22 +342,34 @@ fun PhotoEditorScreen(
                                 strokeWidth = 2.dp,
                             )
                         }
-                        if (vm.panel == null && !comparing) {
+                        // kept on screen while comparing: removing it would end the press that ends the compare
+                        if (vm.panel == null) {
                             PreviewActions(vm, hasMedia, onCompare = { comparing = it }, onFullEditor = ::toFullEditor, modifier = Modifier.align(Alignment.BottomCenter))
                         }
                         if (comparing) {
                             Text(
                                 "Original",
-                                style = Type.Small.copy(color = Color.White),
+                                style = Type.Small.copy(color = Palette.OnStage),
                                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp)
                                     .clip(RoundedCornerShape(10.dp)).background(Color(0x99000000))
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
+                        // everything running in the app, with Terminate: one tap away
+                        if (tasks.isNotEmpty() && !comparing) {
+                            Text(
+                                "Running · ${tasks.size}",
+                                style = Type.Small.copy(color = Palette.OnStage),
+                                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+                                    .clip(RoundedCornerShape(12.dp)).background(Color(0x99000000))
+                                    .clickable { processesSheet = true }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
                         if (zoom > 1f) {
                             Text(
                                 "Fit",
-                                style = Type.Small.copy(color = Color.White),
+                                style = Type.Small.copy(color = Palette.OnStage),
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)
                                     .clip(RoundedCornerShape(10.dp)).background(Color(0x99000000))
                                     .clickable { zoom = 1f; pan = Offset.Zero }
@@ -371,6 +390,31 @@ fun PhotoEditorScreen(
         PanelHost(vm)
         if (exportSheet && main != null) {
             PhotoExportSheet(vm, main, onClose = { exportSheet = false })
+        }
+        if (processesSheet) {
+            BackHandler { processesSheet = false }
+            Box(
+                Modifier.fillMaxSize().background(Palette.Scrim).clickable { processesSheet = false },
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                        .background(Palette.Panel)
+                        .clickable(enabled = false) {}
+                        .navigationBarsPadding()
+                        .padding(16.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Running processes", style = Type.BodyStrong.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+                        Box(Modifier.size(40.dp).clickable { processesSheet = false }, contentAlignment = Alignment.Center) {
+                            Glyph(LucideIcons.X, Palette.Text, size = 18.dp, description = "Close")
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    io.github.artcraftandroid.capcraft.ui.common.RunningProcesses()
+                }
+            }
         }
         vm.busy?.let { PhotoBusy(it) }
         vm.errorDialog?.let { io.github.artcraftandroid.capcraft.ui.common.ErrorReportDialog("Something went wrong", it) { vm.errorDialog = null } }
@@ -431,22 +475,39 @@ private fun PreviewActions(vm: EditorViewModel, hasMedia: Boolean, onCompare: (B
         Spacer(Modifier.weight(1f))
         FloatIcon(LucideIcons.Film, "Open in the video editor", hasMedia, onClick = onFullEditor)
         Spacer(Modifier.width(8.dp))
-        Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x99000000))
+        // Until it has been used once, Compare says what it does.
+        val hintContext = androidx.compose.ui.platform.LocalContext.current
+        val hintPrefs = remember { hintContext.getSharedPreferences("simpulcut_prefs", android.content.Context.MODE_PRIVATE) }
+        var compareKnown by remember { mutableStateOf(hintPrefs.getBoolean("photo_compare_used", false)) }
+        Row(
+            Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x99000000))
                 .pointerInput(hasMedia) {
                     if (!hasMedia) return@pointerInput
                     detectTapGestures(
                         onPress = {
                             onCompare(true)
-                            tryAwaitRelease()
-                            onCompare(false)
+                            val held = android.os.SystemClock.uptimeMillis()
+                            try {
+                                tryAwaitRelease()
+                            } finally {
+                                onCompare(false)
+                            }
+                            if (!compareKnown && android.os.SystemClock.uptimeMillis() - held > 350) {
+                                compareKnown = true
+                                hintPrefs.edit().putBoolean("photo_compare_used", true).apply()
+                            }
                         },
-                        onTap = { vm.message = "Press and hold to compare with the original" },
+                        onTap = { vm.message = "Press and hold to see the original photo" },
                     )
-                },
-            contentAlignment = Alignment.Center,
+                }
+                .padding(horizontal = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Glyph(LucideIcons.SquareSplitHorizontal, if (hasMedia) Color.White else Palette.Disabled, size = 18.dp, description = "Compare")
+            Glyph(LucideIcons.SquareSplitHorizontal, if (hasMedia) Palette.OnStage else Palette.OnStage.copy(alpha = 0.4f), size = 18.dp, description = "Compare")
+            if (!compareKnown) {
+                Spacer(Modifier.width(6.dp))
+                Text("Hold to compare", style = Type.Small.copy(color = Palette.OnStage))
+            }
         }
     }
 }
@@ -456,7 +517,7 @@ private fun FloatIcon(icon: ImageVector, description: String, enabled: Boolean, 
     Box(
         Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x99000000)).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Glyph(icon, if (enabled) Color.White else Palette.Disabled, size = 18.dp, description = description) }
+    ) { Glyph(icon, if (enabled) Palette.OnStage else Palette.OnStage.copy(alpha = 0.4f), size = 18.dp, description = description) }
 }
 
 @Composable
@@ -465,7 +526,7 @@ private fun TopIcon(icon: ImageVector, description: String, enabled: Boolean = t
         Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Glyph(icon, if (enabled) Palette.Text else Palette.Disabled, size = 20.dp, description = description)
+        Glyph(icon, if (enabled) Palette.OnStage else Palette.OnStage.copy(alpha = 0.4f), size = 20.dp, description = description)
     }
 }
 
@@ -476,7 +537,7 @@ private fun TopIcon(icon: ImageVector, description: String, enabled: Boolean = t
 @Composable
 private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -> Unit, onTool: (String) -> Unit) {
     val current = PHOTO_CATEGORIES.firstOrNull { it.id == category } ?: PHOTO_CATEGORIES[2]
-    Column(Modifier.fillMaxWidth().background(Palette.Black).navigationBarsPadding()) {
+    Column(Modifier.fillMaxWidth().background(Palette.Timeline).navigationBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().height(TOOL_ROW_HEIGHT).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -510,12 +571,14 @@ private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Glyph(c.icon, if (on) Palette.Text else Palette.TextSecondary, size = 22.dp, description = c.label)
-                    Spacer(Modifier.height(5.dp))
-                    if (on) {
-                        Box(Modifier.width(22.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Accent))
-                    } else {
-                        Text(c.label, style = Type.Tiny.copy(color = Palette.TextSecondary), maxLines = 1)
-                    }
+                    Spacer(Modifier.height(3.dp))
+                    // Every category keeps its name; the open one is underlined as well.
+                    Text(c.label, style = Type.Tiny.copy(color = if (on) Palette.Text else Palette.TextSecondary), maxLines = 1)
+                    Spacer(Modifier.height(3.dp))
+                    Box(
+                        Modifier.width(22.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+                            .background(if (on) Palette.Accent else Color.Transparent),
+                    )
                 }
             }
         }
@@ -529,7 +592,7 @@ private val CATEGORY_BAR_HEIGHT = 56.dp
 @Composable
 private fun SelectionStrip(vm: EditorViewModel, clip: ClipView, onDone: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Palette.Black).navigationBarsPadding().height(TOOL_ROW_HEIGHT + CATEGORY_BAR_HEIGHT).padding(horizontal = 6.dp),
+        Modifier.fillMaxWidth().background(Palette.Timeline).navigationBarsPadding().height(TOOL_ROW_HEIGHT + CATEGORY_BAR_HEIGHT).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         @Composable
@@ -576,7 +639,7 @@ private fun OriginalPhoto(main: ClipView) {
         if (o != null) {
             Image(o, contentDescription = "Original photo", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         } else {
-            CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+            CircularProgressIndicator(color = Palette.AccentInk, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
         }
     }
 }
@@ -591,7 +654,7 @@ private fun PhotoBusy(label: String) {
             Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Panel).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(32.dp), strokeWidth = 2.5.dp)
+            CircularProgressIndicator(color = Palette.AccentInk, modifier = Modifier.size(32.dp), strokeWidth = 2.5.dp)
             Spacer(Modifier.height(12.dp))
             Text(label, style = Type.Body)
         }
@@ -662,7 +725,9 @@ private fun PhotoExportSheet(vm: EditorViewModel, main: ClipView, onClose: () ->
         s.hashCode()
     }
 
-    BackHandler(enabled = saving !is Saving.Running) { onClose() }
+    // While saving, Back is held here: letting the screen close the sheet would cancel the save
+    // with nothing said.
+    BackHandler { if (saving !is Saving.Running) onClose() }
     Box(
         Modifier.fillMaxSize().background(Color(0x99000000)).clickable(enabled = saving !is Saving.Running) { onClose() },
         contentAlignment = Alignment.BottomCenter,
@@ -677,7 +742,7 @@ private fun PhotoExportSheet(vm: EditorViewModel, main: ClipView, onClose: () ->
             when (val st = saving) {
                 Saving.Running -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(color = Palette.AccentInk, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
                         Text("Saving the photo…", style = Type.Body)
                     }
@@ -694,12 +759,15 @@ private fun PhotoExportSheet(vm: EditorViewModel, main: ClipView, onClose: () ->
                 }
                 is Saving.Failed, Saving.Idle -> {
                     if (st is Saving.Failed) {
-                        Text(st.message, style = Type.Small.copy(color = Color(0xFFFF6B6B)))
+                        Text(st.message, style = Type.Small.copy(color = Palette.Danger))
                         Spacer(Modifier.height(10.dp))
                     }
-                    Text("Format", style = Type.Small)
+                    Text("Save as", style = Type.Small)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         PhotoFormat.entries.forEach { f ->
                             val enabled = f != PhotoFormat.TRANSPARENT || cutout
                             Chip(f.label, selected = format == f, enabled = enabled) { format = f }
@@ -707,7 +775,7 @@ private fun PhotoExportSheet(vm: EditorViewModel, main: ClipView, onClose: () ->
                     }
                     if (!cutout) {
                         Spacer(Modifier.height(6.dp))
-                        Text("Transparent PNG needs Remove BG first.", style = Type.Tiny)
+                        Text("For a transparent background, use Remove background on the photo first.", style = Type.Tiny)
                     }
                     Spacer(Modifier.height(14.dp))
                     Text("Size", style = Type.Small)
@@ -715,7 +783,14 @@ private fun PhotoExportSheet(vm: EditorViewModel, main: ClipView, onClose: () ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         sizes.forEachIndexed { i, side ->
                             val (w, h) = dims(side)
-                            Chip(if (i == 0) "Full · ${w}×$h" else "${w}×$h", selected = long == side) { long = side }
+                            Chip(
+                                when (i) {
+                                    0 -> "Full size · ${w}×$h"
+                                    sizes.lastIndex -> "Small · ${w}×$h"
+                                    else -> "Medium · ${w}×$h"
+                                },
+                                selected = long == side,
+                            ) { long = side }
                         }
                     }
                     Spacer(Modifier.height(18.dp))
@@ -736,14 +811,14 @@ private fun Chip(label: String, selected: Boolean, enabled: Boolean = true, onCl
         style = Type.Small.copy(
             color = when {
                 !enabled -> Palette.Disabled
-                selected -> Palette.Accent
+                selected -> Palette.AccentInk
                 else -> Palette.Text
             },
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         ),
         modifier = Modifier.clip(RoundedCornerShape(14.dp))
             .background(Palette.Chip)
-            .border(1.dp, if (selected && enabled) Palette.Accent else Color.Transparent, RoundedCornerShape(14.dp))
+            .border(1.dp, if (selected && enabled) Palette.AccentInk else Color.Transparent, RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
     )

@@ -174,7 +174,7 @@ fun RelightPanel(vm: EditorViewModel) {
                     Column(Modifier.width(72.dp).clickable { set(light, null, null) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
                             Modifier.size(60.dp).clip(RoundedCornerShape(6.dp))
-                                .then(if (on) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier),
+                                .then(if (on) Modifier.border(2.dp, Palette.Selection, RoundedCornerShape(6.dp)) else Modifier),
                         ) { LightSample(light) }
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -195,11 +195,11 @@ fun RelightPanel(vm: EditorViewModel) {
 private fun LightSample(light: Light) {
     val key = Color(0xFF000000 or light.key)
     val fill = Color(0xFF000000 or light.fill)
-    Canvas(Modifier.fillMaxSize().background(Color(0xFF555555))) {
+    Canvas(Modifier.fillMaxSize().background(Palette.Track)) {
         val w = size.width
         val h = size.height
         // the figure
-        val skin = Color(0xFFE2E2E2)
+        val skin = Palette.DockText
         drawCircle(skin, w * 0.2f, Offset(w * 0.5f, h * 0.4f))
         drawRoundRect(skin, Offset(w * 0.18f, h * 0.66f), Size(w * 0.64f, h * 0.5f), androidx.compose.ui.geometry.CornerRadius(w * 0.25f))
         // the light across it, from the key's side to the fill's, multiplied in

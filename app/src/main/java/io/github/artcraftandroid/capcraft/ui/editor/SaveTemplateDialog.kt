@@ -55,7 +55,7 @@ fun SaveTemplateDialog(vm: EditorViewModel, onDismiss: () -> Unit) {
         content = {
             Column {
                 Text(
-                    "Videos and photos become empty slots you fill later. Music, text, stickers, effects and timing are kept. Up to 2 minutes.",
+                    "Keeps this video's look, text, music and timing so you can reuse it with new clips. Your videos and photos are left out. Works for videos up to 2 minutes.",
                     style = Type.Body.copy(color = Palette.TextSecondary),
                 )
                 Spacer(Modifier.height(14.dp))
@@ -63,21 +63,21 @@ fun SaveTemplateDialog(vm: EditorViewModel, onDismiss: () -> Unit) {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Palette.Card)
                         .padding(horizontal = 12.dp, vertical = 12.dp),
                 ) {
-                    if (name.isEmpty()) Text("Template name", style = Type.Body.copy(color = Palette.TextSecondary))
+                    if (name.isEmpty()) Text("Give it a name", style = Type.Body.copy(color = Palette.TextSecondary))
                     BasicTextField(
                         value = name,
                         onValueChange = { name = it.replace("\n", " ").take(60) },
                         singleLine = true,
                         enabled = !saving,
                         textStyle = Type.Body,
-                        cursorBrush = SolidColor(Palette.Accent),
+                        cursorBrush = SolidColor(Palette.AccentInk),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 if (saving) {
                     Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = Palette.Accent, strokeWidth = 2.dp)
+                        CircularProgressIndicator(Modifier.size(18.dp), color = Palette.AccentInk, strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
                         Text("Saving the template…", style = Type.Body.copy(color = Palette.TextSecondary))
                     }
@@ -94,9 +94,10 @@ fun SaveTemplateDialog(vm: EditorViewModel, onDismiss: () -> Unit) {
                 vm.saveNow()
                 withContext(Threads.commands) { saveAsTemplate(s, title) }
             }.onSuccess {
-                vm.message = "Saved as template \"${it.name}\". Find it in Home > Templates."
+                vm.message = "Saved \"${it.name}\". You'll find it in the Templates tab."
                 onDismiss()
             }.onFailure {
+                if (it is kotlin.coroutines.cancellation.CancellationException) throw it
                 vm.message = it.userMessage
                 saving = false
             }

@@ -266,8 +266,8 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
     ) {
         // the middle lines a dragged picture is held on
         val (upright, level) = guides
-        if (upright) drawLine(Palette.Accent, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
-        if (level) drawLine(Palette.Accent, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
+        if (upright) drawLine(Palette.AccentInk, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1.dp.toPx())
+        if (level) drawLine(Palette.AccentInk, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
         val shown = live ?: boxes.firstOrNull { it.clipId == selected } ?: return@Canvas
         if (shown.clipId != selected) return@Canvas
         val pts = corners(shown, size.width, size.height)
@@ -289,7 +289,7 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
             listOf(deleteIcon, second, turnIcon, copyIcon).forEachIndexed { i, painter ->
                 if (painter == null) return@forEachIndexed
                 val at = pts[i]
-                drawCircle(Color(0xFF161616), r, at)
+                drawCircle(Palette.Stage, r, at)
                 translate(at.x - icon / 2, at.y - icon / 2) {
                     with(painter) {
                         draw(androidx.compose.ui.geometry.Size(icon, icon), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White))

@@ -68,6 +68,20 @@ A **release** build needs your own signing key, passed through environment varia
 (`RELEASE_KEYSTORE_PATH`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`).
 `tools/build-release-signed.ps1` asks for the passphrase interactively and never stores it.
 
+### Release highlights (official releases)
+
+Each official release lists 2-5 short highlights in the signed update manifest
+(`highlights`, and `highlights_id` in Indonesian; see the simpul-manifest README). The app shows them
+in the update notification, the in-app update banner and Settings → App updates, so people know why
+the update is worth it.
+
+- Lead with the benefit, in plain words: "Faster previews on phones with 4 GB RAM", "Smarter AI edits:
+  understands 'potong', 'pangkas' and 'hitam putih'", "Remove background no longer crashes",
+  "Smaller downloads".
+- No internal jargon (crate names, crash signals, model quantisation), no links, ≤ 90 characters.
+- The first line matters most: it is the only one visible before the banner or notification is opened.
+- Write the Indonesian lines yourself, with the same count and order.
+
 ## Your build is not an official build
 
 An APK you build yourself is signed with your key, not Simpul's. That is expected and fine under the

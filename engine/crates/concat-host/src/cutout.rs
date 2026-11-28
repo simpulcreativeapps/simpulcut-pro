@@ -67,6 +67,9 @@ pub enum Progress {
     Analysing(f32),
 }
 
+/// Below this share of the picture, the person model found no person.
+const MIN_PERSON_COVERAGE: f32 = 0.03;
+
 /// The analysis service: the models, loaded once each, and the one-job
 /// slot.
 pub struct Cutouts {
@@ -108,6 +111,17 @@ impl Cutouts {
     /// Asks the running analysis to stop after the frame in hand.
     pub fn cancel(&self) {
         self.gate.cancel();
+    }
+
+    /// The cancel epoch: read it when a job is asked for, and check
+    /// [`Self::cancelled_since`] when its turn comes.
+    pub fn epoch(&self) -> u64 {
+        self.gate.epoch()
+    }
+
+    /// Whether a cancel came after `epoch`.
+    pub fn cancelled_since(&self, epoch: u64) -> bool {
+        self.gate.cancelled_since(epoch)
     }
 
     /// Whether a downloadable model is on disk.
@@ -232,7 +246,14 @@ impl Cutouts {
             (_, None) => false,
             (Subject::Person, Some(model)) => model == ModelId::Object.name(),
             (Subject::Object, Some(model)) => model != ModelId::Object.name(),
-            (Subject::Auto, _) => false,
+            // A still read by the person model as almost nothing (an animal, a
+            // product) was a miss, kept by an older version: read it again, so
+            // the object model gets its turn.
+            (Subject::Auto, Some(model)) => {
+                request.still
+                    && model != ModelId::Object.name()
+                    && store.mask_at(0.0).is_some_and(|mask| mask.coverage() < MIN_PERSON_COVERAGE)
+            }
         };
         if stale {
             return usize::MAX;
@@ -300,7 +321,9 @@ impl Cutouts {
                     let person = self.person_or_selfie(&cancel, progress)?;
                     person.begin();
                     let mask = person.mask(&frame_with(&person)?)?;
-                    if mask.is_blank() {
+                    // Too little of the picture to be a person in it (a few
+                    // stray pixels on a cat): the object model's turn.
+                    if mask.is_blank() || mask.coverage() < MIN_PERSON_COVERAGE {
                         self.downloaded(ModelId::Object, &cancel, progress)?
                     } else {
                         store.set_model(person.name())?;

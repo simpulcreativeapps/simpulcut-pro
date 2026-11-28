@@ -77,6 +77,9 @@ pub enum Step {
     Delete { clip_id: String },
     /// Put a title over the video.
     AddText { text: String, start: f64, duration: f64 },
+    /// Add a sound effect found by `query` in the app's sound library, at a
+    /// timeline time, at `volume` percent when given. The app places it.
+    Sfx { query: String, at: f64, volume: Option<f64> },
 }
 
 /// The steps that passed, and what was dropped and why.
@@ -105,9 +108,12 @@ Each step is an object with "tool" and the fields that tool needs:
 - {"tool":"flip","clip":N,"value":"horizontal"}  or "vertical"
 - {"tool":"delete","clip":N}
 - {"tool":"text","text":"WORDS","start":SECONDS,"duration":SECONDS}
+- {"tool":"sfx","query":"SOUND NAME IN ENGLISH","at":SECONDS}  add a sound effect: whoosh, boom, pop, ding, click, riser, glitch...
 "clip" is a clip number from the list, or "selected", or "all" for every clip on the main track.
 Slow motion means a speed below 1 (0.5 is half speed). Music and sound are the audio clips.
-Use only these tools. If nothing fits, answer {"steps": []}."#;
+Use only these tools. If nothing fits, answer {"steps": []}.
+Amounts: a normal change is about 30, "a little"/"sedikit" about 15, "very"/"sangat" about 60.
+"Hints" under a request name the tools, clips and values its words point to: follow them, and change only the clips the request names."#;
 
 /// Worked examples, against [`EXAMPLE_CLIPS`]. Their numbers differ from
 /// what people usually ask, so a small model reads the request rather than
@@ -125,10 +131,60 @@ const EXAMPLES: &[(&str, &str)] = &[
         "kecilkan volume musik jadi 40% lalu fade out 2 detik",
         r#"{"steps": [{"tool":"volume","clip":3,"value":40},{"tool":"fade","clip":3,"in":0,"out":2}]}"#,
     ),
+    (
+        "potong klip kedua jadi dua sama panjang",
+        r#"{"steps": [{"tool":"split","clip":2,"at":8.5}]}"#,
+    ),
+    (
+        "hapus klip pertama dan buat musiknya lebih keras",
+        r#"{"steps": [{"tool":"delete","clip":1},{"tool":"volume","clip":3,"value":150}]}"#,
+    ),
+    (
+        "make everything a bit darker and sharper",
+        r#"{"steps": [{"tool":"adjust","clip":"all","key":"brightness","value":-15},{"tool":"adjust","clip":"all","key":"sharpen","value":15}]}"#,
+    ),
+    (
+        "mirror the first clip, make it 70% transparent and black and white",
+        r#"{"steps": [{"tool":"flip","clip":1,"value":"horizontal"},{"tool":"opacity","clip":1,"value":30},{"tool":"adjust","clip":1,"key":"saturation","value":-100}]}"#,
+    ),
+    (
+        "tulis Terima Kasih di akhir video dan buat semua lebih hangat",
+        r#"{"steps": [{"tool":"text","text":"Terima Kasih","start":9,"duration":3},{"tool":"adjust","clip":"all","key":"temperature","value":30}]}"#,
+    ),
+    (
+        "kasih suara whoosh di detik 5 dan bunyi ding di awal",
+        r#"{"steps": [{"tool":"sfx","query":"whoosh","at":5},{"tool":"sfx","query":"ding","at":0}]}"#,
+    ),
+    (
+        "tambahkan efek api",
+        r#"{"steps": []}"#,
+    ),
 ];
 
 /// The project the examples are about.
 const EXAMPLE_CLIPS: &str = "Clips:\n1: video (main track) 0.0s to 5.0s\n2: video (main track) 5.0s to 12.0s\n3: audio 0.0s to 12.0s \"music\"\nSelected clip: none\nPlayhead: 0.0s\nLength: 12.0s";
+
+/// [`EXAMPLE_CLIPS`] as a context, for the examples' hints.
+fn example_context() -> Context {
+    let clip = |id: &str, kind: &str, start: f64, duration: f64, main: bool| ClipInfo {
+        id: id.to_owned(),
+        kind: kind.to_owned(),
+        start,
+        duration,
+        main,
+        label: String::new(),
+    };
+    Context {
+        clips: vec![
+            clip("e1", "video", 0.0, 5.0, true),
+            clip("e2", "video", 5.0, 7.0, true),
+            clip("e3", "audio", 0.0, 12.0, false),
+        ],
+        selected: None,
+        playhead: 0.0,
+        total: 12.0,
+    }
+}
 
 /// The project as lines the model reads.
 fn describe_context(context: &Context) -> String {
@@ -164,24 +220,181 @@ fn describe_context(context: &Context) -> String {
     out
 }
 
-/// The whole prompt in Qwen's chat format, thinking turned off, ending in
-/// [`PREFILL`].
-pub fn prompt(context: &Context, request: &str) -> String {
+/// The fixed start of every prompt: the rules and the worked examples, in
+/// Qwen's chat format. The model reads it once and keeps it.
+pub fn prompt_prefix() -> String {
     let mut out = String::new();
     out.push_str("<|im_start|>system\n");
     out.push_str(SYSTEM);
     out.push_str("<|im_end|>\n");
+    let example = example_context();
     for (asked, answered) in EXAMPLES {
+        let hints = hints(asked, &example);
         out.push_str(&format!(
-            "<|im_start|>user\n{EXAMPLE_CLIPS}\n\nRequest: {asked}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n{answered}<|im_end|>\n"
+            "<|im_start|>user\n{EXAMPLE_CLIPS}\n\nRequest: {asked}{}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n{answered}<|im_end|>\n",
+            if hints.is_empty() { String::new() } else { format!("\nHints: {hints}") },
         ));
     }
-    out.push_str(&format!(
-        "<|im_start|>user\n{}\n\nRequest: {}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n{PREFILL}",
-        describe_context(context),
-        clean(request, 500)
-    ));
     out
+}
+
+/// What follows [`prompt_prefix`] for one request: the project, the request,
+/// hints read from its words, thinking turned off, ending in [`PREFILL`].
+pub fn prompt_rest(context: &Context, request: &str) -> String {
+    let request = clean(request, 500);
+    let hints = hints(&request, context);
+    format!(
+        "<|im_start|>user\n{}\n\nRequest: {}{}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n{PREFILL}",
+        describe_context(context),
+        request,
+        if hints.is_empty() { String::new() } else { format!("\nHints: {hints}") },
+    )
+}
+
+/// The whole prompt: [`prompt_prefix`] then [`prompt_rest`].
+pub fn prompt(context: &Context, request: &str) -> String {
+    format!("{}{}", prompt_prefix(), prompt_rest(context, request))
+}
+
+/// "klip 2", "clip 3": the clip numbers a request names.
+fn request_clip_numbers(text: &str) -> Vec<usize> {
+    let words: Vec<&str> = text.split(|ch: char| !ch.is_alphanumeric()).filter(|word| !word.is_empty()).collect();
+    let mut out = Vec::new();
+    for pair in words.windows(2) {
+        if matches!(pair[0], "klip" | "clip") {
+            if let Ok(n) = pair[1].parse::<usize>() {
+                if !out.contains(&n) {
+                    out.push(n);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn out_has(line: &str, tool: &str) -> bool {
+    line.split(';').next().is_some_and(|tools| tools.contains(tool))
+}
+
+/// Words in the request that name a tool, a setting or a clip, said back to
+/// the model in its own terms. A small model reads "potong" as often as not
+/// as a speed change; told "potong = split" it does not.
+pub fn hints(request: &str, context: &Context) -> String {
+    let text = format!(" {} ", request.to_lowercase());
+    let has = |words: &[&str]| words.iter().any(|word| text.contains(word));
+    let mut out: Vec<String> = Vec::new();
+    let mut tool = |name: &str| {
+        let name = name.to_owned();
+        if !out.contains(&name) {
+            out.push(name);
+        }
+    };
+    if has(WORDS_SPLIT) {
+        tool("split");
+    }
+    if has(&["cepat", "lambat", "pelan", "slow", "fast", "speed", "kecepatan"]) {
+        tool("speed");
+    }
+    if has(&["bisu", "mute", "matikan suara", "tanpa suara", "hilangkan suara", "silent"]) {
+        tool("mute");
+    }
+    if has(&["volume", "keras", "kecilkan suara", "pelankan suara", "louder", "quieter", "turn the music down", "turn down", "turn up", "kencang"]) {
+        tool("volume");
+    }
+    if has(&["fade", "memudar", "pudar"]) {
+        tool("fade");
+    }
+    if has(&["hitam putih", "black and white", "grayscale", "greyscale", "monokrom"]) {
+        tool("adjust saturation -100");
+    } else if has(&["saturasi", "saturation", "saturated", "warna lebih", "more colorful", "colourful", "jenuh", "vivid"]) {
+        tool("adjust saturation");
+    }
+    if has(&["terang", "bright", "gelap", "dark"]) {
+        tool("adjust brightness");
+    }
+    if has(&["kontras", "contrast"]) {
+        tool("adjust contrast");
+    }
+    if has(&["hangat", "warm"]) {
+        tool("adjust temperature +");
+    }
+    if has(&["dingin", "cool", "cold"]) {
+        tool("adjust temperature -");
+    }
+    if has(&["tajam", "sharp"]) {
+        tool("adjust sharpen");
+    }
+    if has(&["transparan", "tembus", "opacity", "transparent", "see-through"]) {
+        tool("opacity");
+    }
+    if has(&["balik", "cermin", "mirror", "flip"]) {
+        tool("flip");
+    }
+    if has(&["hapus", "buang", "delete", "remove"]) {
+        tool("delete");
+    }
+    if has(&["judul", "tulisan", "teks", "text", "title", "tulis "]) {
+        tool("text");
+    }
+    if has(WORDS_SFX) && !has(WORDS_MUTE) && !has(WORDS_VOLUME) {
+        tool("sfx");
+    }
+    if out.is_empty() {
+        return String::new();
+    }
+    let mut line = format!("tools {}", out.join(", "));
+    if has(&["musik", "music", "lagu", "song", "backsound"]) {
+        if let Some(index) = context.clips.iter().position(|clip| clip.kind == "audio") {
+            line.push_str(&format!("; the music is clip {}", index + 1));
+        }
+    }
+    for (words, number) in [
+        (&["pertama", "first"][..], 1usize),
+        (&["kedua", "second"][..], 2),
+        (&["ketiga", "third"][..], 3),
+    ] {
+        if has(words) && number <= context.clips.len() {
+            line.push_str(&format!("; {} = clip {number}", words[0]));
+        }
+    }
+    if has(&["di akhir", "akhir video", "at the end", "the end of"]) {
+        line.push_str(&format!("; the end is at {:.1}s", context.total));
+    }
+    // Clips named by number: only those change.
+    let named: Vec<usize> = request_clip_numbers(&text)
+        .into_iter()
+        .filter(|n| *n >= 1 && *n <= context.clips.len())
+        .collect();
+    if !named.is_empty() {
+        let list: Vec<String> = named.iter().map(usize::to_string).collect();
+        line.push_str(&format!("; only clip {}", list.join(" and ")));
+    }
+    if has(&["semua", "seluruh", "keseluruhan", " all ", "everything", "whole", "entire"]) {
+        line.push_str("; all = \"all\"");
+    }
+    if has(&["setengah", "separuh", "half", "50"]) {
+        if out_has(&line, "split") {
+            // the middle of the clip it names (the first clip on the main track if none)
+            let target = named.first().copied().or_else(|| {
+                [("pertama", 1usize), ("first", 1), ("kedua", 2), ("second", 2), ("ketiga", 3), ("third", 3)]
+                    .iter()
+                    .find(|(word, _)| text.contains(word))
+                    .map(|(_, n)| *n)
+            });
+            if let Some(clip) = target.and_then(|n| context.clips.get(n - 1)) {
+                line.push_str(&format!("; the middle of that clip is {:.1}s", clip.start + clip.duration / 2.0));
+            }
+        } else {
+            line.push_str("; half = 50");
+        }
+    }
+    if has(&["lebih keras", "louder", "kencangkan", "keraskan", "naikkan volume", "turn up"]) {
+        line.push_str("; louder = volume 150");
+    }
+    if has(&["sedikit", "a little", "a bit", "slightly"]) {
+        line.push_str("; a little = 15 (volume: 70)");
+    }
+    line
 }
 
 /// Whether `generated` (what follows [`PREFILL`]) closes the JSON object.
@@ -314,6 +527,666 @@ fn sounding(clip: &ClipInfo) -> bool {
     matches!(clip.kind.as_str(), "video" | "audio")
 }
 
+/// What the request's own words say: the tools they name, the clips, and the
+/// amounts. Used to check the model's answer, which a small model gets wrong
+/// often enough that the words have the last say on what is plain in them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Guide {
+    /// The tools the words name: "split", "speed", "mute", "volume", "fade",
+    /// "adjust", "opacity", "flip", "delete", "text".
+    pub tools: Vec<&'static str>,
+    /// The adjustments named, with the way they go (+1 more, -1 less, 0 either).
+    pub adjust: Vec<(&'static str, i8)>,
+    /// Clip numbers named ("klip 2", "kedua").
+    pub named: Vec<usize>,
+    /// The music or song is meant.
+    pub music: bool,
+    /// "black and white".
+    pub black_white: bool,
+    /// "half", "setengah".
+    pub half: bool,
+    /// "a little", "sedikit".
+    pub little: bool,
+    /// "very", "sangat".
+    pub very: bool,
+    /// "louder", "lebih keras".
+    pub louder: bool,
+    /// "quieter", "kecilkan".
+    pub quieter: bool,
+    /// "slow", "lambat".
+    pub slower: bool,
+    /// "fast", "cepat".
+    pub faster: bool,
+    /// A speed factor said outright ("2x", "dua kali").
+    pub factor: Option<f64>,
+    /// A percentage said outright ("30%", "30 persen").
+    pub percent: Option<f64>,
+    /// A fade-in length said outright.
+    pub fade_in: Option<f64>,
+    /// A fade-out length said outright.
+    pub fade_out: Option<f64>,
+    /// "vertical", "vertikal", "upside down".
+    pub vertical: bool,
+    /// The words of a title, when the request says them plainly.
+    pub title: Option<String>,
+    /// Where a title goes when said by place: "di awal" 0, "di akhir" the end.
+    pub at_start: bool,
+    /// See [`Guide::at_start`].
+    pub at_end: bool,
+    /// A timeline time said outright ("di detik 3", "at 3 seconds").
+    pub at: Option<f64>,
+    /// A length said outright ("selama 4 detik", "for 4 seconds").
+    pub lasting: Option<f64>,
+}
+
+const WORDS_SPLIT: &[&str] = &[
+    "potong", "pangkas", "belah", "bagi dua", "split", " cut ", "cut the", "in half", "jadi dua", " trim ",
+];
+const WORDS_SPEED: &[&str] = &["cepat", "lambat", "pelan", "slow", "fast", "speed", "kecepatan", "dua kali lipat", "twice as"];
+const WORDS_MUTE: &[&str] = &["bisu", "mute", "matikan suara", "tanpa suara", "hilangkan suara", "silent", "silence"];
+const WORDS_VOLUME: &[&str] = &[
+    "volume", "keras", "kecilkan suara", "pelankan suara", "louder", "quieter", "turn the music down",
+    "turn it down", "turn down", "turn up", "kencang", "suara musik",
+];
+const WORDS_FADE: &[&str] = &["fade", "memudar", "pudar"];
+const WORDS_OPACITY: &[&str] = &["transparan", "tembus", "opacity", "transparent", "see-through", "opasitas"];
+const WORDS_FLIP: &[&str] = &["balik", "cermin", "mirror", "flip"];
+const WORDS_DELETE: &[&str] = &["hapus", "buang", "delete", "remove"];
+const WORDS_SFX: &[&str] = &[
+    "efek suara", "sound effect", "sfx", "suara whoosh", "bunyi", "whoosh", "swoosh", " wus", "ledakan", "boom",
+    " ding", " pop ", "klik", "click sound", "riser", "suara tepuk", "suara ", " sound ",
+];
+const WORDS_TEXT: &[&str] = &["judul", "tulisan", "teks", "text", "title", "tulis "];
+
+/// Reads `request` into a [`Guide`].
+pub fn guide(request: &str) -> Guide {
+    let text = format!(" {} ", request.to_lowercase().replace(['.', ',', '!', '?'], " "));
+    let has = |words: &[&str]| words.iter().any(|word| text.contains(word));
+    let mut g = Guide::default();
+    let tool = |g: &mut Guide, name: &'static str| {
+        if !g.tools.contains(&name) {
+            g.tools.push(name);
+        }
+    };
+    if has(WORDS_SPLIT) {
+        tool(&mut g, "split");
+    }
+    if has(WORDS_SPEED) || has(&["slow motion", "slowmo"]) {
+        tool(&mut g, "speed");
+    }
+    if has(WORDS_MUTE) {
+        tool(&mut g, "mute");
+    }
+    if has(WORDS_VOLUME) {
+        tool(&mut g, "volume");
+    }
+    if has(WORDS_FADE) {
+        tool(&mut g, "fade");
+    }
+    if has(WORDS_OPACITY) {
+        tool(&mut g, "opacity");
+    }
+    if has(WORDS_FLIP) {
+        tool(&mut g, "flip");
+    }
+    if has(WORDS_DELETE) {
+        tool(&mut g, "delete");
+    }
+    if has(WORDS_TEXT) {
+        tool(&mut g, "text");
+    }
+    // A sound effect, unless the words are about a clip's own sound.
+    if has(WORDS_SFX) && !g.tools.iter().any(|held| matches!(*held, "mute" | "volume")) {
+        tool(&mut g, "sfx");
+    }
+    let adjust = |g: &mut Guide, key: &'static str, way: i8| {
+        if !g.adjust.iter().any(|(held, _)| *held == key) {
+            g.adjust.push((key, way));
+        }
+    };
+    if has(&["hitam putih", "black and white", "grayscale", "greyscale", "monokrom", "monochrome"]) {
+        g.black_white = true;
+        adjust(&mut g, "saturation", -1);
+    } else if has(&["saturasi", "saturation", "saturated", "warna lebih", "more colorful", "colourful", "lebih berwarna", "jenuh", "vivid"]) {
+        adjust(&mut g, "saturation", if has(&["kurangi", "less", "lower"]) { -1 } else { 1 });
+    }
+    if has(&["terang", "bright", "cerah"]) {
+        adjust(&mut g, "brightness", 1);
+    } else if has(&["gelap", "dark"]) {
+        adjust(&mut g, "brightness", -1);
+    }
+    if has(&["kontras", "contrast"]) {
+        adjust(&mut g, "contrast", if has(&["kurangi kontras", "less contrast"]) { -1 } else { 1 });
+    }
+    if has(&["hangat", "warm"]) {
+        adjust(&mut g, "temperature", 1);
+    } else if has(&["dingin", "cool", "cold"]) {
+        adjust(&mut g, "temperature", -1);
+    }
+    if has(&["tajam", "sharp"]) {
+        adjust(&mut g, "sharpen", 1);
+    }
+    if has(&["vignette", "vinyet"]) {
+        adjust(&mut g, "vignette", 1);
+    }
+    if !g.adjust.is_empty() {
+        tool(&mut g, "adjust");
+    }
+    g.music = has(&["musik", "music", "lagu", "song", "backsound", "audio"]);
+    g.half = has(&["setengah", "separuh", "half"]);
+    g.little = has(&["sedikit", "a little", "a bit", "slightly", "agak"]);
+    g.very = has(&["sangat", "very", "banget", "sekali "]);
+    g.louder = has(&["lebih keras", "louder", "kencangkan", "keraskan", "naikkan volume", "turn up", "lebih kencang"]);
+    g.quieter = has(&["kecilkan", "pelankan suara", "quieter", "turn down", "turn the music down", "turn it down", "turunkan", "lebih pelan"]);
+    g.slower = has(&["slow", "lambat", "pelan", "perlambat", "slowmo"]) && !g.quieter;
+    g.faster = has(&["cepat", "fast", "percepat"]);
+    if has(&["dua kali", "twice", " 2x", "double"]) {
+        g.factor = Some(2.0);
+    } else if has(&["tiga kali", "three times", " 3x"]) {
+        g.factor = Some(3.0);
+    } else if let Some(n) = times_in(&text) {
+        g.factor = Some(n);
+    } else if g.half && g.slower {
+        g.factor = Some(0.5);
+    }
+    g.percent = percent_in(&text).or_else(|| {
+        has(&["full volume", "volume penuh", "volume maksimal", "volume normal", "normal volume", "volume 100"])
+            .then_some(100.0)
+    });
+    g.vertical = has(&["vertikal", "vertical", "upside", "atas bawah", "terbalik"]);
+    g.at_start = has(&["di awal", "at the start", "at the beginning", "di depan", "pembuka"]);
+    g.at_end = has(&["di akhir", "akhir video", "at the end", "the end of"]);
+    if g.tools.contains(&"text") {
+        g.title = title_in(request);
+    }
+    const FADE_IN: &[&str] = &["fade in", "fade it in", "fade-in", "memudar di awal", "pudar di awal", "fade masuk", "masuk"];
+    const FADE_OUT: &[&str] = &["fade out", "fade it out", "fade-out", "memudar di akhir", "pudar di akhir", "fade keluar", "keluar"];
+    g.fade_in = seconds_after(&text, FADE_IN);
+    g.fade_out = seconds_after(&text, FADE_OUT);
+    if g.tools.contains(&"fade") {
+        // Only one side asked for: the other stays off, whatever the model wrote.
+        let says_in = has(FADE_IN) || has(&["di awal", "at the start", "at the beginning"]);
+        let says_out = has(FADE_OUT) || has(&["di akhir", "at the end"]);
+        if says_in && !says_out {
+            g.fade_in = g.fade_in.or_else(|| seconds_after(&text, &["fade", "memudar", "pudar"])).or(Some(2.0));
+            g.fade_out = Some(0.0);
+        } else if says_out && !says_in {
+            g.fade_out = g.fade_out.or_else(|| seconds_after(&text, &["fade", "memudar", "pudar"])).or(Some(2.0));
+            g.fade_in = Some(0.0);
+        }
+    }
+    g.at = number_after_any(&text, &["di detik ke ", "di detik ", "detik ke ", "at second ", "at the second "])
+        .or_else(|| seconds_after(&text, &[" at "]));
+    g.lasting = seconds_after(&text, &["selama", " for "]);
+    for (words, n) in [
+        (&["pertama", "first"][..], 1usize),
+        (&["kedua", "second"][..], 2),
+        (&["ketiga", "third"][..], 3),
+    ] {
+        if has(words) && !g.named.contains(&n) {
+            g.named.push(n);
+        }
+    }
+    for n in request_clip_numbers(&text) {
+        if !g.named.contains(&n) {
+            g.named.push(n);
+        }
+    }
+    g
+}
+
+/// The number right after any of `phrases` (within a few characters), as in
+/// "fade in 1 detik".
+fn number_after_any(text: &str, phrases: &[&str]) -> Option<f64> {
+    for phrase in phrases {
+        if let Some(at) = text.find(phrase) {
+            let after = &text[at + phrase.len()..];
+            let digits: String = after
+                .trim_start()
+                .chars()
+                .take_while(|ch| ch.is_ascii_digit() || *ch == '.')
+                .collect();
+            if let Ok(value) = digits.parse::<f64>() {
+                return Some(value);
+            }
+        }
+    }
+    None
+}
+
+/// The first number of seconds within a few words after any of `phrases`:
+/// "fade in 1 detik", "fade it in over 3 seconds", "selama 4 detik".
+fn seconds_after(text: &str, phrases: &[&str]) -> Option<f64> {
+    for phrase in phrases {
+        let Some(at) = text.find(phrase) else { continue };
+        let words: Vec<&str> = text[at + phrase.len()..].split_whitespace().take(6).collect();
+        for (index, word) in words.iter().enumerate() {
+            let unit = |next: &str| next.starts_with("detik") || next.starts_with("dtk") || next.starts_with("sec") || next == "s";
+            if let Ok(value) = word.parse::<f64>() {
+                if words.get(index + 1).is_some_and(|next| unit(next)) {
+                    return Some(value);
+                }
+            } else if let Some(number) = word.strip_suffix('s') {
+                if let Ok(value) = number.parse::<f64>() {
+                    return Some(value);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The words of a title: in quotes if there are any, else what follows
+/// "judul", "tulisan", "title"... up to where the request says when or how
+/// long. `None` when that leaves nothing plain.
+fn title_in(request: &str) -> Option<String> {
+    for (open, close) in [('"', '"'), ('\u{201C}', '\u{201D}'), ('\'', '\'')] {
+        if let Some(start) = request.find(open) {
+            let rest = &request[start + open.len_utf8()..];
+            if let Some(end) = rest.find(close) {
+                let words = rest[..end].trim();
+                if !words.is_empty() && words.chars().count() <= 60 {
+                    return Some(words.to_owned());
+                }
+            }
+        }
+    }
+    let lower = request.to_lowercase();
+    let keys = ["judul", "tulisan", "teks", "title", "text", "tulis"];
+    let (at, key) = keys
+        .iter()
+        .filter_map(|key| lower.find(key).map(|at| (at, *key)))
+        .min_by_key(|(at, _)| *at)?;
+    let after = at + key.len();
+    // byte offsets match: lowercasing these ASCII keys keeps lengths
+    let rest = request.get(after..)?;
+    let rest_lower = lower.get(after..)?;
+    let mut end = rest.len();
+    // whole words only: " selama" must not cut "Selamat"
+    let padded = format!("{rest_lower} ");
+    for marker in [" di ", " selama ", " at ", " for ", " pada ", " dan ", " and ", " lalu ", " then "] {
+        if let Some(cut) = padded.find(marker) {
+            end = end.min(cut);
+        }
+    }
+    let words = rest[..end]
+        .trim()
+        .trim_start_matches(|ch: char| ch == ':' || ch == '-')
+        .trim();
+    let words = words
+        .strip_prefix("the ")
+        .or_else(|| words.strip_prefix("a "))
+        .unwrap_or(words)
+        .trim();
+    (!words.is_empty() && words.split_whitespace().count() <= 8).then(|| words.to_owned())
+}
+
+/// "3 kali", "4x", "1.5 times": a speed factor said as a number.
+fn times_in(text: &str) -> Option<f64> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    for (index, word) in words.iter().enumerate() {
+        if let Some(number) = word.strip_suffix('x').or_else(|| word.strip_suffix('×')) {
+            if let Ok(value) = number.parse::<f64>() {
+                return Some(value).filter(|v| *v > 0.0 && *v <= 10.0);
+            }
+        }
+        if let Ok(value) = word.parse::<f64>() {
+            if words.get(index + 1).is_some_and(|next| matches!(*next, "kali" | "times" | "x" | "×")) {
+                return Some(value).filter(|v| *v > 0.0 && *v <= 10.0);
+            }
+        }
+    }
+    None
+}
+
+/// "30%", "30 persen", "30 percent".
+fn percent_in(text: &str) -> Option<f64> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    for (index, word) in words.iter().enumerate() {
+        if let Some(number) = word.strip_suffix('%') {
+            if let Ok(value) = number.parse::<f64>() {
+                return Some(value);
+            }
+        }
+        if let Ok(value) = word.parse::<f64>() {
+            if words.get(index + 1).is_some_and(|next| matches!(*next, "persen" | "percent" | "%")) {
+                return Some(value);
+            }
+        }
+    }
+    None
+}
+
+/// The plan for `request`: the model's `generated` answer read by [`parse`],
+/// then held to what the request's own words say. Steps with a tool the
+/// words do not name, or on a clip they do not name, are dropped; amounts the
+/// words state are used. A request that names no tool gets no steps.
+pub fn parse_for(generated: &str, context: &Context, request: &str) -> Plan {
+    let mut plan = parse(generated, context);
+    let g = guide(request);
+    if g.tools.is_empty() {
+        if !plan.steps.is_empty() {
+            plan.skipped.push("the request names nothing this assistant can do".to_owned());
+        }
+        plan.steps.clear();
+        return plan;
+    }
+    let audio: Vec<&str> = context.clips.iter().filter(|clip| clip.kind == "audio").map(|clip| clip.id.as_str()).collect();
+    let number_of = |id: &str| context.clips.iter().position(|clip| clip.id == id).map(|index| index + 1);
+    let named_ok = |id: &str| {
+        g.named.is_empty()
+            || number_of(id).is_some_and(|n| g.named.contains(&n))
+            || (g.music && audio.contains(&id))
+    };
+    let base = if g.little { 15.0 } else if g.very { 60.0 } else { 30.0 };
+    let mut kept = Vec::new();
+    for step in plan.steps.drain(..) {
+        let name = tool_name(&step);
+        if !g.tools.contains(&name) {
+            plan.skipped.push(format!("{name}: not asked for"));
+            continue;
+        }
+        let fixed = match step {
+            Step::Split { clip_id, at } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                let at = match (g.half, g.at, context.clips.iter().find(|clip| clip.id == clip_id)) {
+                    (true, _, Some(clip)) => clip.start + clip.duration / 2.0,
+                    (false, Some(said), Some(clip)) if said > clip.start && said < clip.start + clip.duration => said,
+                    _ => at,
+                };
+                Step::Split { clip_id, at }
+            }
+            Step::Speed { clip_id, factor } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                let factor = match g.factor {
+                    Some(said) => said,
+                    None if g.slower && factor >= 1.0 => 0.5,
+                    None if g.faster && factor <= 1.0 => 2.0,
+                    None => factor,
+                };
+                Step::Speed { clip_id, factor }
+            }
+            Step::Volume { clip_id, percent } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                let percent = match g.percent {
+                    Some(said) => said.clamp(0.0, 200.0),
+                    None if g.louder && percent <= 100.0 => 150.0,
+                    None if g.quieter && (percent >= 100.0 || percent < 30.0) => 70.0,
+                    None => percent,
+                };
+                Step::Volume { clip_id, percent }
+            }
+            Step::Mute { clip_id, on } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                Step::Mute { clip_id, on }
+            }
+            Step::Fade { clip_id, fade_in, fade_out } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                let room = context.clips.iter().find(|clip| clip.id == clip_id).map_or(10.0, |clip| clip.duration / 2.0);
+                Step::Fade {
+                    fade_in: g.fade_in.unwrap_or(fade_in).min(room),
+                    fade_out: g.fade_out.unwrap_or(fade_out).min(room),
+                    clip_id,
+                }
+            }
+            Step::Adjust { clip_id, key, value } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                let Some((_, way)) = g.adjust.iter().find(|(held, _)| *held == key) else {
+                    plan.skipped.push(format!("adjust {key}: not asked for"));
+                    continue;
+                };
+                let value = if g.black_white && key == "saturation" {
+                    -100.0
+                } else {
+                    let mut value = value;
+                    if value.abs() > 60.0 && !g.very {
+                        value = base * value.signum();
+                    }
+                    match way {
+                        1 if value <= 0.0 => base,
+                        -1 if value >= 0.0 => -base,
+                        _ => value,
+                    }
+                };
+                Step::Adjust { clip_id, key, value }
+            }
+            Step::Opacity { clip_id, percent } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                let percent = match (g.percent, g.half) {
+                    (Some(said), _) => said.clamp(0.0, 100.0),
+                    (None, true) => 50.0,
+                    (None, false) => percent,
+                };
+                Step::Opacity { clip_id, percent }
+            }
+            Step::Flip { clip_id, horizontal } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                Step::Flip { clip_id, horizontal: if g.vertical { false } else { horizontal } }
+            }
+            Step::Delete { clip_id } => {
+                if !named_ok(&clip_id) {
+                    continue;
+                }
+                Step::Delete { clip_id }
+            }
+            Step::Sfx { query, at, volume } => Step::Sfx {
+                query,
+                at: g.at.unwrap_or(at).clamp(0.0, context.total.max(0.0)),
+                volume: volume.or(g.percent),
+            },
+            Step::AddText { text, start, duration } => {
+                let mut words = text;
+                for marker in [" di detik", " selama ", " at second", " at the ", " for 1", " for 2", " for 3", " for 4", " for 5"] {
+                    if let Some(cut) = words.to_lowercase().find(marker) {
+                        if cut > 0 {
+                            words.truncate(cut);
+                        }
+                    }
+                }
+                // a title nobody asked to keep up stays a few seconds, not the whole video
+                let duration = g.lasting.filter(|seconds| *seconds >= 1.0).unwrap_or(if duration > 8.0 { 3.0 } else { duration });
+                let start = g.at.unwrap_or(start).min((context.total - duration).max(0.0));
+                Step::AddText { text: words.trim().to_owned(), start, duration }
+            }
+        };
+        if !kept.contains(&fixed) {
+            kept.push(fixed);
+        }
+    }
+    if kept.is_empty() {
+        // The answer gave nothing usable: what the words make plain, if anything.
+        kept = from_words(&g, context);
+    }
+    plan.steps = kept;
+    plan
+}
+
+/// Steps read from the request's words alone, for when the model's answer
+/// could not be used: only what the words make plain (a tool, its clips and
+/// its amount), nothing guessed. Clips: those named, the music when it is
+/// meant, else every clip on the main track for a look, else none.
+pub fn from_words(g: &Guide, context: &Context) -> Vec<Step> {
+    let clip_id = |n: usize| context.clips.get(n.wrapping_sub(1)).map(|clip| clip.id.clone());
+    let music: Vec<String> = context.clips.iter().filter(|clip| clip.kind == "audio").map(|clip| clip.id.clone()).collect();
+    let main_pictures: Vec<String> = context
+        .clips
+        .iter()
+        .filter(|clip| clip.main && matches!(clip.kind.as_str(), "video" | "image"))
+        .map(|clip| clip.id.clone())
+        .collect();
+    let named: Vec<String> = g.named.iter().filter_map(|n| clip_id(*n)).collect();
+    // the clips a sound step is about
+    let sound_targets = if !named.is_empty() {
+        named.clone()
+    } else if g.music {
+        music.clone()
+    } else {
+        Vec::new()
+    };
+    let base = if g.little { 15.0 } else if g.very { 60.0 } else { 30.0 };
+    let mut out = Vec::new();
+    for tool in &g.tools {
+        match *tool {
+            "adjust" => {
+                let targets = if named.is_empty() { main_pictures.clone() } else { named.clone() };
+                for (key, way) in &g.adjust {
+                    let value = if g.black_white && *key == "saturation" {
+                        -100.0
+                    } else {
+                        base * if *way < 0 { -1.0 } else { 1.0 }
+                    };
+                    for id in &targets {
+                        out.push(Step::Adjust { clip_id: id.clone(), key: (*key).to_owned(), value });
+                    }
+                }
+            }
+            "mute" => {
+                for id in &sound_targets {
+                    out.push(Step::Mute { clip_id: id.clone(), on: true });
+                }
+            }
+            "volume" => {
+                let percent = g.percent.or(if g.louder { Some(150.0) } else if g.quieter { Some(70.0) } else { None });
+                if let Some(percent) = percent {
+                    for id in &sound_targets {
+                        out.push(Step::Volume { clip_id: id.clone(), percent: percent.clamp(0.0, 200.0) });
+                    }
+                }
+            }
+            "speed" => {
+                let factor = g.factor.or(if g.slower { Some(0.5) } else if g.faster { Some(2.0) } else { None });
+                if let Some(factor) = factor {
+                    for id in &named {
+                        out.push(Step::Speed { clip_id: id.clone(), factor });
+                    }
+                }
+            }
+            "opacity" => {
+                let percent = g.percent.or(if g.half { Some(50.0) } else { None });
+                if let Some(percent) = percent {
+                    for id in &named {
+                        out.push(Step::Opacity { clip_id: id.clone(), percent: percent.clamp(0.0, 100.0) });
+                    }
+                }
+            }
+            "flip" => {
+                for id in &named {
+                    out.push(Step::Flip { clip_id: id.clone(), horizontal: !g.vertical });
+                }
+            }
+            "delete" => {
+                for id in &named {
+                    out.push(Step::Delete { clip_id: id.clone() });
+                }
+            }
+            "text" => {
+                if let Some(words) = &g.title {
+                    let duration = g.lasting.filter(|seconds| *seconds >= 1.0).unwrap_or(3.0);
+                    let start = if let Some(at) = g.at {
+                        Some(at)
+                    } else if g.at_start {
+                        Some(0.0)
+                    } else if g.at_end {
+                        Some((context.total - duration).max(0.0))
+                    } else {
+                        None
+                    };
+                    if let Some(start) = start {
+                        out.push(Step::AddText {
+                            text: words.clone(),
+                            start: start.min((context.total - duration).max(0.0)),
+                            duration,
+                        });
+                    }
+                }
+            }
+            "split" if !g.half && g.at.is_some() => {
+                let at = g.at.unwrap_or(0.0);
+                for n in &g.named {
+                    if let Some(clip) = context.clips.get(n.wrapping_sub(1)) {
+                        if at > clip.start && at < clip.start + clip.duration {
+                            out.push(Step::Split { clip_id: clip.id.clone(), at });
+                        }
+                    }
+                }
+            }
+            "split" if g.half => {
+                for n in &g.named {
+                    if let Some(clip) = context.clips.get(n.wrapping_sub(1)) {
+                        out.push(Step::Split { clip_id: clip.id.clone(), at: clip.start + clip.duration / 2.0 });
+                    }
+                }
+            }
+            "fade" if g.fade_in.is_some() || g.fade_out.is_some() => {
+                for id in &sound_targets {
+                    let room = context.clips.iter().find(|clip| &clip.id == id).map_or(10.0, |clip| clip.duration / 2.0);
+                    out.push(Step::Fade {
+                        clip_id: id.clone(),
+                        fade_in: g.fade_in.unwrap_or(0.0).min(room),
+                        fade_out: g.fade_out.unwrap_or(0.0).min(room),
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// A plan read from the words alone, when they say everything: each tool
+/// they name came out as a step with its clip and amount, and nothing in
+/// them asks for judgement (a negation, an exception, a long sentence, words
+/// to write or a sound to find). `None` sends the request to the model.
+pub fn quick(request: &str, context: &Context) -> Option<Plan> {
+    let text = format!(" {} ", request.to_lowercase());
+    const NEEDS_THOUGHT: &[&str] = &[
+        "kecuali", "except", "jangan", "don't", "do not", " not ", "bukan", "tanpa ", "without", " atau ", " or ",
+        "kalau", " if ", "setelah", "sebelum", "after", "before", "sisanya", "the rest", "lainnya", "others",
+    ];
+    if NEEDS_THOUGHT.iter().any(|word| text.contains(word)) || request.split_whitespace().count() > 16 {
+        return None;
+    }
+    let g = guide(request);
+    if g.tools.is_empty() || g.tools.contains(&"sfx") {
+        return None;
+    }
+    let steps = from_words(&g, context);
+    let covered = g.tools.iter().all(|tool| steps.iter().any(|step| tool_name(step) == *tool));
+    (covered && !steps.is_empty()).then(|| Plan { steps, skipped: Vec::new() })
+}
+
+fn tool_name(step: &Step) -> &'static str {
+    match step {
+        Step::Split { .. } => "split",
+        Step::Speed { .. } => "speed",
+        Step::Volume { .. } => "volume",
+        Step::Mute { .. } => "mute",
+        Step::Fade { .. } => "fade",
+        Step::Adjust { .. } => "adjust",
+        Step::Opacity { .. } => "opacity",
+        Step::Flip { .. } => "flip",
+        Step::Delete { .. } => "delete",
+        Step::AddText { .. } => "text",
+        Step::Sfx { .. } => "sfx",
+    }
+}
+
 /// Reads the model's answer (what followed [`PREFILL`]) into a checked plan.
 pub fn parse(generated: &str, context: &Context) -> Plan {
     let mut plan = Plan::default();
@@ -351,6 +1224,17 @@ pub fn parse(generated: &str, context: &Context) -> Plan {
             plan.skipped.push(format!("{}: {why}", clean(&tool, 24)));
         }
     }
+    // A small model sometimes says the same step twice; doing it twice is
+    // never what was asked.
+    let mut seen: Vec<Step> = Vec::new();
+    plan.steps.retain(|step| {
+        if seen.contains(step) {
+            false
+        } else {
+            seen.push(step.clone());
+            true
+        }
+    });
     plan
 }
 
@@ -420,10 +1304,22 @@ fn read_step(tool: &str, step: &Value, context: &Context, out: &mut Vec<Step>) -
                 .filter(|key| ADJUST_KEYS.contains(&key.as_str()))
                 .ok_or("not an adjustment this editor has")?;
             let value = number(step, "value", -100.0, 100.0).ok_or("no amount")?;
-            for clip_id in clips(step, context)? {
-                if info(context, &clip_id).is_some_and(picture) {
-                    out.push(Step::Adjust { clip_id, key: key.clone(), value });
-                }
+            let mut ids: Vec<String> = clips(step, context)?
+                .into_iter()
+                .filter(|id| info(context, id).is_some_and(picture))
+                .collect();
+            if ids.is_empty() {
+                // Aimed at a sound: a look only applies to pictures, so the
+                // main track's are meant.
+                ids = context
+                    .clips
+                    .iter()
+                    .filter(|clip| clip.main && picture(clip))
+                    .map(|clip| clip.id.clone())
+                    .collect();
+            }
+            for clip_id in ids {
+                out.push(Step::Adjust { clip_id, key: key.clone(), value });
             }
         }
         "opacity" => {
@@ -456,8 +1352,33 @@ fn read_step(tool: &str, step: &Value, context: &Context, out: &mut Vec<Step>) -
                 .filter(|text| !text.is_empty())
                 .ok_or("no words")?;
             let start = number(step, "start", 0.0, context.total.max(0.0)).unwrap_or(context.playhead);
-            let duration = number(step, "duration", 0.5, 30.0).unwrap_or(3.0);
+            // A title on screen for under a second cannot be read; small models
+            // sometimes write 0.5 or 0, so those get the usual three seconds.
+            let duration = number(step, "duration", 0.0, 30.0)
+                .filter(|seconds| *seconds >= 1.0)
+                .unwrap_or(3.0);
+            // A title starting at the very end would never be seen: it ends there.
+            let start = if context.total > 0.0 && start + duration > context.total {
+                (context.total - duration).max(0.0)
+            } else {
+                start
+            };
             out.push(Step::AddText { text, start, duration });
+        }
+        "sfx" | "sound" | "sound_effect" => {
+            let query = step
+                .get("query")
+                .or_else(|| step.get("name"))
+                .or_else(|| step.get("text"))
+                .and_then(Value::as_str)
+                .map(|text| clean(text, 80))
+                .filter(|text| !text.is_empty())
+                .ok_or("no sound named")?;
+            let at = number(step, "at", 0.0, context.total.max(0.0))
+                .or_else(|| number(step, "start", 0.0, context.total.max(0.0)))
+                .unwrap_or(context.playhead);
+            let volume = percent(step, "volume", 200.0);
+            out.push(Step::Sfx { query, at, volume });
         }
         "" => return Err("no tool".to_owned()),
         _ => return Err("not a tool this assistant may use".to_owned()),
@@ -536,6 +1457,8 @@ pub fn describe(step: &Step, context: &Context, indonesian: bool) -> String {
         (Step::AddText { text, start, duration }, false) => {
             format!("Add text \"{text}\" at {start:.1}s for {duration:.1}s")
         }
+        (Step::Sfx { query, at, .. }, true) => format!("Tambah efek suara \"{query}\" di {at:.1} detik"),
+        (Step::Sfx { query, at, .. }, false) => format!("Add sound effect \"{query}\" at {at:.1}s"),
     }
 }
 
@@ -624,10 +1547,66 @@ mod tests {
     }
 
     #[test]
+    fn the_words_hold_the_plan_to_what_was_asked() {
+        let c = context();
+        // a tool not asked for goes; an amount said outright is used
+        let plan = parse_for(
+            r#"{"tool":"mute","clip":1,"value":true},{"tool":"volume","clip":1,"value":150}]}"#,
+            &c,
+            "bisukan suara video pertama",
+        );
+        assert_eq!(plan.steps, vec![Step::Mute { clip_id: "c1".into(), on: true }]);
+        // black and white is saturation all the way down
+        let plan = parse_for(r#"{"tool":"adjust","clip":2,"key":"saturation","value":100}]}"#, &c, "buat klip 2 hitam putih");
+        assert_eq!(plan.steps, vec![Step::Adjust { clip_id: "c2".into(), key: "saturation".into(), value: -100.0 }]);
+        // half speed, whatever factor the model wrote
+        let plan = parse_for(r#"{"tool":"speed","clip":2,"value":10}]}"#, &c, "slow down the second clip to half speed");
+        assert_eq!(plan.steps, vec![Step::Speed { clip_id: "c2".into(), factor: 0.5 }]);
+        // only the clip named changes
+        let plan = parse_for(
+            r#"{"tool":"speed","clip":1,"value":2},{"tool":"speed","clip":2,"value":2}]}"#,
+            &c,
+            "percepat klip 1 dua kali lipat",
+        );
+        assert_eq!(plan.steps, vec![Step::Speed { clip_id: "c1".into(), factor: 2.0 }]);
+        // nothing this assistant can do: no steps, whatever the model made up
+        let plan = parse_for(r#"{"tool":"text","text":"Terima kasih","start":2,"duration":3}]}"#, &c, "tambahkan efek glitch");
+        assert!(plan.steps.is_empty());
+        // fade lengths said outright
+        let plan = parse_for(r#"{"tool":"fade","clip":3,"in":0,"out":2}]}"#, &c, "fade in 1 detik dan fade out 2 detik pada musik");
+        assert_eq!(plan.steps, vec![Step::Fade { clip_id: "c3".into(), fade_in: 1.0, fade_out: 2.0 }]);
+        // "in half" splits in the middle
+        let plan = parse_for(r#"{"tool":"split","clip":1,"at":0.5}]}"#, &c, "cut the first clip in half");
+        assert_eq!(plan.steps, vec![Step::Split { clip_id: "c1".into(), at: 2.5 }]);
+    }
+
+    #[test]
+    fn plain_requests_need_no_model() {
+        let c = context();
+        let plan = quick("bisukan klip 1 dan buat klip 2 hitam putih", &c).expect("plain");
+        assert!(plan.steps.contains(&Step::Mute { clip_id: "c1".into(), on: true }));
+        let plan = quick("kecilkan volume musik jadi 30 persen", &c).expect("plain");
+        assert_eq!(plan.steps, vec![Step::Volume { clip_id: "c3".into(), percent: 30.0 }]);
+        // a title said plainly, with its place and length
+        let plan = quick("tambahkan judul Selamat Datang selama 3 detik di awal", &c).expect("plain title");
+        assert_eq!(plan.steps, vec![Step::AddText { text: "Selamat Datang".into(), start: 0.0, duration: 3.0 }]);
+        let plan = quick("bikin video kedua jalan lebih cepat 3 kali", &c).expect("plain");
+        assert_eq!(plan.steps, vec![Step::Speed { clip_id: "c2".into(), factor: 3.0 }]);
+        let plan = quick("flip clip 2 vertically", &c).expect("plain");
+        assert_eq!(plan.steps, vec![Step::Flip { clip_id: "c2".into(), horizontal: false }]);
+        // a title with no place, a judgement or an exception go to the model
+        assert!(quick("tambahkan judul Halo", &c).is_none());
+        assert!(quick("percepat semua kecuali klip 2", &c).is_none());
+        assert!(quick("buat lebih keren", &c).is_none());
+        // a tool named without its clip or amount too
+        assert!(quick("percepat videonya", &c).is_none());
+    }
+
+    #[test]
     fn the_prompt_ends_ready_for_json() {
         let text = prompt(&context(), "hapus klip 1\u{0}");
         assert!(text.ends_with(PREFILL));
-        assert!(text.contains("Request: hapus klip 1<|im_end|>"));
+        assert!(text.contains("Request: hapus klip 1\nHints: tools delete"));
         assert!(text.contains("2: video (main track) 5.0s to 12.0s"));
         assert!(text.contains("Selected clip: 2"));
     }

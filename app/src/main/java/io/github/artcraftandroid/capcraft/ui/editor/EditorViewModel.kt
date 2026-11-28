@@ -584,13 +584,24 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         io.github.artcraftandroid.capcraft.diag.SimpulLogManager.event("sync", "SimpulSync AutoSync start")
         viewModelScope.launch {
             busy = "Running SimpulSync v4.1..."
-            val result = withContext(Threads.commands) {
-                runCatching {
-                    val report = s.simpulsyncAutosync()
-                    report to s.view()
-                }
+            val running = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.begin(
+                "simpulsync",
+                "AutoSync",
+                io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.SIMPUL_SYNC,
+            )
+            // ended in `finally`: closing the editor mid-sync must not leave the row behind
+            var ok = false
+            val result = try {
+                withContext(Threads.commands) {
+                    runCatching {
+                        val report = s.simpulsyncAutosync()
+                        report to s.view()
+                    }
+                }.also { ok = it.isSuccess }
+            } finally {
+                running.end(if (ok) "Completed" else "Failed")
+                busy = null
             }
-            busy = null
             result.onSuccess { (report, view) ->
                 timeline = view
                 scheduleSave()

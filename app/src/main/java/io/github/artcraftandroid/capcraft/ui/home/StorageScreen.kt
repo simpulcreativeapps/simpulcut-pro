@@ -176,14 +176,14 @@ private fun pretty(name: String): String =
 private fun cutoutName(file: String): String {
     val n = file.lowercase()
     return when {
-        "isnet" in n || "is-net" in n -> "Remove BG · objects (IS-Net)"
-        "rvm" in n -> "Remove BG · video people (RVM)"
-        "person" in n -> "Remove BG · people"
-        "object" in n -> "Remove BG · objects"
-        "sam" in n -> "Smart brush (SlimSAM)"
+        "isnet" in n || "is-net" in n -> "Remove background · objects"
+        "rvm" in n -> "Remove background · people in videos"
+        "person" in n -> "Remove background · people"
+        "object" in n -> "Remove background · things"
+        "sam" in n -> "Smart brush"
         "enhance" in n -> "Enhance"
         "relight" in n || "light" in n -> "Smart lighting"
-        "face" in n -> "Face tracking (Retouch)"
+        "face" in n -> "Retouch · face tracking"
         "retouch" in n || "skin" in n -> "Retouch"
         else -> pretty(file)
     }
@@ -215,7 +215,7 @@ fun scanModules(context: Context): List<DownloadedModule> {
     File(engine, "export-ai").listFiles().orEmpty().forEach { kind ->
         when (kind.name) {
             "esrgan" -> grouped(kind, "Export AI") { "AI upscale · ${pretty(it)}" }
-            "rife" -> out += DownloadedModule("export-ai:rife", "Smooth slow motion (RIFE)", "Export AI", sizeOf(kind), listOf(kind))
+            "rife" -> out += DownloadedModule("export-ai:rife", "Smooth slow motion", "Export AI", sizeOf(kind), listOf(kind))
             else -> out += DownloadedModule("export-ai:${kind.name}", "Export AI · ${pretty(kind.name)}", "Export AI", sizeOf(kind), listOf(kind))
         }
     }
@@ -366,13 +366,18 @@ fun StorageScreen(
     var working by remember { mutableStateOf(false) }
 
     LaunchedEffect(refresh) {
-        withContext(Threads.thumbnails) {
-            Busy.track {
-                snapshot = runCatching { readStorage(context) }.getOrNull()
-                modules = runCatching { scanModules(context) }.getOrDefault(emptyList())
-                projects = runCatching { scanProjects() }.getOrDefault(emptyList())
-                cache = runCatching { cacheSize(context) }.getOrDefault(0L)
+        val running = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.begin("storage-measure", "Measuring storage", io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.STORAGE)
+        try {
+            withContext(Threads.thumbnails) {
+                Busy.track {
+                    snapshot = runCatching { readStorage(context) }.getOrNull()
+                    modules = runCatching { scanModules(context) }.getOrDefault(emptyList())
+                    projects = runCatching { scanProjects() }.getOrDefault(emptyList())
+                    cache = runCatching { cacheSize(context) }.getOrDefault(0L)
+                }
             }
+        } finally {
+            running.end()
         }
     }
 
@@ -434,9 +439,9 @@ fun StorageScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 if (snap.free.toDouble() / snap.total.coerceAtLeast(1) < StorageHealth.ATTENTION_FREE_SHARE) {
-                                    "Your phone is running out of space. Exports and downloads may fail. Delete modules or projects you no longer need."
+                                    "Your phone is almost full. Saving videos and downloads may fail. Delete AI downloads or projects you no longer need."
                                 } else {
-                                    "SimpulCut uses a large share of your storage. A healthy size is a few GB; delete models you no longer use or old projects."
+                                    "SimpulCut is taking a lot of space. A few GB is normal; delete AI downloads you no longer use, or old projects."
                                 },
                                 style = st(12f, color = colors.ink),
                             )
@@ -448,9 +453,9 @@ fun StorageScreen(
             // ── Downloaded modules ──
             val mods = modules
             Section(
-                title = "Downloaded modules",
+                title = "AI downloads",
                 total = mods?.sumOf { it.bytes },
-                note = "AI models and packs downloaded when a feature was first used. Delete any of them; the feature downloads it again next time.",
+                note = "Downloaded the first time you used an AI feature. Delete any of them to free space; the feature downloads it again when you next use it.",
                 colors = colors,
             ) {
                 when {
@@ -474,7 +479,7 @@ fun StorageScreen(
             Section(
                 title = "Projects",
                 total = projs?.sumOf { it.bytes },
-                note = "Your edits, largest first. Deleting a project removes it and its cached files for good.",
+                note = "Your edits, biggest first. Deleting a project removes it for good.",
                 colors = colors,
             ) {
                 when {
@@ -501,7 +506,7 @@ fun StorageScreen(
             Section(
                 title = "Cache",
                 total = cached,
-                note = "Previews, waveforms and proxies. They are made again when needed; projects are kept.",
+                note = "Temporary files that make editing faster. Safe to clear: they come back when needed and your projects stay.",
                 colors = colors,
             ) {
                 Row(
@@ -533,7 +538,7 @@ fun StorageScreen(
         val (title, body, confirm) = when (p) {
             is PendingDelete.Module -> Triple(
                 "Delete ${p.module.name}?",
-                "You can delete it now. If you use this feature again, it will be downloaded again (${storageSize(p.module.bytes)}).",
+                "You can delete it now. The next time you use this feature it downloads again (${storageSize(p.module.bytes)}).",
                 "Delete",
             )
             is PendingDelete.Project -> Triple(
@@ -543,7 +548,7 @@ fun StorageScreen(
             )
             PendingDelete.Cache -> Triple(
                 "Clear the cache?",
-                "Previews and waveforms are made again when needed; projects are kept.",
+                "Safe to clear. These temporary files come back when needed, and your projects stay.",
                 "Clear",
             )
         }

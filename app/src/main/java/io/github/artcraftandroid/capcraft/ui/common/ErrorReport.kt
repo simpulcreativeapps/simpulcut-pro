@@ -74,7 +74,7 @@ fun ErrorReportDialog(title: String, message: String, onDismiss: (() -> Unit)?) 
             }
             status?.let {
                 Spacer(Modifier.height(10.dp))
-                Text(it, style = Type.Small.copy(color = Palette.Accent))
+                Text(it, style = Type.Small.copy(color = Palette.AccentInk))
             }
             if (onDismiss != null) {
                 Spacer(Modifier.height(12.dp))

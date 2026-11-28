@@ -302,7 +302,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                         TextButton(onClick = { resSafetyDialog = null }) {
                             Text(
                                 text = "OK",
-                                style = Type.BodyStrong.copy(fontSize = 14.sp, color = Palette.Accent, fontWeight = FontWeight.Bold),
+                                style = Type.BodyStrong.copy(fontSize = 14.sp, color = Palette.AccentInk, fontWeight = FontWeight.Bold),
                             )
                         }
                     },
@@ -427,7 +427,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                         } else {
                             "Manual target: $manualMbps Mbps (Suggested: $suggested Mbps)"
                         },
-                        style = Type.Tiny.copy(color = Palette.Accent, fontSize = 11.5.sp),
+                        style = Type.Tiny.copy(color = Palette.AccentInk, fontSize = 11.5.sp),
                     )
                 }
                 ExportCheckboxPill(
@@ -458,7 +458,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                                 .background(if (selected) Palette.Accent.copy(alpha = 0.18f) else Palette.Card)
                                 .border(
                                     width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) Palette.Accent else Color(0xFF343434),
+                                    color = if (selected) Palette.AccentInk else Palette.Field,
                                     shape = RoundedCornerShape(10.dp),
                                 )
                                 .clickable { vm.exportAdaptiveTier = tier.id }
@@ -469,7 +469,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                                 tier.label,
                                 style = Type.BodyStrong.copy(
                                     fontSize = 13.5.sp,
-                                    color = if (selected) Palette.Accent else Palette.Text,
+                                    color = if (selected) Palette.AccentInk else Palette.Text,
                                     fontWeight = FontWeight.Bold,
                                 ),
                             )
@@ -545,14 +545,14 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Glyph(LucideIcons.FileText, Palette.Accent, size = 18.dp)
+                Glyph(LucideIcons.FileText, Palette.AccentInk, size = 18.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     "Export Adobe Premiere Pro XML (.xml)",
                     style = Type.BodyStrong.copy(fontSize = 13.5.sp, color = Palette.Text),
                     modifier = Modifier.weight(1f),
                 )
-                Text("XMEML v4", style = Type.Small.copy(fontSize = 11.5.sp, color = Palette.Accent))
+                Text("XMEML v4", style = Type.Small.copy(fontSize = 11.5.sp, color = Palette.AccentInk))
             }
         }
     }
@@ -570,7 +570,7 @@ private fun ExportCheckboxPill(
             .background(if (checked) Palette.Accent.copy(alpha = 0.18f) else Palette.Card)
             .border(
                 width = 1.dp,
-                color = if (checked) Palette.Accent else Color(0xFF3A3A3A),
+                color = if (checked) Palette.AccentInk else Palette.Field,
                 shape = RoundedCornerShape(7.dp),
             )
             .clickable(onClick = onToggle)
@@ -582,7 +582,7 @@ private fun ExportCheckboxPill(
                 .size(15.dp)
                 .clip(RoundedCornerShape(4.dp))
                 .background(if (checked) Palette.Accent else Color.Transparent)
-                .border(1.2.dp, if (checked) Palette.Accent else Palette.TextSecondary, RoundedCornerShape(4.dp)),
+                .border(1.2.dp, if (checked) Palette.AccentInk else Palette.TextSecondary, RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) {
@@ -595,7 +595,7 @@ private fun ExportCheckboxPill(
             style = Type.Tiny.copy(
                 fontSize = 11.5.sp,
                 fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
-                color = if (checked) Palette.Accent else Palette.DockText,
+                color = if (checked) Palette.AccentInk else Palette.DockText,
             ),
         )
     }
@@ -611,7 +611,7 @@ private val RESOLUTION_HINTS = listOf(
 
 @Composable
 private fun Divider() {
-    Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth().height(1.dp).background(Color(0xFF2E2E2E)))
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth().height(1.dp).background(Palette.CardPressed))
 }
 
 /** Where [mbps] sits on the bitrate slider: between its stops, on a log scale. */
@@ -676,13 +676,13 @@ private fun SettingSlider(
             ) {
                 val y = size.height / 2
                 val x = size.width * (position / last)
-                drawLine(Color(0xFF4A4A4A), Offset(0f, y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(Palette.Track, Offset(0f, y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round)
                 for (i in 1 until labels.size - 1) {
                     val tx = size.width * i / last
-                    drawLine(if (tx <= x) Palette.Accent else Color(0xFF5A5A5A), Offset(tx, y - 5.dp.toPx()), Offset(tx, y + 5.dp.toPx()), 2.dp.toPx())
+                    drawLine(if (tx <= x) Palette.AccentInk else Palette.Track, Offset(tx, y - 5.dp.toPx()), Offset(tx, y + 5.dp.toPx()), 2.dp.toPx())
                 }
-                drawLine(Palette.Accent, Offset(0f, y), Offset(x, y), 2.dp.toPx(), StrokeCap.Round)
-                drawCircle(Color.White, 11.dp.toPx(), Offset(x.coerceIn(11.dp.toPx(), size.width - 11.dp.toPx()), y))
+                drawLine(Palette.AccentInk, Offset(0f, y), Offset(x, y), 2.dp.toPx(), StrokeCap.Round)
+                drawCircle(Palette.Inverse, 11.dp.toPx(), Offset(x.coerceIn(11.dp.toPx(), size.width - 11.dp.toPx()), y))
             }
         }
         Spacer(Modifier.height(4.dp))
