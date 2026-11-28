@@ -259,6 +259,12 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
             )
         }
         Toast(vm.message, bottom = with(density) { belowPreview.toDp() } + 28.dp) { vm.message = null }
+        io.github.artcraftandroid.capcraft.ui.common.kit.UndoSnackbar(
+            vm.undoOffer,
+            onUndo = { vm.step(back = true) },
+            onGone = { vm.undoOffer = null },
+            modifier = Modifier.fillMaxSize().padding(bottom = with(density) { belowPreview.toDp() } + 28.dp),
+        )
     }
 }
 

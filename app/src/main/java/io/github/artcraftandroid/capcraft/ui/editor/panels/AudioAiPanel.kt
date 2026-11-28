@@ -49,6 +49,8 @@ internal class AudioAiState {
     var preset by mutableStateOf("studio")
     var running by mutableStateOf<Float?>(null)
     var duckDb by mutableStateOf(-12f)
+    /** The clip Studio sound was just put on, for Hold to compare. */
+    var applied by mutableStateOf<String?>(null)
 }
 
 private val audioAiStates = java.util.WeakHashMap<EditorViewModel, AudioAiState>()
@@ -71,6 +73,7 @@ private fun runStudio(vm: EditorViewModel, st: AudioAiState, clipId: String, on:
                     handle.end()
                     st.running = null
                     result?.let { vm.applyView(it) }
+                    st.applied = if (on) clipId else null
                     vm.message = if (on) "Studio sound on. Undo takes it off." else "The original sound is back"
                 }
             }
@@ -140,6 +143,7 @@ fun AudioAiPanel(vm: EditorViewModel) {
                 WorkProgress("Cleaning the sound", running, Modifier.weight(1f), onCancel = { runCatching { cancelStudioSound() } })
             } else {
                 io.github.artcraftandroid.capcraft.ui.common.kit.KitTextButton("Restore original", { runStudio(vm, st, clip.id, false) })
+                if (st.applied == clip.id) io.github.artcraftandroid.capcraft.ui.common.kit.HoldToCompare(vm::compare)
                 val ready = st.preset == "light" || remember(Packs.studio.changes) { Packs.studio.isInstalled() }
                 io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Apply", { runStudio(vm, st, clip.id, true) }, Modifier.weight(1f), enabled = ready)
             }

@@ -219,7 +219,7 @@ fun RemoveFillersPanel(vm: EditorViewModel) {
                                 result.onSuccess {
                                     vm.applyView(it)
                                     st.found = null
-                                    vm.message = "Fillers cut. Undo puts them back."
+                                    vm.offerUndo("Fillers cut")
                                 }.onFailure { vm.message = it.userMessage }
                             }
                         }
@@ -267,7 +267,7 @@ private fun runSplit(vm: EditorViewModel, st: SplitState, clipId: String) {
                     if (st.ticket != ticket) return@post
                     st.running = null
                     result?.let { vm.applyView(it) }
-                    vm.message = "Vocals and music are on their own rows. Undo puts the clip back."
+                    vm.offerUndo("Vocals and music are on their own rows")
                 }
             }
 

@@ -481,7 +481,7 @@ private fun filterToAll(vm: EditorViewModel, clipId: String, ids: Set<String>) {
     }
     if (batch.length() > 0) {
         vm.edit { applyBatch(batch.toString()) }
-        vm.message = "Applied to all"
+        vm.offerUndo("Applied to every clip")
     }
 }
 
@@ -822,7 +822,7 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
         }
         if (batch.length() > 0) {
             vm.edit { applyBatch(batch.toString()) }
-            vm.message = "Applied to all"
+            vm.offerUndo("Applied to every clip")
         }
     }
 

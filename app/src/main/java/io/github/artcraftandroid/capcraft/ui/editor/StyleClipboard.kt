@@ -251,7 +251,7 @@ object StyleClipboard {
             )
         }
         vm.command(JSONObject().put("op", "batch").put("commands", batch))
-        vm.message = if (changed == 1) "Style pasted" else "Style pasted to $changed clips"
+        if (changed == 1) vm.message = "Style pasted" else vm.offerUndo("Pasted to $changed clips")
     }
 }
 

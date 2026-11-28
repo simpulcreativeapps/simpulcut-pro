@@ -462,6 +462,12 @@ fun PhotoEditorScreen(
         vm.busy?.let { PhotoBusy(it) }
         vm.errorDialog?.let { io.github.artcraftandroid.capcraft.ui.common.ErrorReportDialog("Something went wrong", it) { vm.errorDialog = null } }
         Toast(vm.message, bottom = 120.dp) { vm.message = null }
+        io.github.artcraftandroid.capcraft.ui.common.kit.UndoSnackbar(
+            vm.undoOffer,
+            onUndo = { vm.step(back = true) },
+            onGone = { vm.undoOffer = null },
+            modifier = Modifier.fillMaxSize().padding(bottom = 120.dp),
+        )
     }
 }
 

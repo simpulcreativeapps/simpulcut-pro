@@ -160,6 +160,7 @@ fun AutoBlurPanel(vm: EditorViewModel) {
                 return@ActionBar
             }
             if (blurred && !st.found) {
+                io.github.artcraftandroid.capcraft.ui.common.kit.HoldToCompare(vm::compare)
                 io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Restore original", {
                     runCatching { vm.session?.autoblurRestore(clip.id) }
                         .onSuccess { v -> v?.let { vm.applyView(it) }; vm.message = "The original is back" }

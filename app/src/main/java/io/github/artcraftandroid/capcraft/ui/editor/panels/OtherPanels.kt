@@ -620,7 +620,6 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
     fun applyToAll() {
         val chosen = current
         vm.edit { setBackground(chosen?.toString() ?: "") }
-        vm.message = "Applied to all"
     }
     val kind = current?.optString("kind")
     // the clip's own frame for the blur tiles, softened more at each level
@@ -762,7 +761,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
             }
         }
         io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar {
-            io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Apply to all clips", { applyToAll(); vm.message = "Applied to every clip. Undo takes it back." })
+            io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Apply to all clips", { applyToAll(); vm.offerUndo("Applied to every clip") })
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Done", { vm.panel = null }, Modifier.width(120.dp))
         }

@@ -168,7 +168,7 @@ internal fun StyledCaptionsSection(vm: EditorViewModel) {
     fun apply(name: String?) {
         val style = STYLED_CAPTIONS.firstOrNull { it.name == name } ?: return
         val n = applyStyledCaptions(vm, style, emphasis, emoji)
-        vm.message = if (n > 0) "$name on $n caption${if (n == 1) "" else "s"}" else "No captions to style"
+        if (n > 0) vm.offerUndo("$name on $n caption${if (n == 1) "" else "s"}") else vm.message = "No captions to style"
     }
 
     Column(Modifier.fillMaxWidth()) {

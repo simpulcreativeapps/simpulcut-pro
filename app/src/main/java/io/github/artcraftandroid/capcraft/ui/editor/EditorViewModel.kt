@@ -182,6 +182,36 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         panel = null
     }
     var message: String? by mutableStateOf(null)
+
+    /** An instant edit that touched many things, offered back with an Undo for a few seconds. */
+    var undoOffer: String? by mutableStateOf(null)
+
+    /** Says what an instant bulk edit did ("Pasted to 12 clips") with an Undo next to it. */
+    fun offerUndo(text: String) {
+        message = null
+        undoOffer = text
+    }
+
+    /** While a "Hold to compare" is pressed: the big preview shows the original. */
+    var compareOriginal: Boolean by mutableStateOf(false)
+        private set
+
+    /**
+     * Hold to compare: while [held], the last step is taken back on the engine (quietly, with no
+     * message) so the big preview shows what was there before it; on release it is put back. The
+     * history ends exactly as it was, so nothing else notices.
+     */
+    fun compare(held: Boolean) {
+        val s = session ?: return
+        if (held == compareOriginal) return
+        compareOriginal = held
+        viewModelScope.launch {
+            val result = withContext(Threads.commands) {
+                runCatching { if (held) s.undo() else s.redo() }
+            }
+            result.onSuccess { timeline = it }.onFailure { compareOriginal = false }
+        }
+    }
     /** A long operation in progress, shown over the editor ("Importing"). */
     var busy: String? by mutableStateOf(null)
     /** A serious failure shown as a modal card with Copy Log / Export Log; null when none. */

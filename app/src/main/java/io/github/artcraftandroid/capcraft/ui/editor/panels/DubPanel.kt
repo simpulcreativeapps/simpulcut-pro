@@ -114,7 +114,7 @@ private fun runDub(vm: EditorViewModel, st: DubState, clipId: String) {
                             if (st.ticket != ticket) return@post
                             st.running = null
                             result?.let { vm.applyView(it) }
-                            vm.message = "Dubbed into ${langName(to)}. Undo takes it off."
+                            vm.offerUndo("Dubbed into ${langName(to)}")
                         }
                     }
                     override fun onFailed(message: String) = fail(message).let { }

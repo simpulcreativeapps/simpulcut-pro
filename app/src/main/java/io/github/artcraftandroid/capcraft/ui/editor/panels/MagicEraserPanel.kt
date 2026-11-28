@@ -182,6 +182,7 @@ fun MagicEraserPanel(vm: EditorViewModel) {
                 WorkProgress(st.stage, running, Modifier.weight(1f), onCancel = { runCatching { cancelErase() } })
             } else {
                 if (erased) {
+                    io.github.artcraftandroid.capcraft.ui.common.kit.HoldToCompare(vm::compare)
                     io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Restore original", {
                         runCatching { vm.session?.restoreErased(clip.id) }
                             .onSuccess { v -> v?.let { vm.applyView(it) }; vm.message = "The original is back" }

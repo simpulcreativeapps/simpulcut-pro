@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import io.github.artcraftandroid.capcraft.ui.common.kit.PreviewHint
 import io.github.artcraftandroid.capcraft.core.ClipView
 import io.github.artcraftandroid.capcraft.core.EraseStroke
 import io.github.artcraftandroid.capcraft.core.SelectClick
@@ -90,8 +93,9 @@ fun SelectSurface(vm: EditorViewModel, modifier: Modifier) {
     val here = pictureSeconds(vm, clip)
     // the selection belongs to the frame it was read on: scrubbed away, it is not drawn over another
     val onThisFrame = st.maskAt?.let { kotlin.math.abs(it - here) < 0.06 } ?: false
+    Box(modifier) {
     Canvas(
-        modifier.pointerInput(clip.id) {
+        Modifier.matchParentSize().pointerInput(clip.id) {
             detectTapGestures { p ->
                 val at = latestPlace?.toPicture(p.x, p.y, size.width.toFloat(), size.height.toFloat()) ?: return@detectTapGestures
                 if (st.reading) return@detectTapGestures
@@ -132,6 +136,17 @@ fun SelectSurface(vm: EditorViewModel, modifier: Modifier) {
             }
         }
     }
+    run {
+        PreviewHint(
+            when {
+                place == null -> "Move the playhead onto the clip"
+                st.keep -> "Tap the object to select it"
+                else -> "Tap what to leave out"
+            },
+            dismissKey = st.mask,
+        )
+    }
+    }
 }
 
 /** Whether the selection's taps were made on the frame now under the playhead. */
@@ -150,11 +165,25 @@ fun EraserSurface(vm: EditorViewModel, modifier: Modifier) {
     val latestPlace by rememberUpdatedState(place)
     val current = remember { mutableStateListOf<Float>() }
     val paint = Palette.Danger.copy(alpha = 0.55f)
+    // the brush's real size: under the finger while painting, in the middle for a moment after a resize
+    var finger by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Offset?>(null) }
+    var sizing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var boxSize by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(IntSize.Zero) }
+    val firstRadius = androidx.compose.runtime.remember { st.radius }
+    androidx.compose.runtime.LaunchedEffect(st.radius) {
+        if (st.radius != firstRadius) {
+            sizing = true
+            kotlinx.coroutines.delay(900)
+            sizing = false
+        }
+    }
+    Box(modifier.onSizeChanged { boxSize = it }) {
     Canvas(
-        modifier
+        Modifier.matchParentSize()
             .pointerInput(clip.id) {
                 detectDragGestures(
                     onDragStart = { p ->
+                        finger = p
                         current.clear()
                         latestPlace?.toPicture(p.x, p.y, size.width.toFloat(), size.height.toFloat())?.let {
                             current.add(it.first); current.add(it.second)
@@ -163,9 +192,11 @@ fun EraserSurface(vm: EditorViewModel, modifier: Modifier) {
                     onDragEnd = {
                         if (current.isNotEmpty()) st.strokes.add(EraseStroke(current.toList(), st.radius))
                         current.clear()
+                        finger = null
                     },
-                    onDragCancel = { current.clear() },
+                    onDragCancel = { current.clear(); finger = null },
                 ) { change, _ ->
+                    finger = change.position
                     latestPlace?.toPicture(change.position.x, change.position.y, size.width.toFloat(), size.height.toFloat())?.let {
                         current.add(it.first); current.add(it.second)
                     }
@@ -194,6 +225,18 @@ fun EraserSurface(vm: EditorViewModel, modifier: Modifier) {
         st.strokes.forEach { draw(it.points, it.radius) }
         draw(current.toList(), st.radius)
     }
+    val radiusPx = place?.let { it.pictureShortSide(boxSize.width.toFloat(), boxSize.height.toFloat()) * st.radius } ?: 0f
+    io.github.artcraftandroid.capcraft.ui.common.kit.BrushCursor(
+        finger ?: if (sizing) Offset(boxSize.width / 2f, boxSize.height / 2f) else null,
+        radiusPx,
+    )
+    run {
+        PreviewHint(
+            if (place == null) "Move the playhead onto the clip" else "Paint over what should go",
+            dismissKey = st.strokes.size.takeIf { it > 0 },
+        )
+    }
+    }
 }
 
 /**
@@ -213,8 +256,9 @@ fun AutoBlurSurface(vm: EditorViewModel, modifier: Modifier) {
     val latestBoxes by rememberUpdatedState(boxes)
     val blurred = Palette.Danger
     val clear = Palette.Success
+    Box(modifier) {
     Canvas(
-        modifier.pointerInput(clip.id) {
+        Modifier.matchParentSize().pointerInput(clip.id) {
             detectTapGestures { p ->
                 val (fx, fy) = latestPlace?.toPicture(p.x, p.y, size.width.toFloat(), size.height.toFloat()) ?: return@detectTapGestures
                 latestBoxes.filter { fx >= it.x && fx <= it.x + it.w && fy >= it.y && fy <= it.y + it.h }
@@ -239,7 +283,19 @@ fun AutoBlurSurface(vm: EditorViewModel, modifier: Modifier) {
             drawPath(path, colour, style = Stroke(width = 2.5.dp.toPx()))
         }
     }
+    run {
+        PreviewHint(
+            when {
+                place == null -> "Move the playhead onto the clip"
+                boxes.isEmpty() -> null
+                else -> "Tap a box to keep that one clear"
+            },
+            dismissKey = st.changes.takeIf { it > 0 },
+        )
+    }
+    }
 }
+
 
 /**
  * The on-monitor tools' row: round icon buttons (the chosen one filled in the accent), each with
