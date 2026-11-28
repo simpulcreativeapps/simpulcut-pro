@@ -16,6 +16,9 @@ crate-type = ["cdylib", "lib"]
 workspace = true
 
 [dependencies]
+# Split vocals: the Spleeter pack arrives as a tar.bz2 (pure Rust, as concat-speech uses).
+tar = "0.4"
+bzip2 = "0.6"
 concat-core.workspace = true
 concat-project.workspace = true
 concat-assist.workspace = true

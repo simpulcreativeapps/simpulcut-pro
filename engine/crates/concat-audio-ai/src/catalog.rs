@@ -107,7 +107,7 @@ pub const SPLEETER_2STEMS: File = File {
     id: "sherpa-onnx-spleeter-2stems-int8",
     url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/sherpa-onnx-spleeter-2stems-int8.tar.bz2",
     bytes: 48_623_481,
-    sha256: "",
+    sha256: "c5dc8edfa08cc9a6d82670fcca15cfe671e446385e1a28c9da8c1816d238ea17",
     licence: "MIT",
     archive: true,
 };

@@ -352,7 +352,7 @@ impl MobileSession {
     }
 
     /// The bin item's length in seconds (five for a still or unknown).
-    fn media_length(&self, media_id: &str) -> f64 {
+    pub(crate) fn media_length(&self, media_id: &str) -> f64 {
         let state = self.lock();
         state
             .session

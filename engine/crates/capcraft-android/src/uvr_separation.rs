@@ -886,6 +886,54 @@ impl UvrSourceSeparator {
         })
     }
 
+    /// Loads Spleeter 2-stems (MIT) from `dir`, the unpacked
+    /// `sherpa-onnx-spleeter-2stems-int8` folder holding `vocals.int8.onnx`
+    /// and `accompaniment.int8.onnx`. Same engine, same stems order: voice
+    /// first, the rest second.
+    pub fn spleeter(dir: &Path, num_threads: i32) -> Result<Self, String> {
+        let vocals = dir.join("vocals.int8.onnx");
+        let accompaniment = dir.join("accompaniment.int8.onnx");
+        if !vocals.is_file() || !accompaniment.is_file() {
+            return Err("The Split vocals model is not downloaded.".to_owned());
+        }
+        let as_c = |path: &Path| {
+            CString::new(path.to_string_lossy().into_owned())
+                .map_err(|_| "Model path contains a NUL byte.".to_owned())
+        };
+        let vocals_c = as_c(&vocals)?;
+        let accompaniment_c = as_c(&accompaniment)?;
+        let provider_cstr = CString::new("cpu").expect("static string without NUL");
+        let threads = num_threads.clamp(1, UVR_MAX_THREADS);
+        let config = ffi::SherpaOnnxOfflineSourceSeparationConfig {
+            model: ffi::SherpaOnnxOfflineSourceSeparationModelConfig {
+                spleeter: ffi::SherpaOnnxOfflineSourceSeparationSpleeterModelConfig {
+                    vocals: vocals_c.as_ptr(),
+                    accompaniment: accompaniment_c.as_ptr(),
+                },
+                uvr: ffi::SherpaOnnxOfflineSourceSeparationUvrModelConfig::default(),
+                num_threads: threads,
+                debug: 0,
+                provider: provider_cstr.as_ptr() as *const c_char,
+            },
+        };
+        // SAFETY: every pointer in `config` lives until the call returns.
+        let raw = unsafe { ffi::SherpaOnnxCreateOfflineSourceSeparation(&config) };
+        let ptr = NonNull::new(raw.cast_mut())
+            .ok_or_else(|| "The Split vocals model would not load.".to_owned())?;
+        // SAFETY: `ptr` is a valid non-null engine pointer.
+        let (raw_rate, raw_stems) = unsafe {
+            (
+                ffi::SherpaOnnxOfflineSourceSeparationGetOutputSampleRate(ptr.as_ptr()),
+                ffi::SherpaOnnxOfflineSourceSeparationGetNumberOfStems(ptr.as_ptr()),
+            )
+        };
+        Ok(Self {
+            ptr,
+            sample_rate: if raw_rate > 0 { raw_rate as u32 } else { UVR_SAMPLE_RATE },
+            num_stems: if raw_stems > 0 { raw_stems as usize } else { 2 },
+        })
+    }
+
     /// Output sample rate of the loaded UVR model in Hz (`44,100`).
     pub fn output_sample_rate(&self) -> u32 {
         self.sample_rate
@@ -1419,7 +1467,11 @@ pub fn separate_media_uvr(
         (false, _) => None,
     };
 
-    let separator = UvrSourceSeparator::new(model_path, recommended_uvr_threads())?;
+    let separator = if model_path.is_dir() {
+        UvrSourceSeparator::spleeter(model_path, recommended_uvr_threads())?
+    } else {
+        UvrSourceSeparator::new(model_path, recommended_uvr_threads())?
+    };
     let rate = separator.output_sample_rate().max(UVR_SAMPLE_RATE);
 
     if cancel.load(Ordering::Relaxed) || !progress(0.05) {

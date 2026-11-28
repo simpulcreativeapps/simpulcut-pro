@@ -659,6 +659,15 @@ internal interface UniffiCallbackInterfaceExportListenerMethod1 : com.sun.jna.Ca
 internal interface UniffiCallbackInterfaceExportListenerMethod2 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`message`: RustBuffer.ByValue,`cancelled`: Byte,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceFillersListenerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`fraction`: Float,`stage`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceFillersListenerMethod1 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`cuts`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceFillersListenerMethod2 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`message`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 internal interface UniffiCallbackInterfacePlaybackListenerMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`message`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
@@ -706,6 +715,31 @@ internal open class UniffiVTableCallbackInterfaceExportListener(
     ): UniffiVTableCallbackInterfaceExportListener(`uniffiFree`,`uniffiClone`,`onProgress`,`onDone`,`onFailed`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceExportListener) {
+        `uniffiFree` = other.`uniffiFree`
+        `uniffiClone` = other.`uniffiClone`
+        `onProgress` = other.`onProgress`
+        `onDone` = other.`onDone`
+        `onFailed` = other.`onFailed`
+    }
+
+}
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "onProgress", "onDone", "onFailed")
+internal open class UniffiVTableCallbackInterfaceFillersListener(
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+    @JvmField internal var `onProgress`: UniffiCallbackInterfaceFillersListenerMethod0? = null,
+    @JvmField internal var `onDone`: UniffiCallbackInterfaceFillersListenerMethod1? = null,
+    @JvmField internal var `onFailed`: UniffiCallbackInterfaceFillersListenerMethod2? = null,
+) : Structure() {
+    class UniffiByValue(
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+        `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+        `onProgress`: UniffiCallbackInterfaceFillersListenerMethod0? = null,
+        `onDone`: UniffiCallbackInterfaceFillersListenerMethod1? = null,
+        `onFailed`: UniffiCallbackInterfaceFillersListenerMethod2? = null,
+    ): UniffiVTableCallbackInterfaceFillersListener(`uniffiFree`,`uniffiClone`,`onProgress`,`onDone`,`onFailed`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceFillersListener) {
         `uniffiFree` = other.`uniffiFree`
         `uniffiClone` = other.`uniffiClone`
         `onProgress` = other.`onProgress`
@@ -1037,6 +1071,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_voices(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_cancel_split_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_cancel_split_vocals(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_delete_split_pack(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_download_split_pack(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_split_pack_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_stabilize(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_studio_download(
@@ -1074,6 +1118,12 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_exportlistener_on_done(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_exportlistener_on_failed(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_fillerslistener_on_progress(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_fillerslistener_on_done(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_fillerslistener_on_failed(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_playbacklistener_on_error(
     ): Int
@@ -1126,6 +1176,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_magic_erase(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_restore_erased(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_cut_fillers(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_find_fillers(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_match_loudness(
     ): Int
@@ -1251,6 +1305,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_transcript(
     ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_split_vocals(
+    ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_stabilize(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_duck_music(
@@ -1312,6 +1368,7 @@ internal object UniffiLib {
     init {
         Native.register(UniffiLib::class.java, findLibraryName(componentName = "capcraft_android"))
         uniffiCallbackInterfaceExportListener.register(this)
+        uniffiCallbackInterfaceFillersListener.register(this)
         uniffiCallbackInterfacePlaybackListener.register(this)
         uniffiCallbackInterfaceSpeechListener.register(this)
         uniffiCallbackInterfaceTrackListener.register(this)
@@ -1331,6 +1388,18 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_method_exportlistener_on_done(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_method_exportlistener_on_failed(`ptr`: Long,`message`: RustBuffer.ByValue,`cancelled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_clone_fillerslistener(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    external fun uniffi_capcraft_android_fn_free_fillerslistener(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_init_callback_vtable_fillerslistener(`vtable`: UniffiVTableCallbackInterfaceFillersListener,
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_fillerslistener_on_progress(`ptr`: Long,`fraction`: Float,`stage`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_fillerslistener_on_done(`ptr`: Long,`cuts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_fillerslistener_on_failed(`ptr`: Long,`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_clone_playbacklistener(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
@@ -1396,6 +1465,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_restore_erased(`ptr`: Long,`clipId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_cut_fillers(`ptr`: Long,`cuts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_find_fillers(`ptr`: Long,`clipId`: RustBuffer.ByValue,`modelId`: RustBuffer.ByValue,`strong`: Byte,`pauses`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_match_loudness(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_motion_blur(`ptr`: Long,`clipId`: RustBuffer.ByValue,`blur`: Int,`blend`: Int,`direction`: Int,`times`: Int,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1519,6 +1592,8 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_method_mobilesession_text_to_speech(`ptr`: Long,`clipId`: RustBuffer.ByValue,`modelId`: RustBuffer.ByValue,`voice`: Int,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_transcript(`ptr`: Long,`modelId`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_split_vocals(`ptr`: Long,`clipId`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_stabilize(`ptr`: Long,`clipId`: RustBuffer.ByValue,`level`: Int,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
@@ -1783,6 +1858,16 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_func_voice_models(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_voices(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_cancel_split_download(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_cancel_split_vocals(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_delete_split_pack(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_download_split_pack(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_split_pack_status(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_stabilize(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
@@ -2241,6 +2326,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_voices() and 0xFFFF) != 34548) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_cancel_split_download() and 0xFFFF) != 58499) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_cancel_split_vocals() and 0xFFFF) != 4347) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_delete_split_pack() and 0xFFFF) != 15204) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_download_split_pack() and 0xFFFF) != 36651) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_split_pack_status() and 0xFFFF) != 53299) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_stabilize() and 0xFFFF) != 50366) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2296,6 +2396,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_exportlistener_on_failed() and 0xFFFF) != 36430) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_fillerslistener_on_progress() and 0xFFFF) != 41079) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_fillerslistener_on_done() and 0xFFFF) != 45167) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_fillerslistener_on_failed() and 0xFFFF) != 51540) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_playbacklistener_on_error() and 0xFFFF) != 4579) {
@@ -2374,6 +2483,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_restore_erased() and 0xFFFF) != 12412) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_cut_fillers() and 0xFFFF) != 13593) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_find_fillers() and 0xFFFF) != 28976) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_match_loudness() and 0xFFFF) != 28663) {
@@ -2560,6 +2675,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_transcript() and 0xFFFF) != 47856) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_split_vocals() and 0xFFFF) != 57559) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_stabilize() and 0xFFFF) != 61048) {
@@ -3570,6 +3688,399 @@ public object FfiConverterTypeExportListener: FfiConverter<ExportListener, Long>
 
 
 /**
+ * What a filler search reports.
+ */
+public interface FillersListener {
+    
+    /**
+     * How far along it is, 0 to 1, and what it is doing.
+     */
+    fun `onProgress`(`fraction`: kotlin.Float, `stage`: kotlin.String)
+    
+    /**
+     * It finished with these cuts, in time order (none found is an empty list).
+     */
+    fun `onDone`(`cuts`: List<FillerCut>)
+    
+    /**
+     * It failed or was cancelled.
+     */
+    fun `onFailed`(`message`: kotlin.String)
+    
+    companion object
+}
+
+/**
+ * What a filler search reports.
+ */
+open class FillersListenerImpl: Disposable, AutoCloseable, FillersListener
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_capcraft_android_fn_free_fillerslistener(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_capcraft_android_fn_clone_fillerslistener(handle, status)
+        }
+    }
+
+    
+    /**
+     * How far along it is, 0 to 1, and what it is doing.
+     */override fun `onProgress`(`fraction`: kotlin.Float, `stage`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_fillerslistener_on_progress(
+        it,
+        
+        FfiConverterFloat.lower(`fraction`),
+        FfiConverterString.lower(`stage`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * It finished with these cuts, in time order (none found is an empty list).
+     */override fun `onDone`(`cuts`: List<FillerCut>)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_fillerslistener_on_done(
+        it,
+        
+        FfiConverterSequenceTypeFillerCut.lower(`cuts`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * It failed or was cancelled.
+     */override fun `onFailed`(`message`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_fillerslistener_on_failed(
+        it,
+        
+        FfiConverterString.lower(`message`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceFillersListener {
+    internal object `onProgress`: UniffiCallbackInterfaceFillersListenerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`fraction`: Float,`stage`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeFillersListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onProgress`(
+                    FfiConverterFloat.lift(`fraction`),
+                    FfiConverterString.lift(`stage`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `onDone`: UniffiCallbackInterfaceFillersListenerMethod1 {
+        override fun callback(`uniffiHandle`: Long,`cuts`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeFillersListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onDone`(
+                    FfiConverterSequenceTypeFillerCut.lift(`cuts`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `onFailed`: UniffiCallbackInterfaceFillersListenerMethod2 {
+        override fun callback(`uniffiHandle`: Long,`message`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeFillersListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onFailed`(
+                    FfiConverterString.lift(`message`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeFillersListener.handleMap.remove(handle)
+        }
+    }
+
+    internal object uniffiClone: UniffiCallbackInterfaceClone {
+        override fun callback(handle: Long): Long {
+            return FfiConverterTypeFillersListener.handleMap.clone(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceFillersListener.UniffiByValue(
+        uniffiFree,
+        uniffiClone,
+        `onProgress`,
+        `onDone`,
+        `onFailed`,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_capcraft_android_fn_init_callback_vtable_fillerslistener(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFillersListener: FfiConverter<FillersListener, Long> {
+    internal val handleMap = UniffiHandleMap<FillersListener>()
+
+    override fun lower(value: FillersListener): Long {
+        if (value is FillersListenerImpl) {
+             // Rust-implemented object.  Clone the handle and return it
+            return value.uniffiCloneHandle()
+         } else {
+            // Kotlin object, generate a new vtable handle and return that.
+            return handleMap.insert(value)
+         }
+    }
+
+    override fun lift(value: Long): FillersListener {
+        if ((value and 1.toLong()) == 0.toLong()) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return FillersListenerImpl(UniffiWithHandle, value)
+        } else {
+            // Kotlin-generated handle, get the object from the handle map
+            return handleMap.remove(value)
+        }
+    }
+
+    override fun read(buf: ByteBuffer): FillersListener {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: FillersListener) = 8UL
+
+    override fun write(value: FillersListener, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
  * The engine session for one open project.
  */
 public interface MobileSessionInterface {
@@ -3743,6 +4254,22 @@ public interface MobileSessionInterface {
      * Points `clip_id` back at the file it was erased from.
      */
     fun `restoreErased`(`clipId`: kotlin.String): TimelineView
+    
+    /**
+     * Cuts every stretch of `cuts` out of the main track and closes the
+     * gaps, as one undo step: picture and sound of the clips there go
+     * together, so they stay in sync.
+     */
+    fun `cutFillers`(`cuts`: List<FillerCut>): TimelineView
+    
+    /**
+     * Listens to main-track clip `clip_id` word by word with `model_id` and
+     * finds what to cut: hard fillers always, the standalone soft ones
+     * ("jadi", "nah", "you know") when `strong`, and pauses over 0.7 s
+     * shortened when `pauses`. Nothing changes until [`Self::cut_fillers`].
+     * Runs on a thread of its own; Cancel is `cancel_speech`.
+     */
+    fun `findFillers`(`clipId`: kotlin.String, `modelId`: kotlin.String, `strong`: kotlin.Boolean, `pauses`: kotlin.Boolean, `listener`: FillersListener)
     
     /**
      * Brings every clip with sound to `clip_id`'s loudness (`on`), or
@@ -4142,6 +4669,15 @@ public interface MobileSessionInterface {
      * placed. Runs on a thread of its own.
      */
     fun `transcript`(`modelId`: kotlin.String, `listener`: TranscriptListener)
+    
+    /**
+     * Parts clip `clip_id`'s sound into "Vocals" and "Music" with Spleeter,
+     * puts both on audio rows under the clip (where it starts, trimmed to
+     * what the clip plays) and mutes the clip's own sound, as one undo
+     * step. Fetches the pack first when it is missing. Runs on a thread of
+     * its own; Cancel is [`cancel_split_vocals`].
+     */
+    fun `splitVocals`(`clipId`: kotlin.String, `listener`: SpeechListener)
     
     /**
      * Steadies the footage of `clip_id` at `level` (1 least cropping, 2
@@ -4845,6 +5381,51 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
     }
     )
     }
+    
+
+    
+    /**
+     * Cuts every stretch of `cuts` out of the main track and closes the
+     * gaps, as one undo step: picture and sound of the clips there go
+     * together, so they stay in sync.
+     */
+    @Throws(MobileException::class)override fun `cutFillers`(`cuts`: List<FillerCut>): TimelineView {
+            return FfiConverterTypeTimelineView.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_cut_fillers(
+        it,
+        
+        FfiConverterSequenceTypeFillerCut.lower(`cuts`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Listens to main-track clip `clip_id` word by word with `model_id` and
+     * finds what to cut: hard fillers always, the standalone soft ones
+     * ("jadi", "nah", "you know") when `strong`, and pauses over 0.7 s
+     * shortened when `pauses`. Nothing changes until [`Self::cut_fillers`].
+     * Runs on a thread of its own; Cancel is `cancel_speech`.
+     */
+    @Throws(MobileException::class)override fun `findFillers`(`clipId`: kotlin.String, `modelId`: kotlin.String, `strong`: kotlin.Boolean, `pauses`: kotlin.Boolean, `listener`: FillersListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_find_fillers(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterString.lower(`modelId`),
+        FfiConverterBoolean.lower(`strong`),
+        FfiConverterBoolean.lower(`pauses`),
+        FfiConverterTypeFillersListener.lower(`listener`),_status)
+}
+    }
+    
     
 
     
@@ -6076,6 +6657,28 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
         
         FfiConverterString.lower(`modelId`),
         FfiConverterTypeTranscriptListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Parts clip `clip_id`'s sound into "Vocals" and "Music" with Spleeter,
+     * puts both on audio rows under the clip (where it starts, trimmed to
+     * what the clip plays) and mutes the clip's own sound, as one undo
+     * step. Fetches the pack first when it is missing. Runs on a thread of
+     * its own; Cancel is [`cancel_split_vocals`].
+     */
+    @Throws(MobileException::class)override fun `splitVocals`(`clipId`: kotlin.String, `listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_split_vocals(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
 }
     }
     
@@ -9177,6 +9780,69 @@ public object FfiConverterTypeExportSettings: FfiConverterRustBuffer<ExportSetti
 
 
 /**
+ * One stretch to take out, on the timeline.
+ */
+data class FillerCut (
+    /**
+     * Where it starts, microseconds into the timeline.
+     */
+    var `startUs`: kotlin.Long
+    , 
+    /**
+     * Where it ends.
+     */
+    var `endUs`: kotlin.Long
+    , 
+    /**
+     * "filler", "repeat" or "pause".
+     */
+    var `reason`: kotlin.String
+    , 
+    /**
+     * The words heard there ("eh", "saya"), empty for a pause.
+     */
+    var `text`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFillerCut: FfiConverterRustBuffer<FillerCut> {
+    override fun read(buf: ByteBuffer): FillerCut {
+        return FillerCut(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FillerCut) = (
+            FfiConverterLong.allocationSize(value.`startUs`) +
+            FfiConverterLong.allocationSize(value.`endUs`) +
+            FfiConverterString.allocationSize(value.`reason`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: FillerCut, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`startUs`, buf)
+            FfiConverterLong.write(value.`endUs`, buf)
+            FfiConverterString.write(value.`reason`, buf)
+            FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
  * One font face titles can be set in.
  */
 data class FontFace (
@@ -10164,6 +10830,53 @@ public object FfiConverterTypeSpeechModel: FfiConverterRustBuffer<SpeechModel> {
             FfiConverterString.write(value.`family`, buf)
             FfiConverterULong.write(value.`sizeBytes`, buf)
             FfiConverterBoolean.write(value.`downloaded`, buf)
+    }
+}
+
+
+
+/**
+ * The Split vocals pack's state.
+ */
+data class SplitPackStatus (
+    /**
+     * Downloaded and unpacked.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * The download, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSplitPackStatus: FfiConverterRustBuffer<SplitPackStatus> {
+    override fun read(buf: ByteBuffer): SplitPackStatus {
+        return SplitPackStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SplitPackStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`)
+    )
+
+    override fun write(value: SplitPackStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
     }
 }
 
@@ -11394,6 +12107,34 @@ public object FfiConverterSequenceTypeEraseStroke: FfiConverterRustBuffer<List<E
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeEraseStroke.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFillerCut: FfiConverterRustBuffer<List<FillerCut>> {
+    override fun read(buf: ByteBuffer): List<FillerCut> {
+        val len = buf.getInt()
+        return List<FillerCut>(len) {
+            FfiConverterTypeFillerCut.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FillerCut>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFillerCut.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FillerCut>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFillerCut.write(it, buf)
         }
     }
 }
@@ -13236,6 +13977,71 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
             return FfiConverterSequenceTypeVoice.lift(
     uniffiRustCallWithError(MobileException) { _status ->
     UniffiLib.uniffi_capcraft_android_fn_func_voices(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Stops the pack's download.
+         */ fun `cancelSplitDownload`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_cancel_split_download(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Stops a split in progress.
+         */ fun `cancelSplitVocals`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_cancel_split_vocals(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes the Split vocals pack.
+         */
+    @Throws(MobileException::class) fun `deleteSplitPack`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_delete_split_pack(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Downloads the Split vocals pack (Spleeter 2-stems, 49 MB).
+         */
+    @Throws(MobileException::class) fun `downloadSplitPack`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_download_split_pack(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The Split vocals pack's state.
+         */
+    @Throws(MobileException::class) fun `splitPackStatus`(): SplitPackStatus {
+            return FfiConverterTypeSplitPackStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_split_pack_status(
     
         _status)
 }

@@ -408,6 +408,10 @@ pub struct TranscribeRequest {
     pub window: f64,
     /// Which model to use, e.g. "base.en".
     pub model_id: String,
+    /// One segment per word, said as it was said (fillers, repeats and
+    /// all), for cutting "eh"s and pauses; off for captions.
+    #[serde(default)]
+    pub words: bool,
 }
 
 struct LoadedModel {
@@ -689,7 +693,15 @@ impl Transcriber {
             "whisper: transcribing with model={base_model_id} language={chosen_lang} threads={threads} audio_s={audio_s:.2}"
         );
         params.set_language(Some(chosen_lang));
-        if chosen_lang == "id" {
+        if request.words {
+            // Verbatim: a prompt that already has the fillers in it keeps
+            // whisper from tidying them away.
+            params.set_initial_prompt(if chosen_lang == "id" {
+                "Eh, jadi, em, gitu ya... anu, hmm, eh, ya kan."
+            } else {
+                "Um, so, uh, like, you know... uh, hmm, um."
+            });
+        } else if chosen_lang == "id" {
             params.set_initial_prompt(
                 "Halo, ini adalah transkripsi percakapan Bahasa Indonesia yang jelas dengan ejaan dan tanda baca yang tepat.",
             );
@@ -706,7 +718,7 @@ impl Transcriber {
         // Native acoustic word-level timestamp splitting (CapCut-style 3-6 word mobile captions):
         params.set_token_timestamps(true);
         params.set_split_on_word(true);
-        params.set_max_len(36);
+        params.set_max_len(if request.words { 1 } else { 36 });
         params.set_print_special(false);
         params.set_print_progress(false);
         params.set_print_realtime(false);
@@ -809,7 +821,7 @@ impl Transcriber {
                 continue;
             };
             let norm = normalize_for_dedup(&kept.text);
-            if !norm.is_empty() && norm == last_norm {
+            if !request.words && !norm.is_empty() && norm == last_norm {
                 repeat_run += 1;
                 // Drop 3+ consecutive identical hallucination loops (stable-ts anti-loop rule)
                 if repeat_run >= 2 {
@@ -1095,6 +1107,7 @@ mod tests {
                     source_start: 0.0,
                     window,
                     model_id,
+                    words: false,
                 },
                 |_| {},
             )
@@ -1219,6 +1232,7 @@ mod real_audio {
             source_start: 0.0,
             window: 30.0,
             model_id: "tiny.en".to_owned(),
+            words: false,
         };
         let segments = transcriber
             .transcribe(&dirs, &request, |stage| eprintln!("{stage:?}"))

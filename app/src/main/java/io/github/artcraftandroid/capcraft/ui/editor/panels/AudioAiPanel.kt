@@ -139,6 +139,8 @@ fun AudioAiPanel(vm: EditorViewModel) {
                         }
                     }
                 }
+                AiChip("Remove fillers", false) { vm.panel = Panel.RemoveFillers }
+                AiChip("Split vocals", false) { vm.panel = Panel.SplitVocals }
                 AiChip("Isolate voice", false) { vm.panel = Panel.IsolateVoice }
             }
             Spacer(Modifier.height(6.dp))

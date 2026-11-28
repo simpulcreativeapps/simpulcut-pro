@@ -33,8 +33,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,9 +68,9 @@ data class Tool(
     val enabled: Boolean = true,
     /** A thin line between groups of tools rather than a tool. */
     val divider: Boolean = false,
-    /** One of the clip's headline tools: drawn on a soft accent tile at the start of the bar. */
+    /** One of the clip's headline tools, offered first in its bar. */
     val spotlight: Boolean = false,
-    /** Done by on-device AI: a small sparkle at the tile's corner. */
+    /** Done by on-device AI: a small, light "AI" above the icon. */
     val ai: Boolean = false,
     val action: () -> Unit,
 )
@@ -318,19 +316,20 @@ private fun ToolItem(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val tint = if (tool.enabled) Palette.DockText else Palette.Disabled
-        if (tool.spotlight) {
-            SpotlightIcon(tool, favourite)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                tool.label,
-                style = Type.DockLabel.copy(color = tint, textAlign = TextAlign.Center),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 2.dp),
-            )
-            return@Column
-        }
         Box {
+            // on-device AI does it: a small, light "AI" just above the icon, nothing more
+            if (tool.ai) {
+                Text(
+                    "AI",
+                    style = Type.DockLabel.copy(
+                        color = tint.copy(alpha = 0.55f),
+                        fontSize = 8.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
+                        letterSpacing = 0.6.sp,
+                    ),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = (-11).dp),
+                )
+            }
             Glyph(tool.icon, tint, size = 23.dp)
             if (favourite) {
                 // a kept tool wears a small star at its corner
@@ -349,46 +348,6 @@ private fun ToolItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp),
         )
-    }
-}
-
-/**
- * A headline tool's icon: on a rounded tile washed in the theme's accent (so it reads in Light,
- * Dark and Expressive alike), popping in once when the bar first shows it, with a sparkle at the
- * corner when on-device AI does the work.
- */
-@Composable
-private fun SpotlightIcon(tool: Tool, favourite: Boolean) {
-    val shown = remember { androidx.compose.animation.core.Animatable(0.85f) }
-    LaunchedEffect(tool.id) {
-        shown.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f))
-    }
-    val tint = if (tool.enabled) Palette.Accent else Palette.Disabled
-    Box(
-        Modifier.size(36.dp).graphicsLayer { scaleX = shown.value; scaleY = shown.value },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.matchParentSize().clip(RoundedCornerShape(11.dp)).background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Palette.Accent.copy(alpha = 0.24f), Palette.Accent.copy(alpha = 0.08f)),
-                ),
-            ),
-        )
-        Glyph(tool.icon, if (tool.enabled) Palette.AccentInk else Palette.Disabled, size = 21.dp)
-        if (tool.ai) {
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(14.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent),
-                contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.Sparkles, Palette.OnAccent, size = 9.dp) }
-        } else if (favourite) {
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).size(10.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent),
-                contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.Star, Palette.OnAccent, size = 7.dp) }
-        }
     }
 }
 
@@ -506,8 +465,8 @@ private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): Li
 }
 
 /**
- * The headline tools a video or photo clip offers first in its bar, each drawn on an accent tile
- * (`spotlight`, plus `ai` for a sparkle). Every new AI tool for a picture clip goes here, so the
+ * The headline tools a video or photo clip offers first in its bar (`spotlight`; `ai` marks the
+ * ones on-device AI does with a small "AI" above the icon). Every new AI tool for a picture clip goes here, so the
  * Edit bar always opens with what people reach for most.
  */
 internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Boolean): List<Tool> = buildList {
@@ -522,7 +481,11 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
     add(Tool("magiceraser", "Magic Eraser", LucideIcons.Eraser, spotlight = true, ai = true) { vm.panel = Panel.MagicEraser })
     if (video) add(Tool("autoblur", "Auto blur", LucideIcons.ScanText, spotlight = true, ai = true) { vm.panel = Panel.AutoBlur })
     if (!video) add(Tool("depthzoom", "3D Zoom", LucideIcons.ZoomIn, spotlight = true, ai = true) { vm.panel = Panel.DepthZoom() })
-    if (video && clip.audible) add(Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi })
+    if (video && clip.audible) {
+        add(Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi })
+        add(Tool("removefillers", "Remove fillers", LucideIcons.Scissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers })
+        add(Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals })
+    }
 }
 
 private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers: Pickers): List<Tool> {
@@ -689,6 +652,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("speed", "Speed", LucideIcons.Gauge) { vm.panel = Panel.Speed(curve = false) },
             Tool("fade", "Fade", LucideIcons.ChartSpline) { vm.panel = Panel.Fade },
             Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi },
+            Tool("removefillers", "Remove fillers", LucideIcons.Scissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers },
+            Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals },
             Tool("isolate", "Isolate voice", LucideIcons.Speech) { vm.panel = Panel.IsolateVoice },
             Tool("voice", "Audio effects", LucideIcons.Headphones) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) },
             Tool("enhance", "Enhance voice", LucideIcons.MicVocal) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") },

@@ -91,6 +91,8 @@ sealed interface Panel {
     data object MagicEraser : Panel
     data object AutoBlur : Panel
     data object AudioAi : Panel
+    data object RemoveFillers : Panel
+    data object SplitVocals : Panel
     data class DepthZoom(val photoEditor: Boolean = false) : Panel
     data object CustomCutout : Panel
     data object ShapeStyle : Panel

@@ -19,7 +19,7 @@ use crate::lanes::RowKind;
 use crate::session::MobileSession;
 use crate::{MobileError, context};
 
-fn transcriber() -> &'static Transcriber {
+pub(crate) fn transcriber() -> &'static Transcriber {
     static ONE: OnceLock<Transcriber> = OnceLock::new();
     ONE.get_or_init(Transcriber::new)
 }
@@ -96,6 +96,7 @@ fn heard(
                         source_start: clip.source_start,
                         window: clip.duration * clip.speed,
                         model_id: model_id.to_owned(),
+                        words: false,
                     },
                 ))
             })
@@ -247,7 +248,7 @@ pub fn cancel_speech() {
     speech().cancel();
 }
 
-fn stage_of(stage: JobStage) -> (f32, String) {
+pub(crate) fn stage_of(stage: JobStage) -> (f32, String) {
     match stage {
         JobStage::Reading => (0.0, "read".to_owned()),
         JobStage::Loading => (0.0, "load".to_owned()),
