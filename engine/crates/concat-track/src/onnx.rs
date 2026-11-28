@@ -34,6 +34,7 @@ type Fed<'a> = Vec<(Cow<'static, str>, SessionInputValue<'a>)>;
 
 /// A session for the graph at `path` on at most `threads` threads.
 fn session(path: &Path, threads: usize) -> Result<Session, String> {
+    concat_vision::runtime::ready()?;
     if !path.is_file() {
         return Err(format!("could not read {}: not found", path.display()));
     }

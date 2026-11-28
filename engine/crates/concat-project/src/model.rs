@@ -561,6 +561,9 @@ pub enum Subject {
     Person,
     /// The object model, always.
     Object,
+    /// What Select object picked (tap or box, followed along the clip):
+    /// its masks are written by the selection, never by an analysis.
+    Selection,
 }
 
 impl Subject {
@@ -575,6 +578,7 @@ impl Subject {
             Subject::Auto => "auto",
             Subject::Person => "person",
             Subject::Object => "object",
+            Subject::Selection => "selection",
         }
     }
 }

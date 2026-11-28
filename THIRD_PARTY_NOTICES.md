@@ -488,6 +488,20 @@ license specified in their file header comments. When no license is specified,
 the transition is covered by this MIT license.
 ```
 
+### Select object (concat-track, EdgeTAM)
+
+```
+EdgeTAM (Select object pack, downloaded on demand; two small parameters compiled in)
+Copyright (c) Meta Platforms, Inc. and affiliates.
+https://github.com/facebookresearch/EdgeTAM — Apache License 2.0
+ONNX export: https://huggingface.co/jax-image-tools/edgetam-video-onnx
+(revision 8ca3d3e4169938e65b552cdf14542fde25e8badb) — Apache License 2.0
+Parameters from https://huggingface.co/yonigozlan/EdgeTAM-hf
+(revision c266ce53b3fc00f0f495b583f6a116c4e57f53bb) — Apache License 2.0
+Licensed under the Apache License, Version 2.0; you may obtain a copy at
+http://www.apache.org/licenses/LICENSE-2.0
+```
+
 ## 8. Effect Preview Photography
 
 The effect catalog preview cards are rendered from a photograph by Sou Jest on Unsplash ([https://unsplash.com/@soujest](https://unsplash.com/@soujest), [https://unsplash.com/photos/2v921tlqdXE](https://unsplash.com/photos/2v921tlqdXE)), used under the Unsplash License. Embedded at `concat-host/assets/card-still.jpg`.

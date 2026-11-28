@@ -270,6 +270,10 @@ impl Cutouts {
     /// A store made by a model the subject would not pick now needs all
     /// of them again.
     pub fn outstanding(request: &AnalyseRequest) -> usize {
+        if request.subject == Subject::Selection {
+            // Select object writes these masks itself; nothing to analyse.
+            return 0;
+        }
         let store = MaskStore::open(&mask_dir(
             &request.project,
             &request.media_path,
@@ -296,6 +300,7 @@ impl Cutouts {
                             .is_some_and(|mask| mask.coverage() < SMALL_PERSON)
                 }
             }
+            (Subject::Selection, Some(_)) => false,
         };
         if stale {
             return usize::MAX;
@@ -314,6 +319,9 @@ impl Cutouts {
         request: &AnalyseRequest,
         progress: &mut dyn FnMut(Progress),
     ) -> Result<usize, String> {
+        if request.subject == Subject::Selection {
+            return Ok(0);
+        }
         let job = self.gate.begin("cutout analysis")?;
         let cancel = job.cancel_handle();
         let mut store = MaskStore::open(&mask_dir(
@@ -330,7 +338,7 @@ impl Cutouts {
         // store already records; the first frame decides otherwise.
         let mut segmenter = match request.subject {
             Subject::Person => Some(self.person_or_selfie(&cancel, progress)?),
-            Subject::Object => Some(self.downloaded(ModelId::Object, &cancel, progress)?),
+            Subject::Object | Subject::Selection => Some(self.downloaded(ModelId::Object, &cancel, progress)?),
             Subject::Auto => match store.model() {
                 Some(model) if model == ModelId::Object.name() => {
                     Some(self.downloaded(ModelId::Object, &cancel, progress)?)

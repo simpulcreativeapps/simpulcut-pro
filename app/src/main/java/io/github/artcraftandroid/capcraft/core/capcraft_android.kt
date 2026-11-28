@@ -983,6 +983,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_report_verify_reply(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_select_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_select_pack_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_select_pack_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_select_pack_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_select_pack_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_smooth_slow_motion(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_speech(
@@ -1068,6 +1078,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_remove_pauses(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_auto_reframe(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_select_object(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_track_object(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_add_audio(
     ): Int
@@ -1315,6 +1329,10 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_method_mobilesession_remove_pauses(`ptr`: Long,`shortestUs`: Long,`lines`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_auto_reframe(`ptr`: Long,`clipId`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_select_object(`ptr`: Long,`mediaId`: RustBuffer.ByValue,`seconds`: Double,`clicks`: RustBuffer.ByValue,`boxed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_track_object(`ptr`: Long,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_add_audio(`ptr`: Long,`mediaId`: RustBuffer.ByValue,`atUs`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1634,6 +1652,16 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_report_verify_reply(`context`: RustBuffer.ByValue,`status`: Short,`body`: RustBuffer.ByValue,`signatureB64`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
+    external fun uniffi_capcraft_android_fn_func_select_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_select_pack_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_select_pack_delete(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_select_pack_download(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_select_pack_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_smooth_slow_motion(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_cancel_speech(uniffi_out_err: UniffiRustCallStatus, 
@@ -2012,6 +2040,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_report_verify_reply() and 0xFFFF) != 45616) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_select_cancel() and 0xFFFF) != 59329) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_select_pack_cancel() and 0xFFFF) != 37178) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_select_pack_delete() and 0xFFFF) != 14066) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_select_pack_download() and 0xFFFF) != 2935) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_select_pack_status() and 0xFFFF) != 23662) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_smooth_slow_motion() and 0xFFFF) != 36359) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2139,6 +2182,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_auto_reframe() and 0xFFFF) != 14808) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_select_object() and 0xFFFF) != 16961) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_track_object() and 0xFFFF) != 10514) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_add_audio() and 0xFFFF) != 47849) {
@@ -3473,6 +3522,23 @@ public interface MobileSessionInterface {
     fun `autoReframe`(`clipId`: kotlin.String, `listener`: SpeechListener)
     
     /**
+     * Reads media `media_id` at `seconds` (time in the file) with every tap
+     * so far (`clicks`) and an optional box (`boxed`: x0, y0, x1, y1 as
+     * fractions), and answers the mask as PNG bytes (white the thing,
+     * black the rest; 256 square over the whole picture, 1024 for a still).
+     * Blocks: call it off the main thread. The first call loads the model.
+     */
+    fun `selectObject`(`mediaId`: kotlin.String, `seconds`: kotlin.Double, `clicks`: List<SelectClick>, `boxed`: List<kotlin.Float>?): kotlin.ByteArray
+    
+    /**
+     * Follows the selection made with [`MobileSession::select_object`]
+     * through the whole clip's file, both ways from the tapped frame, on a
+     * thread of its own: progress "track", then `on_done(view)` with the
+     * timeline drawn again, or `on_failed("cancelled" | message)`.
+     */
+    fun `trackObject`(`listener`: SpeechListener)
+    
+    /**
      * Puts a bin item's sound on an audio row at `at_us`.
      */
     fun `addAudio`(`mediaId`: kotlin.String, `atUs`: kotlin.Long): TimelineView
@@ -4455,6 +4521,51 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
         it,
         
         FfiConverterString.lower(`clipId`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Reads media `media_id` at `seconds` (time in the file) with every tap
+     * so far (`clicks`) and an optional box (`boxed`: x0, y0, x1, y1 as
+     * fractions), and answers the mask as PNG bytes (white the thing,
+     * black the rest; 256 square over the whole picture, 1024 for a still).
+     * Blocks: call it off the main thread. The first call loads the model.
+     */
+    @Throws(MobileException::class)override fun `selectObject`(`mediaId`: kotlin.String, `seconds`: kotlin.Double, `clicks`: List<SelectClick>, `boxed`: List<kotlin.Float>?): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_select_object(
+        it,
+        
+        FfiConverterString.lower(`mediaId`),
+        FfiConverterDouble.lower(`seconds`),
+        FfiConverterSequenceTypeSelectClick.lower(`clicks`),
+        FfiConverterOptionalSequenceFloat.lower(`boxed`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Follows the selection made with [`MobileSession::select_object`]
+     * through the whole clip's file, both ways from the tapped frame, on a
+     * thread of its own: progress "track", then `on_done(view)` with the
+     * timeline drawn again, or `on_failed("cancelled" | message)`.
+     */
+    @Throws(MobileException::class)override fun `trackObject`(`listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_track_object(
+        it,
+        
         FfiConverterTypeSpeechListener.lower(`listener`),_status)
 }
     }
@@ -9048,6 +9159,124 @@ public object FfiConverterTypeRowView: FfiConverterRustBuffer<RowView> {
 
 
 /**
+ * A tap on the picture, as fractions of its width and height.
+ */
+data class SelectClick (
+    /**
+     * Across, 0..1.
+     */
+    var `x`: kotlin.Float
+    , 
+    /**
+     * Down, 0..1.
+     */
+    var `y`: kotlin.Float
+    , 
+    /**
+     * `true` keep this, `false` not this.
+     */
+    var `keep`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSelectClick: FfiConverterRustBuffer<SelectClick> {
+    override fun read(buf: ByteBuffer): SelectClick {
+        return SelectClick(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SelectClick) = (
+            FfiConverterFloat.allocationSize(value.`x`) +
+            FfiConverterFloat.allocationSize(value.`y`) +
+            FfiConverterBoolean.allocationSize(value.`keep`)
+    )
+
+    override fun write(value: SelectClick, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`x`, buf)
+            FfiConverterFloat.write(value.`y`, buf)
+            FfiConverterBoolean.write(value.`keep`, buf)
+    }
+}
+
+
+
+/**
+ * The pack's state.
+ */
+data class SelectPackStatus (
+    /**
+     * Every file is downloaded.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * What it takes on the phone now, in bytes.
+     */
+    var `bytes`: kotlin.ULong
+    , 
+    /**
+     * What the whole download is, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    , 
+    /**
+     * The memory it needs while running, in MB (an estimate).
+     */
+    var `ramMb`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSelectPackStatus: FfiConverterRustBuffer<SelectPackStatus> {
+    override fun read(buf: ByteBuffer): SelectPackStatus {
+        return SelectPackStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SelectPackStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`bytes`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`) +
+            FfiConverterULong.allocationSize(value.`ramMb`)
+    )
+
+    override fun write(value: SelectPackStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`bytes`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+            FfiConverterULong.write(value.`ramMb`, buf)
+    }
+}
+
+
+
+/**
  * Result of a SimpulSync Engine v4.1 acoustic cross-correlation and transient
  * onset alignment run.
  */
@@ -9918,6 +10147,38 @@ public object FfiConverterOptionalTypeTimelineView: FfiConverterRustBuffer<Timel
 /**
  * @suppress
  */
+public object FfiConverterOptionalSequenceFloat: FfiConverterRustBuffer<List<kotlin.Float>?> {
+    override fun read(buf: ByteBuffer): List<kotlin.Float>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceFloat.read(buf)
+    }
+
+    override fun allocationSize(value: List<kotlin.Float>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceFloat.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<kotlin.Float>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceFloat.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>> {
     override fun read(buf: ByteBuffer): List<kotlin.UInt> {
         val len = buf.getInt()
@@ -10300,6 +10561,34 @@ public object FfiConverterSequenceTypeRowView: FfiConverterRustBuffer<List<RowVi
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeRowView.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeSelectClick: FfiConverterRustBuffer<List<SelectClick>> {
+    override fun read(buf: ByteBuffer): List<SelectClick> {
+        val len = buf.getInt()
+        return List<SelectClick>(len) {
+            FfiConverterTypeSelectClick.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SelectClick>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSelectClick.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SelectClick>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSelectClick.write(it, buf)
         }
     }
 }
@@ -11609,6 +11898,71 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterUShort.lower(`status`),
         FfiConverterString.lower(`body`),
         FfiConverterString.lower(`signatureB64`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Stops the selection or following running now.
+         */ fun `selectCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_select_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Stops the pack's download.
+         */ fun `selectPackCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_select_pack_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Removes the pack.
+         */
+    @Throws(MobileException::class) fun `selectPackDelete`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_select_pack_delete(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Downloads the pack: progress as "download", then `on_done(None)`.
+         */
+    @Throws(MobileException::class) fun `selectPackDownload`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_select_pack_download(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The Select object pack's state.
+         */
+    @Throws(MobileException::class) fun `selectPackStatus`(): SelectPackStatus {
+            return FfiConverterTypeSelectPackStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_select_pack_status(
+    
+        _status)
 }
     )
     }

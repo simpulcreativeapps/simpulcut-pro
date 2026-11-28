@@ -243,6 +243,7 @@ fun scanModules(context: Context): List<DownloadedModule> {
     // The other on-demand AI packs, one folder each.
     listOf(
         "beats-ai" to ("AI beat detection" to "Audio"),
+        "select-edgetam" to ("Select object" to "AI vision"),
     ).forEach { (folder, info) ->
         File(engine, folder).takeIf { it.isDirectory }?.let {
             out += DownloadedModule(folder, info.first, info.second, sizeOf(it), listOf(it))

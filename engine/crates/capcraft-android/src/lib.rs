@@ -62,6 +62,7 @@ pub mod playback;
 pub mod premiere;
 pub mod reframe;
 mod scrubs;
+pub mod select;
 pub mod session;
 pub mod slowmo;
 pub mod speech;
@@ -232,6 +233,7 @@ pub fn release_ai_models() {
     speech::speech().release();
     assist::release();
     autocut::set_ai_scorer(None);
+    select::release();
 }
 
 static LIGHT_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
