@@ -58,7 +58,7 @@ object ToolOrder {
     val ROOT: List<List<String>> = listOf(
         listOf("edit", "audio", "text", "stickers", "overlay", "effects", "filters", "adjust", "captions"),
         listOf("ratio", "background"),
-        listOf("autocut", "describe", "transcript"),
+        listOf("speedramp", "autocut", "describe", "transcript"),
     )
 
     private val place: Map<String, Pair<Int, Int>> = buildMap {

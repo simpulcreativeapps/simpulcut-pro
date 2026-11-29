@@ -94,6 +94,7 @@ fun PanelHost(vm: EditorViewModel) {
             val p = remember(panel) { panel } ?: return@AnimatedVisibility
             when (p) {
                 is Panel.Speed -> SpeedPanel(vm, p.curve)
+                Panel.RampFlow -> RampFlowPanel(vm)
                 Panel.Volume -> VolumePanel(vm)
                 Panel.Opacity -> OpacityPanel(vm)
                 Panel.Fade -> FadePanel(vm)

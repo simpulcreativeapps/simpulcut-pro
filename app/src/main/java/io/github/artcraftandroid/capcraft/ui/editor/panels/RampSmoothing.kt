@@ -64,6 +64,17 @@ object RampSmoothing {
         }
     }
 
+    /** Smooths [clipIds] one after another (several clips ramped at once), each its own job. */
+    fun smoothAll(vm: EditorViewModel, clipIds: List<String>) {
+        pending?.cancel()
+        val todo = clipIds.filter { isWanted(it) }
+        if (todo.isEmpty()) return
+        pending = vm.viewModelScope.launch {
+            delay(600)
+            for (id in todo) start(vm, id)
+        }
+    }
+
     fun cancel() {
         pending?.cancel()
         runCatching { cancelSmoothSlowMotion() }

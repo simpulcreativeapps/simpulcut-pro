@@ -382,6 +382,8 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     },
     Tool("stickers", "Stickers", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
     Tool("transcript", "Transcript", LucideIcons.FileText, ai = true) { vm.panel = Panel.Transcript },
+    // music first, then the clips, then the ramp
+    Tool("speedramp", "Speed ramp", LucideIcons.ChartSpline) { io.github.artcraftandroid.capcraft.ui.editor.panels.openRampFlow(vm) },
     Tool("ratio", "Aspect ratio", LucideIcons.Square) { vm.panel = Panel.Ratio },
     Tool("background", "Background", LucideIcons.Palette) { vm.dock = vm.dock + DockLevel.Group("background") },
 ))
@@ -475,7 +477,7 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
         if (io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip)) vm.panel = Panel.Background(0, change = true)
         else { vm.panel = Panel.RemoveBg; vm.message = "Taking the background off first" }
     })
-    if (video) add(Tool("speedramp", "Speed ramp", LucideIcons.ChartSpline, spotlight = true) { vm.panel = Panel.Speed(curve = true) })
+    if (video) add(Tool("speedramp", "Speed ramp", LucideIcons.ChartSpline, spotlight = true) { io.github.artcraftandroid.capcraft.ui.editor.panels.openRampFlow(vm) })
     add(Tool("retouch", "Retouch", LucideIcons.Smile, spotlight = true, ai = true) { vm.panel = Panel.Retouch })
     add(Tool("selectobject", "Select object", LucideIcons.Crosshair, spotlight = true, ai = true) { vm.panel = Panel.SelectObject })
     add(Tool("magiceraser", "Magic Eraser", LucideIcons.Eraser, spotlight = true, ai = true) { vm.panel = Panel.MagicEraser })

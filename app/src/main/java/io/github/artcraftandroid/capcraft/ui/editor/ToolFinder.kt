@@ -106,7 +106,7 @@ object ToolSearchIndex {
         put(listOf("studiosound"), listOf("suara studio", "studio sound", "jernihkan suara", "hapus noise", "bersihkan suara", "auto duck", "musik turun", "audio ai", "ubah suara", "suara jernih"))
         put(listOf("magiceraser"), listOf("penghapus ajaib", "hapus objek", "magic eraser", "hapus orang", "hapus benda", "eraser", "bersihkan foto"))
         put(listOf("selectobject"), listOf("pilih objek", "seleksi objek", "select object", "object mask", "tandai objek", "pilih benda"))
-        put(listOf("speedramp", "curve"), listOf("speed ramp", "ramp", "kurva kecepatan", "slow motion", "slowmo", "hero", "bullet", "montage", "ikut beat"))
+        put(listOf("speedramp", "curve"), listOf("speed ramp", "ramp", "kurva kecepatan", "slow motion", "slowmo", "hero", "bullet", "montage", "ikut beat", "ramp musik", "slowmo ikut lagu", "kecepatan ikut beat"))
     }
 
     /** Lower case, accents dropped, punctuation turned to spaces, spaces collapsed. */
