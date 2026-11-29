@@ -224,7 +224,7 @@ private fun AiPackRow(st: AutoCutState, pack: AutoCutAiPack) {
         when {
             downloading != null -> io.github.artcraftandroid.capcraft.ui.common.DownloadCard(
                 title = "Smarter picks",
-                purpose = "Optional: helps AutoCut choose good-looking shots.",
+                purpose = SMARTER_PICKS_PURPOSE,
                 bytes = (status?.sizeMb ?: 156).toLong() * 1_000_000L,
                 state = io.github.artcraftandroid.capcraft.ui.common.DownloadState.Downloading(downloading),
                 onDownload = {},
@@ -238,7 +238,7 @@ private fun AiPackRow(st: AutoCutState, pack: AutoCutAiPack) {
             )
             else -> io.github.artcraftandroid.capcraft.ui.common.DownloadCard(
                 title = "Smarter picks",
-                purpose = "Optional: helps AutoCut choose good-looking shots.",
+                purpose = SMARTER_PICKS_PURPOSE,
                 bytes = (status?.sizeMb ?: 156).toLong() * 1_000_000L,
                 state = AutoCutAi.failed?.let { io.github.artcraftandroid.capcraft.ui.common.DownloadState.Failed(it) } ?: io.github.artcraftandroid.capcraft.ui.common.DownloadState.NotDownloaded,
                 onDownload = { AutoCutAi.download() },

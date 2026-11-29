@@ -414,3 +414,7 @@ internal object AutoCutAi {
         changes++
     }
 }
+
+/** What the smarter-picks pack (CLIP) is for, wherever its download is offered. */
+internal const val SMARTER_PICKS_PURPOSE =
+    "Optional: helps AutoCut pick good-looking shots and writes background ideas from your picture."

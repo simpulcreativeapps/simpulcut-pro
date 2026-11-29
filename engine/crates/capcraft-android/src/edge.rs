@@ -96,7 +96,7 @@ impl MobileSession {
 
 /// One frame of `path` at `seconds` as 8-bit RGBA, at most
 /// [`SUGGEST_WIDTH`] wide.
-fn picture(path: &str, seconds: f64) -> Result<(Vec<u8>, usize, usize), String> {
+pub(crate) fn picture(path: &str, seconds: f64) -> Result<(Vec<u8>, usize, usize), String> {
     let info = concat_media::probe(path).map_err(|error| error.to_string())?;
     let video = info.video.ok_or_else(|| "That file has no picture.".to_owned())?;
     let (w, h) = (video.width.max(1), video.height.max(1));
