@@ -32,7 +32,7 @@ object ReleaseChangelog {
                 "Select object: tap anything on the big preview and follow it through the clip. Magic Eraser removes things from photos.",
                 "Narrator: natural voices in Indonesian and English, including Kiki and seven more lively voices. Studio sound cleans voices, Remove fillers cuts the \"eh\" and \"em\", Split vocals separates voice and music.",
                 "Speed ramps on the beat, styled AI captions, 52 new transitions, animated titles and emoji stickers, and AI search for every tool.",
-                "Coming soon: Dubbing, Your voice, Studio sound's Studio tier, Magic Eraser for video, Auto blur and 3D Zoom.",
+                "Coming soon: Dubbing, Studio sound's Studio tier, Magic Eraser for video, Auto blur and 3D Zoom.",
                 "A new Photo tab and a photo editor without a timeline: crop, adjust, smart lighting, remove background, retouch, filters, text and stickers, with pinch-zoom and press-and-hold to compare.",
                 "Save photos as JPEG, PNG or transparent PNG (after Remove BG), up to 4096 px.",
                 "Templates: turn any edit of up to 2 minutes into a template. Your videos and photos become empty slots; effects, text and timing stay. Share it with the community, anonymously or with your name.",

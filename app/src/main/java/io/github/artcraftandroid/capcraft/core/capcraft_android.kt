@@ -1097,6 +1097,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_download_speech_model(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_own_voice_ids(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_set_own_voice(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_set_speech_speed(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_voice_models(
@@ -1226,6 +1230,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_generate_background(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_match_loudness(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_magic_background_prompts(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_motion_blur(
     ): Int
@@ -1520,6 +1526,8 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_method_mobilesession_generate_background(`ptr`: Long,`clipId`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`style`: RustBuffer.ByValue,`seed`: Long,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_match_loudness(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_method_mobilesession_magic_background_prompts(`ptr`: Long,`clipId`: RustBuffer.ByValue,`atUs`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_motion_blur(`ptr`: Long,`clipId`: RustBuffer.ByValue,`blur`: Int,`blend`: Int,`direction`: Int,`times`: Int,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
@@ -1936,6 +1944,10 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_func_caption_models(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_download_speech_model(`id`: RustBuffer.ByValue,`family`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_own_voice_ids(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_capcraft_android_fn_func_set_own_voice(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_set_speech_speed(`speed`: Float,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
@@ -2457,6 +2469,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_download_speech_model() and 0xFFFF) != 53137) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_own_voice_ids() and 0xFFFF) != 32669) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_set_own_voice() and 0xFFFF) != 20831) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_set_speech_speed() and 0xFFFF) != 24078) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2650,6 +2668,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_match_loudness() and 0xFFFF) != 28663) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_magic_background_prompts() and 0xFFFF) != 27205) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_motion_blur() and 0xFFFF) != 23630) {
@@ -4460,6 +4481,14 @@ public interface MobileSessionInterface {
     fun `matchLoudness`(`clipId`: kotlin.String, `on`: kotlin.Boolean): TimelineView
     
     /**
+     * Three background prompts for clip `clip_id` at timeline time `at_us`,
+     * best first, from what its picture shows. Blocking: call it off the
+     * main thread. Fails with [`NEEDS_PACK`] when the AutoCut AI pack (CLIP)
+     * is not downloaded.
+     */
+    fun `magicBackgroundPrompts`(`clipId`: kotlin.String, `atUs`: kotlin.Long): List<kotlin.String>
+    
+    /**
      * Blurs what moves in `clip_id`'s footage (see the module) on a thread
      * of its own, reporting through `listener`, and points the clip at the
      * blurred copy; `blur` 0 points it back at the file the copy was made
@@ -5684,6 +5713,28 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
         
         FfiConverterString.lower(`clipId`),
         FfiConverterBoolean.lower(`on`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Three background prompts for clip `clip_id` at timeline time `at_us`,
+     * best first, from what its picture shows. Blocking: call it off the
+     * main thread. Fails with [`NEEDS_PACK`] when the AutoCut AI pack (CLIP)
+     * is not downloaded.
+     */
+    @Throws(MobileException::class)override fun `magicBackgroundPrompts`(`clipId`: kotlin.String, `atUs`: kotlin.Long): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_magic_background_prompts(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterLong.lower(`atUs`),_status)
 }
     }
     )
@@ -10541,6 +10592,69 @@ public object FfiConverterTypeMediaInfo: FfiConverterRustBuffer<MediaInfo> {
 
 
 /**
+ * Where "Your voice" reads from, by language.
+ */
+data class OwnVoiceIds (
+    /**
+     * The Indonesian model's id (to download and to read with).
+     */
+    var `indonesianModel`: kotlin.String
+    , 
+    /**
+     * Its voice id.
+     */
+    var `indonesianVoice`: kotlin.Int
+    , 
+    /**
+     * The English model's id.
+     */
+    var `englishModel`: kotlin.String
+    , 
+    /**
+     * Its voice id.
+     */
+    var `englishVoice`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOwnVoiceIds: FfiConverterRustBuffer<OwnVoiceIds> {
+    override fun read(buf: ByteBuffer): OwnVoiceIds {
+        return OwnVoiceIds(
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OwnVoiceIds) = (
+            FfiConverterString.allocationSize(value.`indonesianModel`) +
+            FfiConverterInt.allocationSize(value.`indonesianVoice`) +
+            FfiConverterString.allocationSize(value.`englishModel`) +
+            FfiConverterInt.allocationSize(value.`englishVoice`)
+    )
+
+    override fun write(value: OwnVoiceIds, buf: ByteBuffer) {
+            FfiConverterString.write(value.`indonesianModel`, buf)
+            FfiConverterInt.write(value.`indonesianVoice`, buf)
+            FfiConverterString.write(value.`englishModel`, buf)
+            FfiConverterInt.write(value.`englishVoice`, buf)
+    }
+}
+
+
+
+/**
  * One package of the engine's catalogue.
  */
 data class PackageInfo (
@@ -14983,6 +15097,34 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterString.lower(`id`),
         FfiConverterString.lower(`family`),
         FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * The voice id that reads in the user's own voice in Indonesian, and the
+         * model it needs; English uses Pocket TTS's clone voice.
+         */ fun `ownVoiceIds`(): OwnVoiceIds {
+            return FfiConverterTypeOwnVoiceIds.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_own_voice_ids(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Sets (or, with `None`, forgets) the recording the "Your voice" readings
+         * take the voice from: a WAV the app recorded and keeps in its own files.
+         */ fun `setOwnVoice`(`path`: kotlin.String?)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_set_own_voice(
+    
+        
+        FfiConverterOptionalString.lower(`path`),_status)
 }
     
     

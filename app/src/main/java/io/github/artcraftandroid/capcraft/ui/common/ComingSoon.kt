@@ -13,8 +13,6 @@ object ComingSoon {
         "depthzoom",
         "magiceraser-video",
         "studio-restore",
-        "your-voice",
-        "magic-prompt",
     )
 
     /** Whether [id] is held back. */

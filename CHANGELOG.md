@@ -28,7 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Speed ramp** presets on the music's beat (with AI beat detection), **styled AI captions**, **52 new transitions**, **animated titles and emoji stickers**, better **tracking** (VitTrack).
 - **Tool search** (AI search that understands typos and Indonesian), **favourites**, **copy / paste style**, **export presets** for TikTok, Reels, Shorts, WhatsApp Status and YouTube with a safe-zone guide.
 - **Lite mode** shows the memory it saves (orange, estimated) and a leaf in the header.
-- **Coming soon** (built, held back until tested on more phones): Dubbing, Your voice, Studio sound Studio tier, Magic Eraser for video, Auto blur, 3D Zoom.
+- **Coming soon** (built, held back until tested on more phones): Dubbing, Studio sound Studio tier, Magic Eraser for video, Auto blur, 3D Zoom.
 
 ### Changed / Fixed
 - **Memory**: AI models (cutout, brush, enhance, voice, assistant) are released when the editor closes, on memory pressure and on Free RAM; only one heavy AI job runs at a time; ONNX sessions load straight from the file (no second copy in memory), use at most 4 threads and no CPU arena or memory pattern; the engine's frame cache on phones is 1/32 of RAM (128–512 MB) instead of 1/16 (256 MB–1 GB). Likely cause of the Signal 11 crashes during Remove BG.
