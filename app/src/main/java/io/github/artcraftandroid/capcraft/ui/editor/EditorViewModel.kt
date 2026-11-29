@@ -115,6 +115,9 @@ sealed interface Panel {
     data object Beats : Panel
     data object Stabilize : Panel
     data object AutoCut : Panel
+
+    /** Speed ramp as a guided flow: music, then clips, then the ramp. */
+    data object RampFlow : Panel
     /** A copied look put on the selected clip, the chosen ones, or every clip like it. */
     data object PasteStyle : Panel
 
