@@ -215,7 +215,7 @@ fun SelectObjectPanel(vm: EditorViewModel) {
                 }
                 io.github.artcraftandroid.capcraft.ui.common.kit.KitTextButton("Change background", {
                     useAsCutout(vm, clip.id)
-                    vm.panel = Panel.Background(0)
+                    vm.panel = Panel.Background(0, change = true)
                 }, enabled = ready)
                 io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Cut out", { useAsCutout(vm, clip.id) }, Modifier.weight(1f), enabled = ready)
             }

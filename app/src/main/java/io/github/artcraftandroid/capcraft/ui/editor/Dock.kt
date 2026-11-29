@@ -457,7 +457,7 @@ private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): Li
         Tool("customremove", "Custom removal", LucideIcons.Paintbrush, ai = true) { vm.panel = Panel.CustomCutout },
         Tool("chroma", "Chroma key", LucideIcons.Pipette) { vm.panel = Panel.Chroma },
         Tool("changebg", "Change background", LucideIcons.ImagePlus, enabled = io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip), ai = true) {
-            vm.panel = Panel.Background(0)
+            vm.panel = Panel.Background(0, change = true)
         },
     )
     else -> emptyList()
@@ -471,7 +471,7 @@ private fun clipSubTools(vm: EditorViewModel, clip: ClipView, level: String): Li
 internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Boolean): List<Tool> = buildList {
     add(Tool("removebg", "Remove background", LucideIcons.UserRoundX, spotlight = true, ai = true) { vm.clipLevel = "removebg" })
     add(Tool("changebg", "Change background", LucideIcons.ImagePlus, spotlight = true, ai = true) {
-        if (io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip)) vm.panel = Panel.Background(0)
+        if (io.github.artcraftandroid.capcraft.ui.editor.panels.cutoutOn(vm, clip)) vm.panel = Panel.Background(0, change = true)
         else { vm.panel = Panel.RemoveBg; vm.message = "Taking the background off first" }
     })
     if (video) add(Tool("speedramp", "Speed ramp", LucideIcons.ChartSpline, spotlight = true) { vm.panel = Panel.Speed(curve = true) })

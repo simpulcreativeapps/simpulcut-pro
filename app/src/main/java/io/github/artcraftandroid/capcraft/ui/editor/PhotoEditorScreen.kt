@@ -487,7 +487,7 @@ private fun openPhotoTool(vm: EditorViewModel, id: String, main: ClipView) {
         "text" -> vm.panel = Panel.Text(null)
         "stickers" -> vm.panel = Panel.Stickers
         "draw" -> vm.panel = Panel.Draw
-        "background" -> vm.panel = Panel.Background(0)
+        "background" -> vm.panel = Panel.Background(0, change = true)
     }
 }
 
