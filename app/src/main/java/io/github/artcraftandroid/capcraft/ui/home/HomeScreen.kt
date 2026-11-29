@@ -253,17 +253,21 @@ private class Shortcut(val id: String, val label: String, val icon: ImageVector,
  * The home tools: all 10 real CapCraft tools plus SimpulSync v4.1 AutoSync and Premiere Pro XML Import.
  */
 private val SHORTCUTS = listOf(
-    Shortcut("autocut", "AutoCut", LucideIcons.Clapperboard, videoOnly = false),
-    Shortcut("simpulsync", "AutoSync", LucideIcons.AudioWaveform, videoOnly = false),
-    Shortcut("retouch", "Retouch", LucideIcons.Smile, videoOnly = false),
-    Shortcut("phototools", "Photo tools", LucideIcons.Image, videoOnly = false),
-    Shortcut("camera", "Shoot and record", LucideIcons.Camera),
-    Shortcut("enhance", "Auto enhance", LucideIcons.SunMedium, videoOnly = false),
+    // make and cut: the camera, the timing, the cover
+    Shortcut("camera", "Camera", LucideIcons.Camera),
+    Shortcut("speed", "Adjust speed", LucideIcons.Gauge),
     Shortcut("cover", "Cover maker", LucideIcons.ImagePlay),
+    // the tool sets
+    Shortcut("phototools", "Photo tools", LucideIcons.Image, videoOnly = false),
+    Shortcut("audiotools", "Audio tools", LucideIcons.AudioLines),
+    Shortcut("simpulsync", "AutoSync", LucideIcons.AudioWaveform, videoOnly = false),
+    // what an on-device model does, each with the thin "AI"
+    Shortcut("autocut", "AutoCut", LucideIcons.Clapperboard, videoOnly = false),
     Shortcut("captions", "Auto captions", LucideIcons.Captions),
     Shortcut("removebg", "Remove background", LucideIcons.UserRoundX, videoOnly = false),
-    Shortcut("speed", "Adjust speed", LucideIcons.Gauge),
-    Shortcut("audiotools", "Audio tools", LucideIcons.AudioLines),
+    Shortcut("retouch", "Retouch", LucideIcons.Smile, videoOnly = false),
+    Shortcut("enhance", "Auto enhance", LucideIcons.SunMedium, videoOnly = false),
+    // bring a project in
     Shortcut("importxml", "Premiere XML", LucideIcons.FileText, videoOnly = false),
 )
 

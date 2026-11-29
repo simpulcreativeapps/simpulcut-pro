@@ -83,14 +83,13 @@ data class Tool(
  */
 private fun multiTools(vm: EditorViewModel): List<Tool> {
     val chosen = vm.chosen.orEmpty()
-    return listOf(
+    return ToolOrder.arrange(listOf(
         Tool("addtext", "Add text", LucideIcons.Type) {
             vm.chosen = null
             vm.select(null)
             vm.panel = Panel.Text(null)
         },
-        divider("d-multi"),
-        Tool("delete", "Delete", LucideIcons.Trash2, enabled = chosen.isNotEmpty()) {
+        Tool("delete", "Delete", LucideIcons.Trash, enabled = chosen.isNotEmpty()) {
             vm.edit { delete(chosen.toList()) }
             vm.chosen = null
         },
@@ -99,7 +98,7 @@ private fun multiTools(vm: EditorViewModel): List<Tool> {
             vm.panel = Panel.PasteStyle
         },
         Tool("deselect", if (chosen.isEmpty()) "Deselect all" else "Deselect all (${chosen.size})", LucideIcons.SquareCheckBig) { vm.chosen = null },
-    )
+    ))
 }
 
 /** The line between two groups of tools. */
@@ -354,6 +353,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     } else {
         null
     },
+) + ToolOrder.arrangeRoot(listOf(
     Tool("describe", "Describe edit", LucideIcons.TextCursorInput, ai = true) { vm.panel = Panel.DescribeEdit },
     Tool("edit", "Edit", LucideIcons.Scissors) {
         vm.mainClipAtPlayhead()?.let { vm.select(it.id) } ?: run { vm.message = "Add a clip first" }
@@ -382,29 +382,30 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     Tool("stickers", "Stickers", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
     Tool("transcript", "Transcript", LucideIcons.FileText, ai = true) { vm.panel = Panel.Transcript },
     Tool("ratio", "Aspect ratio", LucideIcons.Square) { vm.panel = Panel.Ratio },
-    Tool("background", "Background", MaterialIcons.Texture) { vm.dock = vm.dock + DockLevel.Group("background") },
-)
+    Tool("background", "Background", LucideIcons.Palette) { vm.dock = vm.dock + DockLevel.Group("background") },
+))
 
-private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<Tool> = when (id) {
+/** A group of the top level, in the one order every bar follows. */
+private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<Tool> = ToolOrder.arrange(groupToolsRaw(vm, id, pickers))
+
+private fun groupToolsRaw(vm: EditorViewModel, id: String, pickers: Pickers): List<Tool> = when (id) {
     "audio" -> listOf(
         Tool("extracted", "Extract", LucideIcons.AudioLines) { pickers.video { vm.addFile(it, asAudio = true) } },
         Tool("sounds", "Sounds", LucideIcons.Music2) { vm.panel = Panel.Sounds },
-        Tool("soundfx", "Sound FX", LucideIcons.AudioLines) { vm.panel = Panel.SoundFx },
+        Tool("soundfx", "Sound FX", LucideIcons.Music) { vm.panel = Panel.SoundFx },
         Tool("voiceover", "Record", LucideIcons.Mic) { vm.panel = Panel.Voiceover },
-        divider("d-audiomake"),
-        Tool("texttoaudio", "Text to speech", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(null) },
+        Tool("texttoaudio", "Text to speech", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(null) },
     )
     "text" -> listOf(
         Tool("addtext", "Add text", LucideIcons.Type) { vm.panel = Panel.Text(null) },
         // titles that move: the bundled Lottie templates with the user's words
         Tool("animatedtext", "Animated", LucideIcons.SquarePlay) { vm.panel = Panel.AnimatedTitle(null) },
-        Tool("autocaptions", "Auto Captions", LucideIcons.Captions, ai = true) { vm.panel = Panel.Captions },
+        Tool("autocaptions", "Auto captions", LucideIcons.Captions, ai = true) { vm.panel = Panel.Captions },
         Tool("stickers", "Stickers", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
         Tool("draw", "Draw", LucideIcons.Paintbrush) { vm.panel = Panel.Draw },
-        divider("d-textmore"),
         // a new title starts on the text panel's templates
         Tool("texttemplate", "Text template", LucideIcons.LayoutTemplate) { vm.panel = Panel.Text(null) },
-        Tool("texttoaudio", "Text to speech", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(null) },
+        Tool("texttoaudio", "Text to speech", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(null) },
         Tool("autolyrics", "Auto lyrics", LucideIcons.Music, ai = true) { vm.panel = Panel.Lyrics },
     )
     "overlay" -> listOf(
@@ -425,7 +426,7 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
     )
     "captions" -> listOf(
         Tool("entercaptions", "Enter captions", LucideIcons.TextCursorInput) { vm.panel = Panel.EnterCaptions },
-        Tool("autocaptions", "Auto Captions", LucideIcons.Captions, ai = true) { vm.panel = Panel.Captions },
+        Tool("autocaptions", "Auto captions", LucideIcons.Captions, ai = true) { vm.panel = Panel.Captions },
         Tool("captiontemplates", "Caption templates", LucideIcons.LayoutTemplate) { vm.panel = Panel.CaptionTemplates },
         Tool("autolyrics", "Auto lyrics", LucideIcons.Music, ai = true) { vm.panel = Panel.Lyrics },
         Tool("importcaptions", "Import captions", LucideIcons.FolderOpen) { pickers.captions { vm.importCaptions(it) } },
@@ -481,13 +482,17 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
     if (!video) add(Tool("depthzoom", "3D Zoom", LucideIcons.ZoomIn, spotlight = true, ai = true) { vm.panel = Panel.DepthZoom() })
     if (video && clip.audible) {
         add(Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi })
-        add(Tool("removefillers", "Remove fillers", LucideIcons.AudioWaveform, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers })
-        add(Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals })
+        add(Tool("removefillers", "Remove fillers", LucideIcons.SquareScissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers })
+        add(Tool("splitvocals", "Split vocals", LucideIcons.Split, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals })
         add(Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub })
     }
 }
 
-private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers: Pickers): List<Tool> {
+/** A selected clip's bar, in the one order every bar follows ([ToolOrder]). */
+private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers: Pickers): List<Tool> =
+    ToolOrder.arrange(clipToolsRaw(vm, clip, row, pickers))
+
+private fun clipToolsRaw(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers: Pickers): List<Tool> {
     val inside = vm.playhead > clip.startUs + 30_000 && vm.playhead < clip.startUs + clip.durationUs - 30_000
     // always offered, as the reference does; at a clip's very edge there is nothing to cut
     val split = Tool("split", "Split", LucideIcons.SquareSplitHorizontal) {
@@ -508,13 +513,11 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 vm.select(null)
                 vm.panel = Panel.Stickers
             },
-            divider("d-stickers"),
             split,
             Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation },
             duplicate,
             delete,
             Tool("mirror", "Mirror", LucideIcons.FlipVertical2) { vm.mirror(clip) },
-            divider("d-stickermore"),
             // several titles and stickers at once, starting with this one
             Tool("multiselect", "Multi-select", LucideIcons.SquareCheckBig) {
                 vm.select(null)
@@ -537,106 +540,86 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             duplicate,
             delete,
         ) + styleTools(vm, clip) + listOf(
-            Tool("tts", "Text to speech", LucideIcons.AudioLines, ai = true) { vm.panel = Panel.Speech(clip.id) },
+            Tool("tts", "Text to speech", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(clip.id) },
             Tool("basic", "Basic", LucideIcons.SlidersHorizontal) { vm.panel = Panel.Basic },
             layer,
         )
     }
     return when (clip.kind) {
         "video", "image" -> buildList {
+            // every tool once; [ToolOrder] lays them out group by group
             val video = clip.kind == "video"
             val main = row == RowKind.MAIN
-            // over the video, the bar starts with another overlay, set apart, as the reference's does
-            if (!main) {
-                add(Tool("addoverlay", "Add overlay", LucideIcons.SquarePlus) {
-                    vm.select(null)
-                    pickers.single { vm.addFile(it, asAudio = false) }
-                })
-                add(divider("d-addoverlay"))
-            }
+            val ownSound = video && (clip.audible || clip.muted) && !vm.extracted(clip)
+            // over the video, another overlay can be added from here
+            if (!main) add(Tool("addoverlay", "Add overlay", LucideIcons.SquarePlus) {
+                vm.select(null)
+                pickers.single { vm.addFile(it, asAudio = false) }
+            })
+            // edit
             add(split)
-            // the everyday edits within reach first (redesign 4.25), then the AI tools
             if (video) add(Tool("speed", "Speed", LucideIcons.Gauge) { vm.clipLevel = "speed" })
-            if (video && (clip.audible || clip.muted) && !vm.extracted(clip)) add(Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume })
+            if (ownSound) add(Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume })
             add(delete)
-            add(divider("d-everyday"))
-            // The headline tools: the background off and a new one in, the speed ramp, retouch, and
-            // every AI tool. New ones go in [importantClipTools].
+            add(duplicate)
+            add(Tool("replace", "Replace", LucideIcons.Repeat) { pickers.single { vm.replace(clip, it) } })
+            add(Tool("crop", "Crop", LucideIcons.Crop) { vm.panel = Panel.Crop })
             // an animated title placed from the Animated sheet: its words, face and colours again
             if (video && io.github.artcraftandroid.capcraft.ui.editor.panels.isAnimatedTitle(vm, clip.id)) {
                 add(Tool("editanimated", "Edit title", LucideIcons.Type) { vm.panel = Panel.AnimatedTitle(clip.id) })
             }
-            addAll(importantClipTools(vm, clip, video))
-            add(divider("d-important"))
-            // a picture with no sound of its own (none recorded, or taken out to a track) has no
-            // Volume, and its Delete comes after Speed, as the reference lays such a clip's bar out
-            val ownSound = video && (clip.audible || clip.muted) && !vm.extracted(clip)
-            if (ownSound) add(Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume })
-            // how an overlay mixes with what is under it, under the reference's name for it
-            if (!main) add(Tool("blend", "Splice", LucideIcons.Layers2) { vm.panel = Panel.Blend })
-            if (main) {
-                add(Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation })
-                add(Tool("effects", "Effects", LucideIcons.Shapes) { vm.clipLevel = "effects" })
-                if (ownSound || !video) add(delete)
-            } else {
-                add(delete)
-                add(Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation })
-                add(Tool("effects", "Effects", LucideIcons.Shapes) { vm.clipLevel = "effects" })
-            }
-            if (video) add(Tool("speed", "Speed", LucideIcons.Gauge) { vm.clipLevel = "speed" })
-            if (main && video && !ownSound) add(delete)
-            if (video) add(Tool("beats", "Beats", LucideIcons.Flag, enabled = clip.audible) { vm.panel = Panel.Beats })
-            add(Tool("crop", "Crop", LucideIcons.Crop) { vm.panel = Panel.Crop })
-            add(duplicate)
-            add(Tool("replace", "Replace", LucideIcons.Repeat) { pickers.single { vm.replace(clip, it) } })
-            if (main) add(Tool("tooverlay", "Overlay", LucideIcons.Shuffle) { vm.switchToOverlay(clip) })
-            else add(Tool("tomain", "Maintrack", LucideIcons.Shuffle) { vm.switchToMain(clip) })
-            add(Tool("adjust", "Adjust", LucideIcons.Settings2) { vm.panel = Panel.Adjust })
-            add(Tool("filters", "Filters", LucideIcons.Blend) { vm.panel = Panel.Packages("filter", Panel.Target.Clip) })
-            // this clip's look onto others, or another's onto this one
-            addAll(styleTools(vm, clip))
-            add(divider("d-look"))
-            // a clearer copy, for photos and footage alike
-            add(Tool("enhancequality", "Video quality", MaterialIcons.Hd, ai = true) { vm.panel = Panel.Quality })
-            // the picture lit again, on the main track as the reference offers it
-            if (main) add(Tool("relight", "Relight", LucideIcons.Lightbulb) { vm.panel = Panel.Relight })
-            add(Tool("opacity", "Opacity", LucideIcons.Droplet) { vm.panel = Panel.Opacity })
-            if (video) add(Tool("motionblur", "Motion blur", LucideIcons.Wind) { vm.panel = Panel.MotionBlur })
-            add(divider("d-shape"))
-            add(Tool("transform", "Transform", LucideIcons.Crop) { vm.clipLevel = "transform" })
-            if (!main) add(Tool("layer", "Layer", LucideIcons.Layers) { vm.panel = Panel.Layer })
-            add(Tool("autoreframe", "Auto reframe", LucideIcons.Ratio, ai = true) { vm.panel = Panel.AutoReframe })
-            if (video) {
-                add(Tool("stabilize", "Stabilize", LucideIcons.Vibrate) { vm.panel = Panel.Stabilize })
-                add(Tool("cameratracking", "Camera tracking", LucideIcons.Crosshair) { vm.panel = Panel.CameraTracking })
-            }
-            // a picture over the video can follow what is under it
-            if (!main) add(Tool("tracking", "Tracking", LucideIcons.Expand, ai = true) { vm.panel = Panel.Tracking })
-            if (video) {
-                add(divider("d-sound"))
-                // once its sound is out on a track of its own, the clip offers only to take it back
-                if (vm.extracted(clip)) {
-                    add(Tool("recover", "Recover audio", LucideIcons.Undo2) { vm.recoverAudio(clip) })
-                } else {
-                    add(Tool("extract", "Extract audio", LucideIcons.AudioLines, enabled = clip.audible) { vm.extractAudio(clip) })
-                    add(Tool("isolate", "Isolate voice", LucideIcons.Speech, enabled = clip.audible, ai = true) { vm.panel = Panel.IsolateVoice })
-                    add(Tool("noise", "Reduce noise", LucideIcons.AudioWaveform, enabled = clip.audible) { vm.toggleCleaner(clip, "concat.denoise", "Noise reduction") })
-                    add(Tool("voice", "Audio effects", LucideIcons.Headphones, enabled = clip.audible) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) })
-                    add(Tool("enhance", "Enhance voice", LucideIcons.MicVocal, enabled = clip.audible) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") })
-                }
-            }
-            add(divider("d-time"))
             if (video) {
                 add(Tool("freeze", "Freeze", LucideIcons.GalleryHorizontal, enabled = inside) { vm.freeze(clip) })
                 add(Tool("reverse", "Reverse", LucideIcons.RotateCcw) { vm.reverse(clip) })
             }
+            // look
+            add(Tool("adjust", "Adjust", LucideIcons.Settings2) { vm.panel = Panel.Adjust })
+            add(Tool("filters", "Filters", LucideIcons.Blend) { vm.panel = Panel.Packages("filter", Panel.Target.Clip) })
+            add(Tool("effects", "Effects", LucideIcons.Shapes) { vm.clipLevel = "effects" })
+            add(Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation })
+            add(Tool("opacity", "Opacity", LucideIcons.Droplet) { vm.panel = Panel.Opacity })
+            // how an overlay mixes with what is under it
+            if (!main) add(Tool("blend", "Blend", LucideIcons.Layers2) { vm.panel = Panel.Blend })
             add(Tool("mask", "Mask", LucideIcons.CircleDashed) { vm.panel = Panel.Mask })
+            // AI: the headline tools ([importantClipTools]), a clearer copy, light and framing
+            addAll(importantClipTools(vm, clip, video))
+            add(Tool("enhancequality", "Video quality", MaterialIcons.Hd, ai = true) { vm.panel = Panel.Quality })
+            if (main) add(Tool("relight", "Relight", LucideIcons.Lightbulb) { vm.panel = Panel.Relight })
+            add(Tool("autoreframe", "Auto reframe", LucideIcons.Ratio, ai = true) { vm.panel = Panel.AutoReframe })
+            if (video) add(Tool("transcript", "Transcript", LucideIcons.FileText, ai = true) { vm.panel = Panel.Transcript })
+            // motion
+            add(Tool("transform", "Transform", LucideIcons.RotateCwSquare) { vm.clipLevel = "transform" })
+            // a picture over the video can follow what is under it
+            if (!main) add(Tool("tracking", "Tracking", LucideIcons.Expand, ai = true) { vm.panel = Panel.Tracking })
+            if (video) {
+                add(Tool("cameratracking", "Camera tracking", LucideIcons.Camera) { vm.panel = Panel.CameraTracking })
+                add(Tool("stabilize", "Stabilize", LucideIcons.Vibrate) { vm.panel = Panel.Stabilize })
+                add(Tool("motionblur", "Motion blur", LucideIcons.Wind) { vm.panel = Panel.MotionBlur })
+            }
+            add(graphs)
+            // sound: once it is out on a track of its own, the clip offers only to take it back
+            if (video) {
+                if (vm.extracted(clip)) {
+                    add(Tool("recover", "Recover audio", LucideIcons.Undo2) { vm.recoverAudio(clip) })
+                } else {
+                    add(Tool("isolate", "Isolate voice", LucideIcons.Volume1, enabled = clip.audible, ai = true) { vm.panel = Panel.IsolateVoice })
+                    add(Tool("noise", "Reduce noise", LucideIcons.AudioWaveform, enabled = clip.audible) { vm.toggleCleaner(clip, "concat.denoise", "Noise reduction") })
+                    add(Tool("enhance", "Enhance voice", LucideIcons.Signal, enabled = clip.audible) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") })
+                    add(Tool("voice", "Audio effects", LucideIcons.Headphones, enabled = clip.audible) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) })
+                    add(Tool("beats", "Beats", LucideIcons.Flag, enabled = clip.audible) { vm.panel = Panel.Beats })
+                    add(Tool("extract", "Extract audio", LucideIcons.AudioLines, enabled = clip.audible) { vm.extractAudio(clip) })
+                }
+            }
+            // arrange
+            if (main) add(Tool("tooverlay", "Overlay", LucideIcons.Shuffle) { vm.switchToOverlay(clip) })
+            else add(Tool("tomain", "Main track", LucideIcons.Shuffle) { vm.switchToMain(clip) })
+            if (!main) add(Tool("layer", "Layer", LucideIcons.Layers) { vm.panel = Panel.Layer })
             if (main) {
                 val free = vm.unlinked(clip)
                 add(Tool("unlink", if (free) "Link" else "Unlink", if (free) LucideIcons.Link2 else LucideIcons.Unlink2) { vm.toggleUnlinked(clip) })
             }
-            if (video) add(Tool("transcript", "Transcript", LucideIcons.FileText, ai = true) { vm.panel = Panel.Transcript })
-            add(graphs)
+            // this clip's look onto others, or another's onto this one
+            addAll(styleTools(vm, clip))
         }
         // in the reference's order: a new recording set apart, the clip's edits, then its sound
         "audio" -> listOf(
@@ -644,7 +627,6 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 vm.select(null)
                 vm.panel = Panel.Voiceover
             },
-            divider("d-record"),
             split,
             Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume },
             duplicate,
@@ -658,14 +640,14 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("beats", "Beats", LucideIcons.Flag) { vm.panel = Panel.Beats },
             // a sound's speed is one ruler, no curve, as the reference has it
             Tool("speed", "Speed", LucideIcons.Gauge) { vm.panel = Panel.Speed(curve = false) },
-            Tool("fade", "Fade", LucideIcons.ChartSpline) { vm.panel = Panel.Fade },
+            Tool("fade", "Fade", LucideIcons.TrendingUp) { vm.panel = Panel.Fade },
             Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi },
-            Tool("removefillers", "Remove fillers", LucideIcons.AudioWaveform, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers },
-            Tool("splitvocals", "Split vocals", LucideIcons.AudioLines, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals },
+            Tool("removefillers", "Remove fillers", LucideIcons.SquareScissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers },
+            Tool("splitvocals", "Split vocals", LucideIcons.Split, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals },
             Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub },
-            Tool("isolate", "Isolate voice", LucideIcons.Speech, ai = true) { vm.panel = Panel.IsolateVoice },
+            Tool("isolate", "Isolate voice", LucideIcons.Volume1, ai = true) { vm.panel = Panel.IsolateVoice },
             Tool("voice", "Audio effects", LucideIcons.Headphones) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) },
-            Tool("enhance", "Enhance voice", LucideIcons.MicVocal) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") },
+            Tool("enhance", "Enhance voice", LucideIcons.Signal) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") },
             Tool("noise", "Reduce noise", LucideIcons.AudioWaveform) { vm.toggleCleaner(clip, "concat.denoise", "Noise reduction") },
             Tool("transcript", "Transcript", LucideIcons.FileText, ai = true) { vm.panel = Panel.Transcript },
         )
@@ -675,15 +657,13 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 vm.select(null)
                 vm.panel = Panel.Text(null)
             },
-            divider("d-addtext"),
             split,
             Tool("style", "Style", LucideIcons.ALargeSmall) { vm.panel = if (clip.kind == "shape") Panel.ShapeStyle else Panel.Text(clip.id) },
             Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation },
             delete,
             duplicate,
         ) + styleTools(vm, clip) + listOf(
-            divider("d-texttools"),
-            Tool("tts", "Text to speech", LucideIcons.AudioLines, enabled = clip.kind == "text", ai = true) { vm.panel = Panel.Speech(clip.id) },
+            Tool("tts", "Text to speech", LucideIcons.Speech, enabled = clip.kind == "text", ai = true) { vm.panel = Panel.Speech(clip.id) },
             // on screen from the first frame to the last
             Tool("lasting", "Lasting text", LucideIcons.MoveHorizontal) {
                 vm.edit(select = { clip.id }) { lastingText(clip.id) }
@@ -692,7 +672,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             Tool("texteffects", "Effects", LucideIcons.Shapes, enabled = clip.kind == "text") { vm.panel = Panel.Text(clip.id, tab = 4) },
             Tool("tracking", "Tracking", LucideIcons.Expand, ai = true) { vm.panel = Panel.Tracking },
             // one clip per line or sentence, each for its share of the time
-            Tool("autosplit", "Auto split", LucideIcons.SquareSplitHorizontal, enabled = clip.kind == "text") {
+            Tool("autosplit", "Auto split", LucideIcons.Split, enabled = clip.kind == "text") {
                 vm.edit(select = { clip.id }) { autoSplitText(clip.id) }
             },
             layer,
@@ -705,7 +685,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
         )
         // a look on its row: its strength or its settings, then the clip tools
         else -> if (row == RowKind.FILTER) listOf(
-            Tool("adjust", "Adjust", LucideIcons.SlidersHorizontal) {
+            Tool("adjust", "Adjust", LucideIcons.Settings2) {
                 vm.panel = if (clip.effectId == "concat.adjust") Panel.Adjust else Panel.Packages("filter", Panel.Target.Layer)
             },
             duplicate,
@@ -714,8 +694,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             delete,
         ) else listOf(
             // an effect: its settings, another in its place, and what it treats
-            Tool("adjust", "Adjust", LucideIcons.SlidersHorizontal) { vm.panel = Panel.LayerAdjust },
-            Tool("replace", "Replace", LucideIcons.Replace) { vm.panel = Panel.Packages("effect", Panel.Target.Layer) },
+            Tool("adjust", "Adjust", LucideIcons.Settings2) { vm.panel = Panel.LayerAdjust },
+            Tool("replace", "Replace", LucideIcons.Repeat) { vm.panel = Panel.Packages("effect", Panel.Target.Layer) },
             duplicate,
             Tool("object", "Object", LucideIcons.Database) { vm.panel = Panel.EffectObject },
             delete,

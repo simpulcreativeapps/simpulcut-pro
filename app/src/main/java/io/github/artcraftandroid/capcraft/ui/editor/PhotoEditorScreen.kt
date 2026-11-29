@@ -125,42 +125,43 @@ internal fun AiMark(color: androidx.compose.ui.graphics.Color, modifier: Modifie
 /** A group of tools in the bar at the foot; its tools scroll in the row above it. */
 private class PhotoCategory(val id: String, val label: String, val icon: ImageVector, val tools: List<PhotoTool>)
 
-// Grouped by task (riset/redesign-ux.md 4.24), each tool once; the thin "AI" marks the ones a
-// model does, so there is no separate AI group.
+// The same group order as the video editor's bars (ToolOrder): edit and look first, then what an
+// on-device model does (each marked with the thin "AI"), then what is added on top, the background,
+// and motion. Each tool appears once, with one icon and one name, as in the video editor.
 private val PHOTO_CATEGORIES = listOf(
     PhotoCategory(
         "adjust", "Adjust", LucideIcons.SlidersHorizontal,
         listOf(
             PhotoTool("crop", "Crop", LucideIcons.Crop),
-            PhotoTool("tune", "Adjust", LucideIcons.SlidersHorizontal),
+            PhotoTool("tune", "Adjust", LucideIcons.Settings2),
             PhotoTool("filter", "Filters", LucideIcons.Blend),
             PhotoTool("autofix", "Auto fix", LucideIcons.Contrast),
-            PhotoTool("enhance", "Enhance", LucideIcons.SunMedium),
-            PhotoTool("relight", "Smart lighting", LucideIcons.Lightbulb),
+            PhotoTool("relight", "Relight", LucideIcons.Lightbulb),
         ),
     ),
     PhotoCategory(
-        "retouch", "Retouch", LucideIcons.Smile,
+        "ai", "AI tools", LucideIcons.Smile,
         listOf(
-            PhotoTool("retouch", "Retouch", LucideIcons.Smile),
-            PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
+            PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
+            PhotoTool("changebg", "Change background", LucideIcons.ImagePlus),
             PhotoTool("selectobject", "Select object", LucideIcons.Crosshair),
+            PhotoTool("magiceraser", "Magic Eraser", LucideIcons.Eraser),
+            PhotoTool("retouch", "Retouch", LucideIcons.Smile),
+            PhotoTool("enhance", "Enhance", LucideIcons.SunMedium),
+        ),
+    ),
+    PhotoCategory(
+        "elements", "Add", LucideIcons.Shapes,
+        listOf(
+            PhotoTool("text", "Text", LucideIcons.Type),
+            PhotoTool("stickers", "Stickers", LucideIcons.Sticker),
+            PhotoTool("draw", "Draw", LucideIcons.Paintbrush),
         ),
     ),
     PhotoCategory(
         "background", "Background", LucideIcons.Palette,
         listOf(
-            PhotoTool("removebg", "Remove background", LucideIcons.UserRoundX),
-            PhotoTool("changebg", "Change background", LucideIcons.Replace),
             PhotoTool("background", "Background", LucideIcons.Palette),
-        ),
-    ),
-    PhotoCategory(
-        "elements", "Elements", LucideIcons.Shapes,
-        listOf(
-            PhotoTool("text", "Text", LucideIcons.Type),
-            PhotoTool("stickers", "Stickers", LucideIcons.Sticker),
-            PhotoTool("draw", "Draw", LucideIcons.Paintbrush),
         ),
     ),
     PhotoCategory(
