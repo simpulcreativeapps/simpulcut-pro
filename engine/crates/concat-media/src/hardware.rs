@@ -330,6 +330,30 @@ impl std::fmt::Debug for Seat {
     }
 }
 
+/// What makes the calling thread safe for FFmpeg's MediaCodec JNI calls:
+/// on Android, attaching it to the Java VM for the rest of its life. Set by
+/// the app's library when it loads; nothing elsewhere.
+static THREAD_ATTACH: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+/// Sets what [`attach_thread`] does. Later calls are ignored.
+pub fn set_thread_attach(attach: fn()) {
+    let _ = THREAD_ATTACH.set(attach);
+}
+
+/// Attaches the calling thread to the Java VM before FFmpeg's MediaCodec
+/// wrapper makes JNI calls on it. FFmpeg can attach a thread itself, but it
+/// keeps the environment it got in a thread-local cache; when the thread is
+/// detached by anything else in between (a JNA callback into Kotlin on the
+/// same worker thread), the cached environment goes stale and the next
+/// `dequeueOutputBuffer` aborts the process ("making JNI calls without being
+/// attached"). A thread attached up front for its whole life is never left
+/// half-attached: FFmpeg then only reads the VM's own attachment.
+pub fn attach_thread() {
+    if let Some(attach) = THREAD_ATTACH.get() {
+        attach();
+    }
+}
+
 /// The readers on MediaCodec; see [`MEDIACODEC_READERS`].
 static MEDIACODEC_SEATS: Seats = Seats::new(MEDIACODEC_READERS);
 
@@ -337,6 +361,7 @@ static MEDIACODEC_SEATS: Seats = Seats::new(MEDIACODEC_READERS);
 /// or `None` when [`MEDIACODEC_READERS`] already have one - said once a
 /// process, since a busy timeline says it all the time.
 pub(crate) fn mediacodec_seat() -> Option<Seat> {
+    attach_thread();
     let seat = MEDIACODEC_SEATS.take();
     if seat.is_none() {
         static ONCE: Once = Once::new();
@@ -417,6 +442,7 @@ static MEDIACODEC_VERDICTS: Verdicts = Verdicts::new();
 /// not give a picture in time is said once and not tried again, unless
 /// that first try answers late; see [`mediacodec_answered`].
 pub(crate) fn mediacodec_works(name: &'static str, try_it: impl FnOnce() -> bool) -> bool {
+    attach_thread();
     MEDIACODEC_VERDICTS.works(name, || {
         hw_trace!("mediacodec_works", "probing {name} (timeout {:?})", MEDIACODEC_FIRST_PICTURE);
         let works = try_it();

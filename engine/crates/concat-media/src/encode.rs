@@ -793,6 +793,9 @@ fn open_video(
 ) -> Result<(encoder::video::Encoder, Pixel)> {
     let pq = hdr == Some(Signal::Pq);
     let family = Family::of(encoder_name);
+    if family == Family::MediaCodec {
+        crate::hardware::attach_thread();
+    }
     let plain = attempt != Attempt::AsAsked;
     let pixel_format =
         alpha_pixel_format(encoder_name).unwrap_or_else(|| family.pixel_format(options.ten_bit));
