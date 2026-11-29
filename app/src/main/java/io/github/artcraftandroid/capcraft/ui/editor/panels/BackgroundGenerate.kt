@@ -104,10 +104,14 @@ object BackgroundGen {
         val s = vm.session ?: return
         val words = prompt.trim()
         if (words.isEmpty() || working != null) return
-        // not enough free memory: say so instead of starting and being closed by the system
+        // Make room first: other AI models this app still holds are let go. Then refuse only when
+        // memory is truly too low. Android's "available" figure leaves out what it can reclaim from
+        // apps in the background, so a phone that shows ~2 GB free still draws fine; a strict 2.2 GB
+        // bar turned the button away on a phone with nothing else open.
+        runCatching { io.github.artcraftandroid.capcraft.core.releaseAiModels() }
         val free = availableMemoryMb(vm.getApplication())
         if (free != null && free < NEEDS_FREE_MB) {
-            failed = "Close other apps or turn on Lite mode, then try again."
+            failed = "Your phone is low on memory right now (${free} MB free). Close a few apps, then try again."
             vm.message = failed
             return
         }
@@ -158,8 +162,12 @@ object BackgroundGen {
         }.onFailure { finish(null, it.userMessage) }
     }
 
-    /** Free memory the generator wants before it starts (its estimate plus headroom). */
-    const val NEEDS_FREE_MB = 2_200L
+    /**
+     * The least free memory the generator starts with. The model's weights are mapped from the
+     * file and the system reclaims background apps' memory as it runs, so it needs far less
+     * "available" memory up front than its peak; below this the phone is truly short.
+     */
+    const val NEEDS_FREE_MB = 900L
 
     /** The phone's free memory in MB, or null if it cannot be read. */
     fun availableMemoryMb(context: android.content.Context): Long? = runCatching {

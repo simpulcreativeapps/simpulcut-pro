@@ -481,7 +481,7 @@ private fun openPhotoTool(vm: EditorViewModel, id: String, main: ClipView) {
         "changebg" -> openChangeBackground(vm, main)
         "selectobject" -> vm.panel = Panel.SelectObject
         "magiceraser" -> vm.panel = Panel.MagicEraser
-        "depthzoom" -> vm.panel = Panel.DepthZoom(photoEditor = true)
+        "depthzoom" -> if (io.github.artcraftandroid.capcraft.ui.common.ComingSoon.has("depthzoom")) vm.message = io.github.artcraftandroid.capcraft.ui.common.ComingSoon.message("3D Zoom") else vm.panel = Panel.DepthZoom(photoEditor = true)
         "retouch" -> vm.panel = Panel.Retouch
         "relight" -> vm.panel = Panel.Relight
         "enhance" -> vm.panel = Panel.Quality

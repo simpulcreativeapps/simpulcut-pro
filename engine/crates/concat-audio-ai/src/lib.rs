@@ -31,6 +31,7 @@ pub mod dubbing;
 pub mod ducking;
 pub mod fillers;
 pub mod loudness;
+pub mod sidon;
 pub mod studio;
 pub mod text_en;
 pub mod text_id;

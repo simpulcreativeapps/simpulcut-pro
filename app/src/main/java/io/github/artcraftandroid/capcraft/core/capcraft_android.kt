@@ -1115,13 +1115,21 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_stabilize(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_cancel_restore_download(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_studio_download(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_cancel_studio_sound(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_delete_restore_model(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_delete_studio_model(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_download_restore_model(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_download_studio_model(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_restore_model_status(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_studio_model_status(
     ): Int
@@ -1947,14 +1955,22 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_cancel_stabilize(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_cancel_restore_download(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_func_cancel_studio_download(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_cancel_studio_sound(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_delete_restore_model(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_capcraft_android_fn_func_delete_studio_model(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_download_restore_model(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_func_download_studio_model(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_restore_model_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_studio_model_status(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_delete_template(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2468,16 +2484,28 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_stabilize() and 0xFFFF) != 50366) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_cancel_restore_download() and 0xFFFF) != 35464) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_studio_download() and 0xFFFF) != 38991) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_cancel_studio_sound() and 0xFFFF) != 64886) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_delete_restore_model() and 0xFFFF) != 64979) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_delete_studio_model() and 0xFFFF) != 48066) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_download_restore_model() and 0xFFFF) != 36776) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_download_studio_model() and 0xFFFF) != 7911) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_restore_model_status() and 0xFFFF) != 24710) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_func_studio_model_status() and 0xFFFF) != 26092) {
@@ -10974,6 +11002,62 @@ public object FfiConverterTypeReportHeaders: FfiConverterRustBuffer<ReportHeader
 
 
 /**
+ * The Studio tier's pack (Sidon speech restoration): downloaded, its size,
+ * and the memory it needs while working.
+ */
+data class RestoreModelStatus (
+    /**
+     * Both graphs downloaded.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * The download, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    , 
+    /**
+     * Memory it needs while it works, about (MB).
+     */
+    var `ramMb`: kotlin.ULong
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRestoreModelStatus: FfiConverterRustBuffer<RestoreModelStatus> {
+    override fun read(buf: ByteBuffer): RestoreModelStatus {
+        return RestoreModelStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RestoreModelStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`) +
+            FfiConverterULong.allocationSize(value.`ramMb`)
+    )
+
+    override fun write(value: RestoreModelStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+            FfiConverterULong.write(value.`ramMb`, buf)
+    }
+}
+
+
+
+/**
  * One row of the phone timeline.
  */
 data class RowView (
@@ -15023,6 +15107,18 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
     
 
         /**
+         * Stops the Studio tier's download.
+         */ fun `cancelRestoreDownload`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_cancel_restore_download(
+    
+        _status)
+}
+    
+    
+
+        /**
          * Stops the Studio sound model's download.
          */ fun `cancelStudioDownload`()
         = 
@@ -15047,6 +15143,19 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
     
 
         /**
+         * Removes the Studio tier's pack.
+         */
+    @Throws(MobileException::class) fun `deleteRestoreModel`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_delete_restore_model(
+    
+        _status)
+}
+    
+    
+
+        /**
          * Removes the Studio sound model.
          */
     @Throws(MobileException::class) fun `deleteStudioModel`()
@@ -15055,6 +15164,20 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
     UniffiLib.uniffi_capcraft_android_fn_func_delete_studio_model(
     
         _status)
+}
+    
+    
+
+        /**
+         * Downloads the Studio tier's two graphs, each checked by SHA-256.
+         */
+    @Throws(MobileException::class) fun `downloadRestoreModel`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_download_restore_model(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
 }
     
     
@@ -15071,6 +15194,20 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterTypeSpeechListener.lower(`listener`),_status)
 }
     
+    
+
+        /**
+         * The Studio tier's pack state.
+         */
+    @Throws(MobileException::class) fun `restoreModelStatus`(): RestoreModelStatus {
+            return FfiConverterTypeRestoreModelStatus.lift(
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_restore_model_status(
+    
+        _status)
+}
+    )
+    }
     
 
         /**

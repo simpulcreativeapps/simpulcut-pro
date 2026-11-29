@@ -478,14 +478,21 @@ internal fun importantClipTools(vm: EditorViewModel, clip: ClipView, video: Bool
     if (video) add(Tool("speedramp", "Speed ramp", LucideIcons.ChartSpline, spotlight = true) { vm.panel = Panel.Speed(curve = true) })
     add(Tool("retouch", "Retouch", LucideIcons.Smile, spotlight = true, ai = true) { vm.panel = Panel.Retouch })
     add(Tool("selectobject", "Select object", LucideIcons.Crosshair, spotlight = true, ai = true) { vm.panel = Panel.SelectObject })
-    add(Tool("magiceraser", "Magic Eraser", LucideIcons.Eraser, spotlight = true, ai = true) { vm.panel = Panel.MagicEraser })
-    if (video) add(Tool("autoblur", "Auto blur", LucideIcons.ScanText, spotlight = true, ai = true) { vm.panel = Panel.AutoBlur })
-    if (!video) add(Tool("depthzoom", "3D Zoom", LucideIcons.ZoomIn, spotlight = true, ai = true) { vm.panel = Panel.DepthZoom() })
+    add(Tool("magiceraser", "Magic Eraser", LucideIcons.Eraser, spotlight = true, ai = true) {
+        if (video && io.github.artcraftandroid.capcraft.ui.common.ComingSoon.has("magiceraser-video")) vm.message = "Magic Eraser for video is coming soon in an update. It works on photos now."
+        else vm.panel = Panel.MagicEraser
+    })
+    if (video) add(Tool("autoblur", "Auto blur", LucideIcons.ScanText, spotlight = true, ai = true) {
+        if (io.github.artcraftandroid.capcraft.ui.common.ComingSoon.has("autoblur")) vm.message = io.github.artcraftandroid.capcraft.ui.common.ComingSoon.message("Auto blur") else vm.panel = Panel.AutoBlur
+    })
+    if (!video) add(Tool("depthzoom", "3D Zoom", LucideIcons.ZoomIn, spotlight = true, ai = true) {
+        if (io.github.artcraftandroid.capcraft.ui.common.ComingSoon.has("depthzoom")) vm.message = io.github.artcraftandroid.capcraft.ui.common.ComingSoon.message("3D Zoom") else vm.panel = Panel.DepthZoom()
+    })
     if (video && clip.audible) {
         add(Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi })
         add(Tool("removefillers", "Remove fillers", LucideIcons.SquareScissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers })
         add(Tool("splitvocals", "Split vocals", LucideIcons.Split, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals })
-        add(Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub })
+        add(Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { if (io.github.artcraftandroid.capcraft.ui.common.ComingSoon.has("dub")) vm.message = io.github.artcraftandroid.capcraft.ui.common.ComingSoon.message("Dubbing") else vm.panel = Panel.Dub })
     }
 }
 
@@ -645,7 +652,7 @@ private fun clipToolsRaw(vm: EditorViewModel, clip: ClipView, row: RowKind, pick
             Tool("studiosound", "Studio sound", LucideIcons.MicVocal, spotlight = true, ai = true) { vm.panel = Panel.AudioAi },
             Tool("removefillers", "Remove fillers", LucideIcons.SquareScissors, spotlight = true, ai = true) { vm.panel = Panel.RemoveFillers },
             Tool("splitvocals", "Split vocals", LucideIcons.Split, spotlight = true, ai = true) { vm.panel = Panel.SplitVocals },
-            Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { vm.panel = Panel.Dub },
+            Tool("dub", "Dubbing", LucideIcons.Languages, spotlight = true, ai = true) { if (io.github.artcraftandroid.capcraft.ui.common.ComingSoon.has("dub")) vm.message = io.github.artcraftandroid.capcraft.ui.common.ComingSoon.message("Dubbing") else vm.panel = Panel.Dub },
             Tool("isolate", "Isolate voice", LucideIcons.Volume1, ai = true) { vm.panel = Panel.IsolateVoice },
             Tool("voice", "Audio effects", LucideIcons.Headphones) { vm.panel = Panel.Packages("audio", Panel.Target.Clip) },
             Tool("enhance", "Enhance voice", LucideIcons.Signal) { vm.toggleCleaner(clip, "concat.enhance-voice", "Voice enhancement") },

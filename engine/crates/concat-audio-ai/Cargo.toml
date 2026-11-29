@@ -7,9 +7,23 @@ license.workspace = true
 description = "The audio AI tools around the models: studio sound (denoise, voice EQ, de-esser, compressor, limiter, -16 LUFS), auto ducking, Indonesian/English text normalising for TTS, filler removal, voice-clone signal plumbing and the pinned model catalog."
 publish = false
 
+[features]
+# Sidon's runner on ONNX Runtime. Off, the crate is the pure logic the PC
+# tests run (front-end, pieces, stitching).
+default = []
+onnx = ["dep:ort"]
+
 [dependencies]
 # Only for the text normalisers' token patterns.
 regex = "1"
+ort = { workspace = true, optional = true }
+
+# The ONNX Runtime API: the same split concat-vision makes, and says why.
+[target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
+ort = { workspace = true, features = ["api-27"], optional = true }
+
+[target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
+ort = { workspace = true, features = ["api-23", "load-dynamic"], optional = true }
 
 [dev-dependencies]
 

@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use concat_audio_ai::catalog::DPDFNET2_48K;
+use concat_audio_ai::catalog::{DPDFNET2_48K, SIDON, SIDON_RAM_MB};
 use concat_audio_ai::studio::{Denoiser, Settings};
 use concat_media::{AudioDecoder, AudioOptions, SampleFormat};
 use concat_project::Command;
@@ -117,6 +117,137 @@ pub fn delete_studio_model() -> Result<(), MobileError> {
         std::fs::remove_file(&path).map_err(|e| MobileError::Failed(e.to_string()))?;
     }
     Ok(())
+}
+
+fn sidon_folder() -> Result<PathBuf, MobileError> {
+    Ok(folder()?.join("sidon"))
+}
+
+fn sidon_installed(dir: &Path) -> bool {
+    SIDON.iter().all(|f| dir.join(f.id).is_file())
+}
+
+static SIDON_FETCH: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
+
+/// The Studio tier's pack (Sidon speech restoration): downloaded, its size,
+/// and the memory it needs while working.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RestoreModelStatus {
+    /// Both graphs downloaded.
+    pub installed: bool,
+    /// The download, in bytes.
+    pub download_bytes: u64,
+    /// Memory it needs while it works, about (MB).
+    pub ram_mb: u64,
+}
+
+/// The Studio tier's pack state.
+#[uniffi::export]
+pub fn restore_model_status() -> Result<RestoreModelStatus, MobileError> {
+    Ok(RestoreModelStatus {
+        installed: sidon_installed(&sidon_folder()?),
+        download_bytes: SIDON.iter().map(|f| f.bytes).sum(),
+        ram_mb: SIDON_RAM_MB,
+    })
+}
+
+/// Downloads the Studio tier's two graphs, each checked by SHA-256.
+#[uniffi::export]
+pub fn download_restore_model(listener: Arc<dyn SpeechListener>) -> Result<(), MobileError> {
+    let dir = sidon_folder()?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    if let Ok(mut held) = SIDON_FETCH.lock() {
+        if let Some(old) = held.replace(Arc::clone(&cancel)) {
+            old.store(true, Ordering::Relaxed);
+        }
+    }
+    std::thread::Builder::new()
+        .name("capcraft-sidon-fetch".to_owned())
+        .spawn(move || {
+            let _report = crate::PanicReport::new(&listener);
+            let result = (|| -> Result<(), String> {
+                std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+                let total: u64 = SIDON.iter().map(|f| f.bytes).sum();
+                let mut before = 0u64;
+                for file in SIDON.iter() {
+                    let target = dir.join(file.id);
+                    if target.is_file() {
+                        before += file.bytes;
+                        continue;
+                    }
+                    let partial = target.with_extension("onnx.part");
+                    concat_host::models::fetch(
+                        file.id,
+                        file.url,
+                        &partial,
+                        file.bytes,
+                        file.sha256,
+                        &cancel,
+                        "download cancelled",
+                        &mut |received, _| {
+                            listener.on_progress((before + received) as f32 / total.max(1) as f32, "download".to_owned())
+                        },
+                    )?;
+                    std::fs::rename(&partial, &target).map_err(|e| e.to_string())?;
+                    before += file.bytes;
+                }
+                Ok(())
+            })();
+            match result {
+                Ok(()) => listener.on_done(None),
+                Err(message) => listener.on_failed(message),
+            }
+        })
+        .map_err(|error| MobileError::Failed(format!("could not start the download: {error}")))?;
+    Ok(())
+}
+
+/// Stops the Studio tier's download.
+#[uniffi::export]
+pub fn cancel_restore_download() {
+    if let Ok(held) = SIDON_FETCH.lock() {
+        if let Some(flag) = held.as_ref() {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+/// Removes the Studio tier's pack.
+#[uniffi::export]
+pub fn delete_restore_model() -> Result<(), MobileError> {
+    let dir = sidon_folder()?;
+    if dir.is_dir() {
+        std::fs::remove_dir_all(&dir).map_err(|e| MobileError::Failed(e.to_string()))?;
+    }
+    Ok(())
+}
+
+/// Rebuilds the voice with Sidon: 48 kHz in, 16 kHz to the model, 48 kHz
+/// back, then the lighter finish (EQ, de-esser, compressor, -16 LUFS).
+fn restore(samples: &[f32], cancel: &AtomicBool, progress: &mut dyn FnMut(f32)) -> Result<concat_audio_ai::studio::Outcome, String> {
+    let dir = sidon_folder().map_err(|e| e.to_string())?;
+    if !sidon_installed(&dir) {
+        return Err("The Studio pack is not downloaded yet.".to_owned());
+    }
+    concat_vision::runtime::ready()?;
+    let threads = if crate::light_mode() { 2 } else { 4 };
+    let restored = {
+        let _heavy = crate::heavy_job();
+        let mut sidon = concat_audio_ai::sidon::Sidon::load(&dir, threads)?;
+        let low = concat_audio_ai::dsp::resample(samples, RATE, concat_audio_ai::sidon::RATE_IN);
+        let started = std::time::Instant::now();
+        let mut out = sidon.restore(&low, cancel, &mut |p| progress(0.8 * p))?;
+        log::info!(
+            "studio: Sidon rebuilt {:.1} s of voice in {} ms",
+            samples.len() as f32 / RATE as f32,
+            started.elapsed().as_millis()
+        );
+        out.resize(samples.len(), 0.0);
+        out
+        // the sessions drop here: about a gigabyte back before the finish
+    };
+    let finish = Settings::after_restore();
+    concat_audio_ai::studio::process(&restored, RATE, &finish, None, &mut |p| progress(0.8 + 0.2 * p), cancel)
 }
 
 /// Stops the Studio sound job running now.
@@ -251,6 +382,11 @@ impl MobileSession {
                     let samples = decode(&source)?;
                     if samples.is_empty() {
                         return Err("The clip has no sound.".to_owned());
+                    }
+                    if preset == "restore" {
+                        let outcome = restore(&samples, &cancel, &mut |p| listener.on_progress(0.1 + 0.8 * p, "work".to_owned()))?;
+                        log::info!("studio: restore -> {:?} LUFS", outcome.after_lufs);
+                        return crate::voice::place_sound(&source, &outcome.samples, RATE, &target);
                     }
                     let settings = Settings::for_preset(preset_kind).with_strength(strength);
                     let mut denoiser = if settings.denoise {

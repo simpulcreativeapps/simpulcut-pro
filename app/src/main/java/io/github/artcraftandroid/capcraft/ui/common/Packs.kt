@@ -24,6 +24,10 @@ import io.github.artcraftandroid.capcraft.core.cancelStudioDownload
 import io.github.artcraftandroid.capcraft.core.deleteStudioModel
 import io.github.artcraftandroid.capcraft.core.downloadStudioModel
 import io.github.artcraftandroid.capcraft.core.studioModelStatus
+import io.github.artcraftandroid.capcraft.core.restoreModelStatus
+import io.github.artcraftandroid.capcraft.core.downloadRestoreModel
+import io.github.artcraftandroid.capcraft.core.cancelRestoreDownload
+import io.github.artcraftandroid.capcraft.core.deleteRestoreModel
 
 /** Every downloadable AI pack the app offers, one instance each so its state is shared. */
 object Packs {
@@ -94,6 +98,18 @@ object Packs {
         stop = { depthzoomPackCancel() },
         remove = { depthzoomPackDelete() },
         ramMb = 450,
+    )
+
+    val restore = ModelPack(
+        id = "studio-sidon",
+        title = "Studio voice",
+        pitch = "Rebuilds the voice like a studio mic: noise and echo out, the top end back. About 1–2 minutes per minute of audio.",
+        installed = { restoreModelStatus().installed },
+        downloadBytes = { restoreModelStatus().downloadBytes.toLong() },
+        start = { downloadRestoreModel(it) },
+        stop = { cancelRestoreDownload() },
+        remove = { deleteRestoreModel() },
+        ramMb = 1000,
     )
 
     val studio = ModelPack(

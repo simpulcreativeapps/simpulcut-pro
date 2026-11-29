@@ -251,6 +251,7 @@ fun scanModules(context: Context): List<DownloadedModule> {
         "depthzoom-depth" to ("3D Zoom · depth model" to "AI vision"),
         "imagine" to ("Background generator" to "AI vision"),
         "audio-ai/sherpa-onnx-spleeter-2stems-int8" to ("Split vocals" to "Audio"),
+        "audio-ai/sidon" to ("Studio sound · Studio voice" to "Audio"),
         "dub-opus-mt-id-en" to ("Dubbing · Indonesian → English" to "Audio"),
         "dub-opus-mt-en-id" to ("Dubbing · English → Indonesian" to "Audio"),
     ).forEach { (folder, info) ->
@@ -259,7 +260,7 @@ fun scanModules(context: Context): List<DownloadedModule> {
         }
     }
     // the Studio sound model shares audio-ai/ with the Split vocals pack: its files alone
-    File(engine, "audio-ai").listFiles().orEmpty().filter { it.name != "sherpa-onnx-spleeter-2stems-int8" }
+    File(engine, "audio-ai").listFiles().orEmpty().filter { it.name != "sherpa-onnx-spleeter-2stems-int8" && it.name != "sidon" }
         .takeIf { it.isNotEmpty() }?.let { files ->
             out += DownloadedModule("audio-ai", "Studio sound · denoiser", "Audio", files.sumOf { sizeOf(it) }, files)
         }

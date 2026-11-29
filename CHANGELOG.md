@@ -18,11 +18,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Manage storage** in the Me tab: a bar of the phone's storage (other apps, SimpulCut, free) with a health status, and a Storage screen to delete downloaded modules, projects and the cache.
 - **Free RAM** in Stats for Nerds.
 - **Loading gauge**: the preview-quality chip's gauge needle sweeps whenever any engine command, thumbnail job or background task runs.
+- **AutoCut 2**: content-aware cuts (shot detection, faces, speech, music beat grid, varied picks) in four styles (Highlight, Beat sync, Story, Cinematic), one undo step, with an optional on-device AI pack (CLIP) for smarter picks.
+- **Remove background presets** (Hard, Soft, Strong) for photos and video, and **Change background**: generate one from your words on the phone, or pick none, a colour, gradient, blur or image, with an optional shadow.
+- **Select object**: tap a thing on the big preview, follow it through the clip, then cut it out, change its background or erase it.
+- **Magic Eraser for photos**: paint over something or use the selected object to remove it.
+- **Narrator** (was Text to speech): a voice gallery in Indonesian and English with named voices, samples and speed, including the Kitten voices (Kiki and seven more).
+- **Studio sound**: Light (no download) and Clean (denoiser with Low / Medium / High strength, the voice keeps its body).
+- **Remove fillers** ("eh", "em" and long pauses) and **Split vocals** (voice and music on their own tracks).
+- **Speed ramp** presets on the music's beat (with AI beat detection), **styled AI captions**, **52 new transitions**, **animated titles and emoji stickers**, better **tracking** (VitTrack).
+- **Tool search** (AI search that understands typos and Indonesian), **favourites**, **copy / paste style**, **export presets** for TikTok, Reels, Shorts, WhatsApp Status and YouTube with a safe-zone guide.
+- **Lite mode** shows the memory it saves (orange, estimated) and a leaf in the header.
+- **Coming soon** (built, held back until tested on more phones): Dubbing, Your voice, Studio sound Studio tier, Magic Eraser for video, Auto blur, 3D Zoom.
 
 ### Changed / Fixed
 - **Memory**: AI models (cutout, brush, enhance, voice, assistant) are released when the editor closes, on memory pressure and on Free RAM; only one heavy AI job runs at a time; ONNX sessions load straight from the file (no second copy in memory), use at most 4 threads and no CPU arena or memory pattern; the engine's frame cache on phones is 1/32 of RAM (128–512 MB) instead of 1/16 (256 MB–1 GB). Likely cause of the Signal 11 crashes during Remove BG.
 - Native crash reports now include the engine's own `FATAL … SIGSEGV … in <module>+offset` line.
 - Stats for Nerds reads the app's memory directly (the system's figure is cached for minutes).
+- A redesigned, consistent look for every new tool sheet (one header with minimise, one progress bar, readable in Light, Dark and Expressive), tools in a fixed order, and plain download cards that say what a model is for, its size and the memory it needs.
+- Fixed a native crash when the smart brush downloaded its model while video decoded on another thread.
+- Hardware video export keeps working on phones whose encoder pads rows (FFmpeg stride patch kept in the repo).
 
 ---
 

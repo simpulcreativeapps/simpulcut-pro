@@ -196,6 +196,20 @@ impl Settings {
         }
     }
 
+    /// The lighter finish after Sidon has rebuilt the voice: no denoiser, no
+    /// expander (the room is already gone), a touch of EQ, then the same
+    /// de-esser, compressor and -16 LUFS.
+    pub fn after_restore() -> Settings {
+        Settings {
+            denoise: false,
+            expander_ratio: 1.0,
+            mud_db: -1.0,
+            presence_db: 1.0,
+            air_db: 0.0,
+            ..Settings::for_preset(Preset::Light)
+        }
+    }
+
     /// These settings with the denoiser held to `strength`.
     pub fn with_strength(mut self, strength: Strength) -> Settings {
         self.denoise_limit_db = strength.limit_db();

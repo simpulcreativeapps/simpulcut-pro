@@ -154,9 +154,40 @@ pub const OPUS_MT_EN_ID: [File; 2] = [
     },
 ];
 
+/// Sidon v0.1 speech restoration (sarulab-speech, MIT code and weights), the
+/// Studio tier of Studio sound: the predictor with int8 weights (float
+/// activations), from soniqo/Sidon-ONNX at revision a6dce244. Load-checked on
+/// the CPU provider: float32 and int8 only, no float16 anywhere.
+pub const SIDON_PREDICTOR: File = File {
+    id: "sidon-predictor.onnx",
+    url: "https://huggingface.co/soniqo/Sidon-ONNX/resolve/a6dce244cbcd0361ef79c030e246e6f9671770c1/int8/sidon-predictor.onnx",
+    bytes: 195_258_154,
+    sha256: "ff50dc41f309903ac5dc071afb969a3f950b15e77f7e226222fd0011e76910c7",
+    licence: "MIT",
+    archive: false,
+};
+
+/// Sidon's DAC vocoder, the fp32 one: the int8 folder's vocoder is float16,
+/// which the phone's CPU provider cannot run.
+pub const SIDON_VOCODER: File = File {
+    id: "sidon-vocoder.onnx",
+    url: "https://huggingface.co/soniqo/Sidon-ONNX/resolve/a6dce244cbcd0361ef79c030e246e6f9671770c1/fp32/sidon-vocoder.onnx",
+    bytes: 209_947_463,
+    sha256: "9d672758a4b920b18bc56f17763d21cac4a6d2e04354642b45ec51a1d7a5a178",
+    licence: "MIT",
+    archive: false,
+};
+
+/// The Sidon pack: both graphs.
+pub const SIDON: [File; 2] = [SIDON_PREDICTOR, SIDON_VOCODER];
+
+/// Memory Sidon needs while it works, about (MB).
+pub const SIDON_RAM_MB: u64 = 1_000;
+
 /// The packs as the Storage screen lists them.
-pub const PACKS: [(&str, &[File]); 5] = [
+pub const PACKS: [(&str, &[File]); 6] = [
     ("Studio sound", &[DPDFNET2_48K]),
+    ("Studio sound · Studio", &SIDON),
     ("Indonesian & 30 more voices", &[SUPERTONIC3]),
     ("My voice (cloning)", &[OPENVOICE_V2_CHECKPOINT]),
     ("Split vocals", &[SPLEETER_2STEMS]),
@@ -192,6 +223,7 @@ mod tests {
     fn pack_sizes_are_what_the_storage_screen_says() {
         assert_eq!(pack_bytes(&[DPDFNET2_48K]) / 1_000_000, 10);
         assert_eq!(pack_bytes(&[SUPERTONIC3]) / 1_000_000, 128);
-        assert_eq!(pack_bytes(PACKS[4].1) / 1_000_000, 205);
+        assert_eq!(pack_bytes(PACKS[5].1) / 1_000_000, 205);
+        assert_eq!(pack_bytes(&SIDON) / 1_000_000, 405);
     }
 }

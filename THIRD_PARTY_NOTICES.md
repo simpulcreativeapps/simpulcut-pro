@@ -609,6 +609,15 @@ Model licence: OpenRAIL-M. Sample code: MIT (supertone-inc/supertonic).
 The OpenRAIL-M use restrictions (Attachment A of the licence) apply to anyone
 using this model through SimpulCut; they are reproduced in the app's terms.
 
+Sidon v0.1 speech restoration (Studio sound, Studio tier, downloaded on demand)
+Model: https://huggingface.co/sarulab-speech/sidon-v0.1 (sarulab-speech, https://github.com/sarulab-speech/Sidon),
+paper arXiv:2509.17052. ONNX export: https://huggingface.co/soniqo/Sidon-ONNX
+(revision a6dce244cbcd0361ef79c030e246e6f9671770c1): int8/sidon-predictor.onnx
+(sha256 ff50dc41f309903ac5dc071afb969a3f950b15e77f7e226222fd0011e76910c7) and
+fp32/sidon-vocoder.onnx (sha256 9d672758a4b920b18bc56f17763d21cac4a6d2e04354642b45ec51a1d7a5a178).
+Licence: MIT (code and weights). Built on facebook/w2v-bert-2.0 (MIT) and the DAC
+decoder from descript-audio-codec (MIT).
+
 KittenTTS v0.8 nano, int8 (Narrator voices: Kiki and seven more, downloaded on demand)
 Model: https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8 (KittenML, https://github.com/KittenML/KittenTTS)
 ONNX bundle: kitten-nano-en-v0_8-int8.tar.bz2 (k2-fsa/sherpa-onnx, release tts-models),
