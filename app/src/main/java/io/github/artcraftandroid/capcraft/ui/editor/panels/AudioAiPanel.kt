@@ -47,6 +47,8 @@ import kotlinx.coroutines.withContext
 /** One editor's Studio sound: a running clean-up outlives the sheet. */
 internal class AudioAiState {
     var preset by mutableStateOf("studio")
+    /** How hard Studio cleans: "low", "medium" or "high" (the engine's noise limit, 9/18/30 dB). */
+    var strength by mutableStateOf("medium")
     var running by mutableStateOf<Float?>(null)
     var duckDb by mutableStateOf(-12f)
     /** The clip Studio sound was just put on, for Hold to compare. */
@@ -63,7 +65,8 @@ private fun runStudio(vm: EditorViewModel, st: AudioAiState, clipId: String, on:
     val main = android.os.Handler(android.os.Looper.getMainLooper())
     val handle = SystemActivityMonitor.begin("studio-sound", "Studio sound", TaskCategory.VOICE_SEPARATION, 150f) { runCatching { cancelStudioSound() } }
     runCatching {
-        s.studioSound(clipId, st.preset, on, object : SpeechListener {
+        val choice = if (st.preset == "studio") "studio:${st.strength}" else st.preset
+        s.studioSound(clipId, choice, on, object : SpeechListener {
             override fun onProgress(fraction: Float, stage: String) {
                 main.post { if (st.running != null) st.running = fraction.coerceIn(0f, 1f) }
             }
@@ -102,7 +105,7 @@ fun AudioAiPanel(vm: EditorViewModel) {
     }
     val st = remember(vm) { audioAiState(vm) }
     val music = clip.kind == "audio"
-    PanelFrame("Studio sound", vm, height = if (music) 320.dp else 240.dp) {
+    PanelFrame("Studio sound", vm, height = if (music) 360.dp else 320.dp) {
         val running = st.running
         SheetBodyColumn {
             io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Light", "Studio"), if (st.preset == "studio") 1 else 0, { st.preset = if (it == 1) "studio" else "light" })
@@ -112,6 +115,27 @@ fun AudioAiPanel(vm: EditorViewModel) {
                 else "A quick clean-up with no download: rumble out, the voice a little clearer.",
                 style = Type.Support,
             )
+            if (st.preset == "studio") {
+                io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Strength")
+                io.github.artcraftandroid.capcraft.ui.common.kit.ChoiceChips(
+                    listOf(
+                        io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption("low", "Low"),
+                        io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption("medium", "Medium"),
+                        io.github.artcraftandroid.capcraft.ui.common.kit.ChipOption("high", "High"),
+                    ),
+                    setOf(st.strength),
+                    multi = false,
+                    onToggle = { st.strength = it },
+                )
+                Text(
+                    when (st.strength) {
+                        "low" -> "A light touch: keeps the room, takes the edge off the noise."
+                        "high" -> "For loud places: takes out the most noise."
+                        else -> "Most noise out, the voice keeps its body."
+                    },
+                    style = Type.Support,
+                )
+            }
             if (st.preset == "studio" && !remember(Packs.studio.changes) { Packs.studio.isInstalled() }) {
                 Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
                 PackRow(Packs.studio)

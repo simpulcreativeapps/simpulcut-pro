@@ -41,6 +41,54 @@ pub trait Denoiser {
     fn rate(&self) -> u32;
     /// The clip, cleaned; the same length (± a few samples).
     fn denoise(&mut self, samples: &[f32]) -> Result<Vec<f32>, String>;
+    /// Whether the model already holds its own suppression to
+    /// [`Settings::denoise_limit_db`] (DPDFNet's attenuation limit). When it
+    /// does not (GTCRN), the chain puts that much of the noise back itself.
+    fn limits_itself(&self) -> bool {
+        false
+    }
+}
+
+/// How hard the denoiser works: how far (dB) it may push the noise down.
+/// Unlimited suppression is what made the old Studio sound "underwater".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Strength {
+    /// A light touch: about 9 dB.
+    Low,
+    /// The default: about 18 dB.
+    Medium,
+    /// Loud rooms: about 30 dB.
+    High,
+}
+
+impl Strength {
+    /// From the name the app sends ("low", "medium", "high").
+    pub fn parse(name: &str) -> Option<Strength> {
+        match name {
+            "low" => Some(Strength::Low),
+            "medium" => Some(Strength::Medium),
+            "high" => Some(Strength::High),
+            _ => None,
+        }
+    }
+
+    /// The most the noise is pushed down (dB), 6–30.
+    pub fn limit_db(self) -> f32 {
+        match self {
+            Strength::Low => 9.0,
+            Strength::Medium => 18.0,
+            Strength::High => 30.0,
+        }
+    }
+}
+
+/// A preset and strength from the app's one string: "studio", "light",
+/// or "studio:low" / "studio:medium" / "studio:high".
+pub fn parse_choice(choice: &str) -> (Preset, Strength) {
+    let mut parts = choice.splitn(2, ':');
+    let preset = parts.next().and_then(Preset::parse).unwrap_or(Preset::Studio);
+    let strength = parts.next().and_then(Strength::parse).unwrap_or(Strength::Medium);
+    (preset, strength)
 }
 
 /// The two ways to use it.
@@ -70,6 +118,11 @@ pub struct Settings {
     pub highpass_hz: f32,
     /// Whether to run the denoiser model (when one is given).
     pub denoise: bool,
+    /// The most the denoiser may push the noise down (dB).
+    pub denoise_limit_db: f32,
+    /// How much of the denoised sound is kept (the rest is the original), so
+    /// the voice keeps its body: 0.85.
+    pub wet: f32,
     /// Expander: how far under the speech's loudness (dB, negative) the
     /// level must fall before it is pushed down. Relative, so a quiet
     /// recording and a loud one are treated alike.
@@ -108,6 +161,8 @@ impl Settings {
         let light = Settings {
             highpass_hz: 80.0,
             denoise: false,
+            denoise_limit_db: Strength::Medium.limit_db(),
+            wet: 0.85,
             expander_below_db: -24.0,
             expander_ratio: 1.5,
             mud_db: -2.0,
@@ -127,10 +182,11 @@ impl Settings {
             Preset::Light => light,
             Preset::Studio => Settings {
                 denoise: true,
+                // gentle, so the tails of words are not cut with the room
                 expander_below_db: -20.0,
-                expander_ratio: 2.5,
+                expander_ratio: 1.5,
                 mud_db: -3.0,
-                presence_db: 3.5,
+                presence_db: 2.0,
                 air_db: 1.5,
                 deess_max_db: 8.0,
                 comp_above_db: 4.0,
@@ -139,6 +195,22 @@ impl Settings {
             },
         }
     }
+
+    /// These settings with the denoiser held to `strength`.
+    pub fn with_strength(mut self, strength: Strength) -> Settings {
+        self.denoise_limit_db = strength.limit_db();
+        self
+    }
+}
+
+/// What is left of the original under the denoised sound: the model's
+/// output held to `limit_db` of suppression (when the model has no limit of
+/// its own), then `wet` of that with the rest the original.
+pub fn blend(dry: f32, clean: f32, limit_db: f32, limits_itself: bool, wet: f32) -> f32 {
+    let floor = if limits_itself { 0.0 } else { db_to_gain(-limit_db) };
+    let held = clean + floor * (dry - clean);
+    let wet = wet.clamp(0.0, 1.0);
+    wet * held + (1.0 - wet) * dry
 }
 
 /// The per-sample part of the chain (everything but the denoiser and the
@@ -323,7 +395,10 @@ pub fn process(
         let clean = model.denoise(&at_model)?;
         let mut back = resample(&clean, model_rate, rate);
         back.resize(x.len(), 0.0);
-        x = back;
+        let own = model.limits_itself();
+        for (dry, clean) in x.iter_mut().zip(&back) {
+            *dry = blend(*dry, *clean, settings.denoise_limit_db, own, settings.wet);
+        }
         denoised = true;
     }
     progress(0.5);
@@ -468,7 +543,61 @@ mod tests {
         let talk = |v: &[f32]| rms(&v[(0.5 * 48000.0) as usize..(2.0 * 48000.0) as usize]);
         let before = gain_to_db(pause(&x) / talk(&x));
         let after = gain_to_db(pause(&r.samples) / talk(&r.samples));
-        assert!(after < before - 4.0, "noise floor {before:.1} -> {after:.1} dB");
+        assert!(after < before - 2.0, "noise floor {before:.1} -> {after:.1} dB");
+    }
+
+    #[test]
+    fn the_noise_comes_down_by_about_the_limit_not_to_silence() {
+        let room = noise(48000, 0.05, 11);
+        for strength in [Strength::Low, Strength::Medium, Strength::High] {
+            // a model that removed all of it, no wet mix: down by the limit
+            let held: Vec<f32> = room.iter().map(|d| blend(*d, 0.0, strength.limit_db(), false, 1.0)).collect();
+            let cut = gain_to_db(rms(&held) / rms(&room));
+            assert!((cut + strength.limit_db()).abs() < 0.5, "{strength:?}: {cut:.1} dB");
+            // a model that limits itself is trusted
+            let own: Vec<f32> = room.iter().map(|d| blend(*d, 0.1 * d, strength.limit_db(), true, 1.0)).collect();
+            assert!((gain_to_db(rms(&own) / rms(&room)) + 20.0).abs() < 0.5);
+        }
+        // with the default 85 % wet the noise is well down but never gone
+        let s = Settings::for_preset(Preset::Studio);
+        let left: Vec<f32> = room.iter().map(|d| blend(*d, 0.0, s.denoise_limit_db, false, s.wet)).collect();
+        let cut = gain_to_db(rms(&left) / rms(&room));
+        assert!(cut < -10.0 && cut > -18.5, "{cut:.1} dB");
+    }
+
+    #[test]
+    fn the_tails_of_words_are_kept() {
+        let rate = 48000.0;
+        // a word that dies away over 300 ms, then room tone
+        let n = (rate * 3.0) as usize;
+        let room = noise(n, 0.002, 5);
+        let x: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = i as f32 / rate;
+                let env = if t < 1.0 {
+                    1.0
+                } else if t < 1.3 {
+                    (-(t - 1.0) / 0.08).exp()
+                } else {
+                    0.0
+                };
+                0.2 * env * (2.0 * std::f32::consts::PI * 220.0 * t).sin() + room[i]
+            })
+            .collect();
+        let r = run(&x, Preset::Studio);
+        let seg = |v: &[f32], a: f32, b: f32| rms(&v[(a * rate) as usize..(b * rate) as usize]);
+        // the tail (1.05–1.2 s) against the body (0.3–0.9 s), before and after
+        let before = gain_to_db(seg(&x, 1.05, 1.2) / seg(&x, 0.3, 0.9));
+        let after = gain_to_db(seg(&r.samples, 1.05, 1.2) / seg(&r.samples, 0.3, 0.9));
+        assert!(after > before - 3.0, "tail {before:.1} -> {after:.1} dB");
+    }
+
+    #[test]
+    fn choices_parse() {
+        assert_eq!(parse_choice("studio:high"), (Preset::Studio, Strength::High));
+        assert_eq!(parse_choice("light"), (Preset::Light, Strength::Medium));
+        assert_eq!(parse_choice("studio"), (Preset::Studio, Strength::Medium));
+        assert_eq!(Strength::Low.limit_db(), 9.0);
     }
 
     #[test]

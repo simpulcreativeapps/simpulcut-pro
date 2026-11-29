@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use concat_audio_ai::catalog::DPDFNET2_48K;
-use concat_audio_ai::studio::{Denoiser, Preset, Settings};
+use concat_audio_ai::studio::{Denoiser, Settings};
 use concat_media::{AudioDecoder, AudioOptions, SampleFormat};
 use concat_project::Command;
 use serde_json::{Value, json};
@@ -133,11 +133,17 @@ pub fn cancel_studio_sound() {
 struct Sherpa {
     denoiser: OfflineSpeechDenoiser,
     rate: u32,
+    /// DPDFNet holds its own attenuation limit; GTCRN does not.
+    limited: bool,
 }
 
 impl Denoiser for Sherpa {
     fn rate(&self) -> u32 {
         self.rate
+    }
+
+    fn limits_itself(&self) -> bool {
+        self.limited
     }
 
     fn denoise(&mut self, samples: &[f32]) -> Result<Vec<f32>, String> {
@@ -153,13 +159,13 @@ impl Denoiser for Sherpa {
     }
 }
 
-fn load_denoiser(progress: &mut dyn FnMut(f32)) -> Result<Sherpa, String> {
+fn load_denoiser(limit_db: f32, progress: &mut dyn FnMut(f32)) -> Result<Sherpa, String> {
     let threads = if crate::light_mode() { 2 } else { 4 };
     let dpdf = model_path().map_err(|e| e.to_string())?;
     let config = if dpdf.is_file() {
         OfflineSpeechDenoiserConfig {
             model: OfflineSpeechDenoiserModelConfig {
-                dpdfnet: OfflineSpeechDenoiserDpdfNetModelConfig { model: Some(dpdf.to_string_lossy().into_owned()), attenuation_limit_db: 0.0 },
+                dpdfnet: OfflineSpeechDenoiserDpdfNetModelConfig { model: Some(dpdf.to_string_lossy().into_owned()), attenuation_limit_db: limit_db },
                 num_threads: threads,
                 ..Default::default()
             },
@@ -176,7 +182,7 @@ fn load_denoiser(progress: &mut dyn FnMut(f32)) -> Result<Sherpa, String> {
     };
     let denoiser = OfflineSpeechDenoiser::create(&config).ok_or_else(|| "The voice model would not load.".to_owned())?;
     let rate = denoiser.sample_rate().max(8_000) as u32;
-    Ok(Sherpa { denoiser, rate })
+    Ok(Sherpa { denoiser, rate, limited: dpdf.is_file() })
 }
 
 fn target_for(project: &Path, media: &str, preset: &str, video: bool) -> Option<PathBuf> {
@@ -228,7 +234,7 @@ impl MobileSession {
             return Ok(());
         }
         let source = original.unwrap_or_else(|| current.clone());
-        let preset_kind = Preset::parse(&preset).unwrap_or(Preset::Studio);
+        let (preset_kind, strength) = concat_audio_ai::studio::parse_choice(&preset);
         let target = target_for(Path::new(&project), &source, &preset, video).ok_or_else(|| MobileError::Failed("The clip's file cannot be read.".to_owned()))?;
         let cancel = Arc::new(AtomicBool::new(false));
         if let Ok(mut held) = RUN.lock() {
@@ -246,10 +252,10 @@ impl MobileSession {
                     if samples.is_empty() {
                         return Err("The clip has no sound.".to_owned());
                     }
-                    let settings = Settings::for_preset(preset_kind);
+                    let settings = Settings::for_preset(preset_kind).with_strength(strength);
                     let mut denoiser = if settings.denoise {
                         let _heavy = crate::heavy_job();
-                        Some(load_denoiser(&mut |p| listener.on_progress(p * 0.1, "download".to_owned()))?)
+                        Some(load_denoiser(settings.denoise_limit_db, &mut |p| listener.on_progress(p * 0.1, "download".to_owned()))?)
                     } else {
                         None
                     };
