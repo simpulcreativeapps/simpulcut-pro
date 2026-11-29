@@ -24,11 +24,11 @@ Smart AutoCut, background removal and AI backgrounds, object selection, Magic Er
 
 <div align="center">
 
-| Home | Editor | Filters | Auto captions | Export settings |
+| Home | Editor | Edit bar | AI search | AutoCut 2 |
 |:---:|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/01-home.webp" width="170" alt="Home screen with editing shortcuts" /> | <img src="docs/screenshots/02-editor.webp" width="170" alt="Timeline editor" /> | <img src="docs/screenshots/03-filters.webp" width="170" alt="Filter presets" /> | <img src="docs/screenshots/09-auto-captions.webp" width="170" alt="Auto captions: language, voice isolation and caption styles" /> | <img src="docs/screenshots/08-export-settings.webp" width="170" alt="Export up to 4K 60 fps with adaptive bitrate, optical flow and AI upscale" /> |
-| **Auto preview** | **Tools** | **Me** | **Settings** | |
-| <img src="docs/screenshots/07-preview-quality.webp" width="170" alt="Auto preview quality for smooth playback" /> | <img src="docs/screenshots/06-tools.webp" width="170" alt="Studio tools: AutoSync, Premiere XML, system activity" /> | <img src="docs/screenshots/04-me.webp" width="170" alt="Me tab with account, support and feedback" /> | <img src="docs/screenshots/05-settings.webp" width="170" alt="Settings with signed updates" /> | |
+| <img src="docs/screenshots/01-home.webp" width="170" alt="Home screen with editing shortcuts" /> | <img src="docs/screenshots/02-editor.webp" width="170" alt="Timeline editor" /> | <img src="docs/screenshots/10-edit-bar.webp" width="170" alt="Clip Edit bar: Split, Speed, Volume, Delete, then the AI tools" /> | <img src="docs/screenshots/11-ai-search.webp" width="170" alt="AI search finds tools from typos and Indonesian words" /> | <img src="docs/screenshots/12-autocut.webp" width="170" alt="AutoCut 2 styles: Highlight, Beat sync, Story, Cinematic" /> |
+| **Export settings** | **Auto preview** | **Tools** | **Me** | **Settings** |
+| <img src="docs/screenshots/08-export-settings.webp" width="170" alt="Export presets for TikTok, Reels, Shorts, WA Status and YouTube, up to 4K 60 fps" /> | <img src="docs/screenshots/07-preview-quality.webp" width="170" alt="Auto preview quality for smooth playback" /> | <img src="docs/screenshots/06-tools.webp" width="170" alt="Studio tools: AutoSync, Premiere XML, system activity" /> | <img src="docs/screenshots/04-me.webp" width="170" alt="Me tab with account, support and feedback" /> | <img src="docs/screenshots/05-settings.webp" width="170" alt="Settings with signed updates" /> |
 
 </div>
 
