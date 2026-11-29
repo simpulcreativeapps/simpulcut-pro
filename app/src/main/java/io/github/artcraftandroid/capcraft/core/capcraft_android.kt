@@ -1003,6 +1003,14 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_capcraft_android_checksum_func_start_gif_export(
     ): Int
+    external fun uniffi_capcraft_android_checksum_func_imagine_cancel(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_imagine_delete(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_imagine_download(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_func_imagine_status(
+    ): Int
     external fun uniffi_capcraft_android_checksum_func_create_project(
     ): Int
     external fun uniffi_capcraft_android_checksum_func_delete_project(
@@ -1206,6 +1214,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_capcraft_android_checksum_method_mobilesession_cut_fillers(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_find_fillers(
+    ): Int
+    external fun uniffi_capcraft_android_checksum_method_mobilesession_generate_background(
     ): Int
     external fun uniffi_capcraft_android_checksum_method_mobilesession_match_loudness(
     ): Int
@@ -1498,6 +1508,8 @@ internal object UniffiLib {
     external fun uniffi_capcraft_android_fn_method_mobilesession_cut_fillers(`ptr`: Long,`cuts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_method_mobilesession_find_fillers(`ptr`: Long,`clipId`: RustBuffer.ByValue,`modelId`: RustBuffer.ByValue,`strong`: Byte,`pauses`: Byte,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_method_mobilesession_generate_background(`ptr`: Long,`clipId`: RustBuffer.ByValue,`prompt`: RustBuffer.ByValue,`style`: RustBuffer.ByValue,`seed`: Long,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_capcraft_android_fn_method_mobilesession_match_loudness(`ptr`: Long,`clipId`: RustBuffer.ByValue,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1823,6 +1835,14 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_start_gif_export(`session`: Long,`settings`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_capcraft_android_fn_func_imagine_cancel(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_imagine_delete(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_imagine_download(`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_capcraft_android_fn_func_imagine_status(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_create_project(`name`: RustBuffer.ByValue,`width`: Int,`height`: Int,`fps`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_capcraft_android_fn_func_delete_project(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2280,6 +2300,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_capcraft_android_checksum_func_start_gif_export() and 0xFFFF) != 9479) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_capcraft_android_checksum_func_imagine_cancel() and 0xFFFF) != 9192) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_imagine_delete() and 0xFFFF) != 28656) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_imagine_download() and 0xFFFF) != 32807) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_func_imagine_status() and 0xFFFF) != 41452) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_capcraft_android_checksum_func_create_project() and 0xFFFF) != 40002) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2584,6 +2616,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_find_fillers() and 0xFFFF) != 28976) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_generate_background() and 0xFFFF) != 1036) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_capcraft_android_checksum_method_mobilesession_match_loudness() and 0xFFFF) != 28663) {
@@ -4380,6 +4415,16 @@ public interface MobileSessionInterface {
     fun `findFillers`(`clipId`: kotlin.String, `modelId`: kotlin.String, `strong`: kotlin.Boolean, `pauses`: kotlin.Boolean, `listener`: FillersListener)
     
     /**
+     * Draws a background for main-track clip `clip_id` from `prompt` in
+     * `style` ("photo", "studio", "illustration", "3d", "anime" or ""),
+     * on a thread of its own, and sets it as the clip's own image
+     * background: one undo step. Stages "words", "draw", "develop",
+     * "check", "apply"; `on_done` gets the new timeline; "cancelled" when
+     * stopped. Runs fully on the phone.
+     */
+    fun `generateBackground`(`clipId`: kotlin.String, `prompt`: kotlin.String, `style`: kotlin.String, `seed`: kotlin.ULong, `listener`: SpeechListener)
+    
+    /**
      * Brings every clip with sound to `clip_id`'s loudness (`on`), or
      * takes the loudness adjustment off every clip (`on` false). One undo
      * step.
@@ -5565,6 +5610,32 @@ open class MobileSession: Disposable, AutoCloseable, MobileSessionInterface
         FfiConverterBoolean.lower(`strong`),
         FfiConverterBoolean.lower(`pauses`),
         FfiConverterTypeFillersListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Draws a background for main-track clip `clip_id` from `prompt` in
+     * `style` ("photo", "studio", "illustration", "3d", "anime" or ""),
+     * on a thread of its own, and sets it as the clip's own image
+     * background: one undo step. Stages "words", "draw", "develop",
+     * "check", "apply"; `on_done` gets the new timeline; "cancelled" when
+     * stopped. Runs fully on the phone.
+     */
+    @Throws(MobileException::class)override fun `generateBackground`(`clipId`: kotlin.String, `prompt`: kotlin.String, `style`: kotlin.String, `seed`: kotlin.ULong, `listener`: SpeechListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_method_mobilesession_generate_background(
+        it,
+        
+        FfiConverterString.lower(`clipId`),
+        FfiConverterString.lower(`prompt`),
+        FfiConverterString.lower(`style`),
+        FfiConverterULong.lower(`seed`),
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
 }
     }
     
@@ -10300,6 +10371,69 @@ public object FfiConverterTypeGifSettings: FfiConverterRustBuffer<GifSettings> {
 
 
 /**
+ * The pack's state for the app.
+ */
+data class ImagineStatus (
+    /**
+     * Every file is on the phone at its full size.
+     */
+    var `installed`: kotlin.Boolean
+    , 
+    /**
+     * The whole download, in bytes.
+     */
+    var `downloadBytes`: kotlin.ULong
+    , 
+    /**
+     * Memory it needs free while it draws, in megabytes (estimate).
+     */
+    var `ramMb`: kotlin.ULong
+    , 
+    /**
+     * What the model's licence asks of the pictures it draws.
+     */
+    var `licenceNotice`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeImagineStatus: FfiConverterRustBuffer<ImagineStatus> {
+    override fun read(buf: ByteBuffer): ImagineStatus {
+        return ImagineStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ImagineStatus) = (
+            FfiConverterBoolean.allocationSize(value.`installed`) +
+            FfiConverterULong.allocationSize(value.`downloadBytes`) +
+            FfiConverterULong.allocationSize(value.`ramMb`) +
+            FfiConverterString.allocationSize(value.`licenceNotice`)
+    )
+
+    override fun write(value: ImagineStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`installed`, buf)
+            FfiConverterULong.write(value.`downloadBytes`, buf)
+            FfiConverterULong.write(value.`ramMb`, buf)
+            FfiConverterString.write(value.`licenceNotice`, buf)
+    }
+}
+
+
+
+/**
  * One file added to the project's bin.
  */
 data class MediaInfo (
@@ -14080,6 +14214,59 @@ public object FfiConverterSequenceTypeVoice: FfiConverterRustBuffer<List<Voice>>
         FfiConverterTypeExportListener.lower(`listener`),_status)
 }
     
+    
+
+        /**
+         * Stops a download or a picture being drawn (between its stages).
+         */ fun `imagineCancel`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_imagine_cancel(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Deletes the pack from the phone.
+         */
+    @Throws(MobileException::class) fun `imagineDelete`()
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_imagine_delete(
+    
+        _status)
+}
+    
+    
+
+        /**
+         * Downloads the pack on a thread of its own (stage "download"); resumes a
+         * download cut short and checks every file's SHA-256.
+         */
+    @Throws(MobileException::class) fun `imagineDownload`(`listener`: SpeechListener)
+        = 
+    uniffiRustCallWithError(MobileException) { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_imagine_download(
+    
+        
+        FfiConverterTypeSpeechListener.lower(`listener`),_status)
+}
+    
+    
+
+        /**
+         * Whether the generator is installed, and what it costs.
+         */ fun `imagineStatus`(): ImagineStatus {
+            return FfiConverterTypeImagineStatus.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_capcraft_android_fn_func_imagine_status(
+    
+        _status)
+}
+    )
+    }
     
 
         /**

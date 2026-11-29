@@ -35,6 +35,7 @@ use concat_host::{AppDirs, Titles};
 pub mod android;
 pub mod assist;
 pub mod autocut;
+pub mod imagine;
 pub mod autocut_ai;
 pub mod autoblur;
 pub mod background;

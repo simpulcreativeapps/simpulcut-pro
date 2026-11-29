@@ -36,6 +36,7 @@ concat-depthzoom.workspace = true
 concat-lottie = { workspace = true, features = ["thorvg"] }
 concat-audio-ai.workspace = true
 concat-dub.workspace = true
+concat-imagine.workspace = true
 concat-media.workspace = true
 concat-export.workspace = true
 concat-effects.workspace = true

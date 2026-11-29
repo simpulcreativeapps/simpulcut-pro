@@ -19,6 +19,7 @@ pub(crate) fn session(path: &Path, threads: usize) -> Result<Session, String> {
     if !path.is_file() {
         return Err(format!("{} is missing", path.display()));
     }
+    concat_vision::runtime::ready()?;
     let mut builder = Session::builder().map_err(|error| format!("onnx runtime: {error}"))?;
     builder = builder
         .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()])

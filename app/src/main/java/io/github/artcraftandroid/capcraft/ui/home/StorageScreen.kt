@@ -249,6 +249,7 @@ fun scanModules(context: Context): List<DownloadedModule> {
         "eraser-lama" to ("Magic Eraser HQ" to "AI vision"),
         "autoblur-plates" to ("Auto blur · plate finder" to "AI vision"),
         "depthzoom-depth" to ("3D Zoom · depth model" to "AI vision"),
+        "imagine" to ("Background generator" to "AI vision"),
         "audio-ai/sherpa-onnx-spleeter-2stems-int8" to ("Split vocals" to "Audio"),
         "dub-opus-mt-id-en" to ("Dubbing · Indonesian → English" to "Audio"),
         "dub-opus-mt-en-id" to ("Dubbing · English → Indonesian" to "Audio"),

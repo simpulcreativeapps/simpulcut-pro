@@ -589,7 +589,8 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
                 2 -> BgPage.BLUR
                 3 -> BgPage.GRADIENT
                 4 -> BgPage.TRANSPARENT
-                else -> BgPage.COLOR
+                // Change background opens on drawing a new one
+                else -> if (change) BgPage.GENERATE else BgPage.COLOR
             },
         )
     }
@@ -639,7 +640,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
         targetId?.let { vm.clipJson(it)?.optJSONObject("cutout")?.optString("shadow") }.orEmpty()
     }
     val title = if (change) "Background" else listOf("Color", "Image", "Blur").getOrElse(tab) { "Background" }
-    PanelFrame(title, vm, height = if (change) 320.dp else 240.dp) {
+    PanelFrame(title, vm, height = if (change) 360.dp else 240.dp) {
         if (change) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp),
@@ -650,11 +651,17 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
                 }
             }
         }
+        if (page == BgPage.GENERATE) {
+            GeneratePage(vm, targetId)
+            io.github.artcraftandroid.capcraft.ui.common.kit.ActionBar { GenerateActions(vm, targetId) }
+            return@PanelFrame
+        }
         Row(
             Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             when (page) {
+                BgPage.GENERATE -> Unit
                 BgPage.TRANSPARENT -> {
                     BgTile(selected = current == null || kind == "none", onClick = { set(null) }) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 22.dp, description = "No background") }
                     Text(
@@ -770,6 +777,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int, change: Boolean = false) {
 
 /** The pages of the background sheet, in Change background's order. */
 private enum class BgPage(val label: String) {
+    GENERATE("Generate"),
     TRANSPARENT("None"),
     COLOR("Color"),
     GRADIENT("Gradient"),

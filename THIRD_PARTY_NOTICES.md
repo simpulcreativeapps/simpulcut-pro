@@ -675,3 +675,19 @@ revision `b68f4122911bcffcd6e1f695f2d99cd6788972d8`, by the Sentence Transformer
 Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Modified: the embedding table was cut to its
 first 256 dimensions and quantised to int8; the tokenizer is unchanged. See
 `engine/crates/concat-search/models/NOTICE.md`.
+
+### Background generator (Change background → Generate)
+
+Downloaded on first use (pinned revisions, SHA-256 checked), never bundled; draws a 512 px picture
+from words on the phone.
+
+- **SDXS-512-DreamShaper**: Yuda Song, Zehao Sun, Xuanwu Yin (SDXS); Lykon (DreamShaper 8);
+  Stability AI / Runway / CompVis (Stable Diffusion 1.5). https://huggingface.co/IDKiro/sdxs-512-dreamshaper ;
+  ONNX conversion https://huggingface.co/creador/sdxs-512-dreamshaper-onnx (revision
+  `7a623d053b8263812b8bb56440556e7427da83ba`). Licence: CreativeML Open RAIL++-M / Open RAIL-M. Its use
+  restrictions apply to what is drawn and are shown before the download.
+- **TAESD** (the picture decoder): Ollin Boer Bohan, https://github.com/madebyollin/taesd , MIT.
+- **CLIP ViT-L/14 text encoder**: OpenAI, https://github.com/openai/CLIP , MIT.
+- **Falconsai NSFW image detection** (every picture is checked; a flagged one is discarded):
+  https://huggingface.co/Falconsai/nsfw_image_detection (ONNX: onnx-community/nsfw_image_detection-ONNX,
+  revision `1ceb3c7fe1e9f3f2507e6df577437f23a9149fd5`), Apache-2.0.
