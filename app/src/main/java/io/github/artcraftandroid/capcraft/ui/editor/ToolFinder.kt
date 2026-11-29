@@ -40,7 +40,7 @@ object ToolSearchIndex {
         put(listOf("audio", "sounds"), listOf("musik", "lagu", "music", "song", "backsound", "suara latar", "bgm"))
         put(listOf("soundfx"), listOf("efek suara", "sfx", "sound effect"))
         put(listOf("voiceover", "record"), listOf("rekam", "rekam suara", "voice over", "sulih suara", "narasi", "mic"))
-        put(listOf("texttoaudio", "tts"), listOf("text to speech", "teks ke suara", "baca teks", "suara dari teks", "tts", "narator"))
+        put(listOf("texttoaudio", "tts"), listOf("narrator", "text to speech", "teks ke suara", "baca teks", "suara dari teks", "tts", "narator", "narasi", "suara", "pengisi suara", "voice over", "voiceover"))
         put(listOf("extract", "extracted"), listOf("ambil audio", "pisahkan audio", "ekstrak audio", "suara dari video"))
         put(listOf("isolate"), listOf("pisah vokal", "isolasi suara", "vokal saja", "hapus musik"))
         put(listOf("noise"), listOf("noise", "bising", "berisik", "denoise", "kurangi noise", "hapus noise", "desis"))

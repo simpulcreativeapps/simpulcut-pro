@@ -142,7 +142,7 @@ object ModelPacks {
     fun tts(model: io.github.artcraftandroid.capcraft.core.SpeechModel): ModelPack = cached("tts-${model.id}") {
         ModelPack(
             id = "tts-${model.id}",
-            title = "Voices for text to speech",
+            title = "Narrator voices",
             pitch = "Needed to read your words aloud",
             installed = { runCatching { io.github.artcraftandroid.capcraft.core.voiceModels().firstOrNull { it.id == model.id }?.downloaded }.getOrNull() == true },
             downloadBytes = { model.sizeBytes.toLong() },

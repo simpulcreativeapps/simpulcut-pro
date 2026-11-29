@@ -194,7 +194,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                 }
                 if (voiceover) {
                     Spacer(Modifier.height(10.dp))
-                    Text("Read by: Text to speech", style = Type.Small.copy(color = Palette.TextSecondary))
+                    Text("Read by: Narrator", style = Type.Small.copy(color = Palette.TextSecondary))
                     model?.let { io.github.artcraftandroid.capcraft.ui.common.ModelPacks.tts(it) }?.let { pack ->
                         if (!remember(pack.changes) { pack.isInstalled() }) {
                             Spacer(Modifier.height(8.dp))

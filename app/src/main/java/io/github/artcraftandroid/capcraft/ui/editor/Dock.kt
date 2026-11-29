@@ -395,7 +395,7 @@ private fun groupToolsRaw(vm: EditorViewModel, id: String, pickers: Pickers): Li
         Tool("sounds", "Sounds", LucideIcons.Music2) { vm.panel = Panel.Sounds },
         Tool("soundfx", "Sound FX", LucideIcons.Music) { vm.panel = Panel.SoundFx },
         Tool("voiceover", "Record", LucideIcons.Mic) { vm.panel = Panel.Voiceover },
-        Tool("texttoaudio", "Text to speech", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(null) },
+        Tool("texttoaudio", "Narrator", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(null) },
     )
     "text" -> listOf(
         Tool("addtext", "Add text", LucideIcons.Type) { vm.panel = Panel.Text(null) },
@@ -406,7 +406,7 @@ private fun groupToolsRaw(vm: EditorViewModel, id: String, pickers: Pickers): Li
         Tool("draw", "Draw", LucideIcons.Paintbrush) { vm.panel = Panel.Draw },
         // a new title starts on the text panel's templates
         Tool("texttemplate", "Text template", LucideIcons.LayoutTemplate) { vm.panel = Panel.Text(null) },
-        Tool("texttoaudio", "Text to speech", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(null) },
+        Tool("texttoaudio", "Narrator", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(null) },
         Tool("autolyrics", "Auto lyrics", LucideIcons.Music, ai = true) { vm.panel = Panel.Lyrics },
     )
     "overlay" -> listOf(
@@ -541,7 +541,7 @@ private fun clipToolsRaw(vm: EditorViewModel, clip: ClipView, row: RowKind, pick
             duplicate,
             delete,
         ) + styleTools(vm, clip) + listOf(
-            Tool("tts", "Text to speech", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(clip.id) },
+            Tool("tts", "Narrator", LucideIcons.Speech, ai = true) { vm.panel = Panel.Speech(clip.id) },
             Tool("basic", "Basic", LucideIcons.SlidersHorizontal) { vm.panel = Panel.Basic },
             layer,
         )
@@ -664,7 +664,7 @@ private fun clipToolsRaw(vm: EditorViewModel, clip: ClipView, row: RowKind, pick
             delete,
             duplicate,
         ) + styleTools(vm, clip) + listOf(
-            Tool("tts", "Text to speech", LucideIcons.Speech, enabled = clip.kind == "text", ai = true) { vm.panel = Panel.Speech(clip.id) },
+            Tool("tts", "Narrator", LucideIcons.Speech, enabled = clip.kind == "text", ai = true) { vm.panel = Panel.Speech(clip.id) },
             // on screen from the first frame to the last
             Tool("lasting", "Lasting text", LucideIcons.MoveHorizontal) {
                 vm.edit(select = { clip.id }) { lastingText(clip.id) }

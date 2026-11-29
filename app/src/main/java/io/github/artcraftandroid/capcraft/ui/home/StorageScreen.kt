@@ -211,7 +211,7 @@ fun scanModules(context: Context): List<DownloadedModule> {
     grouped(File(engine, "whisper-models"), "Speech") { "Auto captions · ${pretty(it).removePrefix("Ggml ")}" }
     grouped(File(engine, "speech-enhancement"), "Speech") { "Voice isolation · ${pretty(it)}" }
     grouped(File(engine, "source-separation"), "Audio") { "Vocal separation · ${pretty(it)}" }
-    grouped(File(engine, "tts-models"), "Speech") { "AI voice · ${pretty(it)}" }
+    grouped(File(engine, "tts-models"), "Speech") { "Narrator voices · ${pretty(it)}" }
     // Export AI: RIFE lives in its own folder, the upscalers are .param/.bin pairs in one folder.
     File(engine, "export-ai").listFiles().orEmpty().forEach { kind ->
         when (kind.name) {
