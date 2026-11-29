@@ -63,6 +63,7 @@ pub mod library;
 pub mod linkage;
 pub mod looks;
 pub mod loudness;
+pub mod magic;
 pub mod motionblur;
 pub mod pauses;
 pub mod playback;

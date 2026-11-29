@@ -14,6 +14,7 @@
 pub mod cache;
 pub mod catalog;
 pub mod download;
+pub mod magic;
 #[cfg(feature = "onnx")]
 pub mod model;
 pub mod preprocess;

@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -36,6 +37,8 @@ import io.github.artcraftandroid.capcraft.core.imagineCancel
 import io.github.artcraftandroid.capcraft.core.imagineDelete
 import io.github.artcraftandroid.capcraft.core.imagineDownload
 import io.github.artcraftandroid.capcraft.core.imagineStatus
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import io.github.artcraftandroid.capcraft.engine.LightMode
 import io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor
 import io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory
@@ -170,6 +173,64 @@ object BackgroundGen {
     fun cancel() {
         runCatching { imagineCancel() }
     }
+
+    /** Magic prompt: ideas read from the picture, best first (fills the field one by one). */
+    var magicIdeas by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** Reading the picture now. */
+    var magicBusy by mutableStateOf(false)
+        private set
+
+    /** The picture reader (the smarter-picks pack) is not on the phone yet. */
+    var magicNeedsPack by mutableStateOf(false)
+
+    private var magicFor: String? = null
+    private var magicIndex = 0
+
+    /**
+     * Magic prompt: looks at clip [clipId] at the playhead with the smarter-picks pack (CLIP, the
+     * same download AutoCut uses) and writes a background prompt that suits what it sees. Tapping
+     * again on the same clip moves to the next idea instead of reading the picture again.
+     */
+    fun magic(vm: EditorViewModel, clipId: String) {
+        val s = vm.session ?: return
+        if (magicBusy) return
+        if (magicFor == clipId && magicIdeas.isNotEmpty()) {
+            magicIndex = (magicIndex + 1) % magicIdeas.size
+            prompt = magicIdeas[magicIndex]
+            return
+        }
+        magicBusy = true
+        magicNeedsPack = false
+        val at = vm.playhead
+        vm.viewModelScope.launch {
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                io.github.artcraftandroid.capcraft.engine.Busy.track { runCatching { s.magicBackgroundPrompts(clipId, at) } }
+            }
+            magicBusy = false
+            result.onSuccess { ideas ->
+                magicFor = clipId
+                magicIdeas = ideas
+                magicIndex = 0
+                ideas.firstOrNull()?.let { prompt = it }
+            }.onFailure { error ->
+                val raw = error.userMessage
+                if (raw.contains(MAGIC_NEEDS_PACK)) {
+                    magicNeedsPack = true
+                } else {
+                    vm.message = io.github.artcraftandroid.capcraft.engine.friendly(
+                        raw,
+                        "Couldn't read this picture. Try another frame or type your own idea.",
+                        "magic prompt",
+                    )
+                }
+            }
+        }
+    }
+
+    /** What the engine says when the picture reader is not downloaded (capcraft-android magic.rs). */
+    const val MAGIC_NEEDS_PACK = "needs-pack"
 }
 
 private val IDEAS = listOf(
@@ -211,7 +272,7 @@ internal fun ColumnScope.GeneratePage(vm: EditorViewModel, clipId: String?) {
             if (notice.isNotBlank()) Text(notice, style = Type.Support)
             return@Column
         }
-        SectionLabel("Describe the background")
+        SectionLabel("Describe the background", trailing = { MagicPromptButton(vm, clipId) })
         Box(
             Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp))
                 .border(1.dp, Palette.Hairline, RoundedCornerShape(12.dp)).padding(horizontal = Space.m),
@@ -227,6 +288,7 @@ internal fun ColumnScope.GeneratePage(vm: EditorViewModel, clipId: String?) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        MagicPromptExtras(clipId)
         ChoiceChips(
             IDEAS.map { ChipOption(it.first, it.first) },
             emptySet(),
@@ -261,6 +323,64 @@ internal fun ColumnScope.GeneratePage(vm: EditorViewModel, clipId: String?) {
             }
         }
         Spacer(Modifier.height(Space.s))
+    }
+}
+
+/**
+ * Magic prompt: reads the picture and writes a background that suits it. A plain eye icon and its
+ * name (no sparkles); a small spinner while the picture is read.
+ */
+@Composable
+private fun MagicPromptButton(vm: EditorViewModel, clipId: String) {
+    val busy = BackgroundGen.magicBusy
+    Row(
+        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(Palette.Accent.copy(alpha = 0.16f))
+            .clickable(enabled = !busy) { BackgroundGen.magic(vm, clipId) }
+            .padding(horizontal = Space.m),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.s),
+    ) {
+        if (busy) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = Palette.AccentInk, strokeWidth = 2.dp)
+        } else {
+            io.github.artcraftandroid.capcraft.ui.Glyph(io.github.artcraftandroid.capcraft.ui.LucideIcons.Eye, Palette.AccentInk, size = 18.dp)
+        }
+        Text(if (busy) "Looking…" else "Magic prompt", style = Type.Label.copy(color = Palette.AccentInk))
+    }
+}
+
+/** Under the field: the picture reader's download when it is missing, and the other ideas. */
+@Composable
+private fun MagicPromptExtras(clipId: String) {
+    if (BackgroundGen.magicNeedsPack) {
+        val downloading = AutoCutAi.downloading
+        val status = androidx.compose.runtime.remember(AutoCutAi.changes) { runCatching { AutoCutAi.pack?.status() }.getOrNull() }
+        if (status?.installed == true) {
+            BackgroundGen.magicNeedsPack = false
+        } else {
+            io.github.artcraftandroid.capcraft.ui.common.DownloadCard(
+                title = "Smarter picks",
+                purpose = SMARTER_PICKS_PURPOSE,
+                bytes = (status?.sizeMb ?: 156).toLong() * 1_000_000L,
+                state = when {
+                    downloading != null -> io.github.artcraftandroid.capcraft.ui.common.DownloadState.Downloading(downloading)
+                    AutoCutAi.failed != null -> io.github.artcraftandroid.capcraft.ui.common.DownloadState.Failed(AutoCutAi.failed.orEmpty())
+                    else -> io.github.artcraftandroid.capcraft.ui.common.DownloadState.NotDownloaded
+                },
+                onDownload = { AutoCutAi.download() },
+                onCancel = { AutoCutAi.cancel() },
+                ramMb = 350,
+            )
+        }
+    }
+    val ideas = BackgroundGen.magicIdeas
+    if (ideas.size > 1) {
+        ChoiceChips(
+            ideas.map { ChipOption(it, it) },
+            setOf(BackgroundGen.prompt),
+            multi = false,
+            onToggle = { BackgroundGen.prompt = it },
+        )
     }
 }
 
