@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -112,7 +113,7 @@ private class PhotoTool(val id: String, val label: String, val icon: ImageVector
 /** The photo tools that run an on-device model. */
 private val PHOTO_AI_TOOLS = setOf("enhance", "retouch", "removebg", "changebg", "selectobject", "magiceraser", "depthzoom")
 
-/** The thin "AI" over an AI tool's icon, as the video editor's bar shows it. */
+/** The small "AI" at an AI tool icon's top-right corner, as the video editor's bar shows it. */
 @Composable
 internal fun AiMark(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     Text(
@@ -631,8 +632,10 @@ private fun ToolStrip(enabled: Boolean, category: String, onCategory: (String) -
                 ) {
                     Box(Modifier.size(54.dp)) {
                         Box(Modifier.size(54.dp).clip(RoundedCornerShape(27.dp)).background(Palette.Card), contentAlignment = Alignment.Center) {
-                            Glyph(t.icon, if (enabled) Palette.Text else Palette.Disabled, size = 24.dp)
-                            if (t.ai) AiMark(if (enabled) Palette.Text else Palette.Disabled, Modifier.align(Alignment.TopCenter).padding(top = 5.dp))
+                            Box {
+                                Glyph(t.icon, if (enabled) Palette.Text else Palette.Disabled, size = 24.dp)
+                                if (t.ai) AiMark(if (enabled) Palette.Text else Palette.Disabled, Modifier.align(Alignment.TopEnd).then(Modifier.offset(x = 9.dp, y = (-5).dp)))
+                            }
                         }
                         if (favourite) {
                             Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(8.dp).clip(RoundedCornerShape(4.dp)).background(Palette.AccentInk))

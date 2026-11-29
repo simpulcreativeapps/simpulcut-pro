@@ -72,7 +72,7 @@ data class Tool(
     val divider: Boolean = false,
     /** One of the clip's headline tools, offered first in its bar. */
     val spotlight: Boolean = false,
-    /** Done by on-device AI: a small, light "AI" above the icon. */
+    /** Done by on-device AI: a small "AI" at the icon's top-right corner. */
     val ai: Boolean = false,
     val action: () -> Unit,
 )
@@ -318,12 +318,13 @@ private fun ToolItem(
     ) {
         val tint = if (tool.enabled) Palette.DockText else Palette.Disabled
         Box {
-            // on-device AI does it: a small, light "AI" just above the icon, nothing more
+            // on-device AI does it: a small "AI" at the icon's top-right corner, nothing more
             if (tool.ai) {
                 Text(
                     "AI",
                     style = Type.AiBadge.copy(color = if (tool.enabled) Palette.TextSecondary else Palette.Disabled),
-                    modifier = Modifier.align(Alignment.TopCenter).offset(y = (-11).dp),
+                    // tucked against the icon's top-right corner, like a badge
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = (-5).dp),
                 )
             }
             Glyph(tool.icon, tint, size = 23.dp)

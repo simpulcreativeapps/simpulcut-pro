@@ -1064,8 +1064,8 @@ private fun EditTab(
                             if (s.ai) {
                                 Text(
                                     "AI",
-                                    style = TextStyle(color = Home.Ink.copy(alpha = 0.55f), fontSize = 8.sp, fontWeight = FontWeight.Light, letterSpacing = 0.6.sp),
-                                    modifier = Modifier.align(Alignment.TopCenter).offset(y = (-12).dp),
+                                    style = Type.AiBadge.copy(color = Home.Ink.copy(alpha = 0.75f)),
+                                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-5).dp),
                                 )
                             }
                         }
