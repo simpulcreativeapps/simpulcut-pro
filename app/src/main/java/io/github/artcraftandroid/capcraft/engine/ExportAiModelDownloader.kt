@@ -621,7 +621,7 @@ object ExportAiModelDownloader {
         while (true) {
             checkCancelled()
             val validatedUrl = ModelDownloadSecurity.validateUrl(currentUrl)
-            val conn = (validatedUrl.openConnection() as HttpURLConnection).apply {
+            val conn = io.github.artcraftandroid.capcraft.engine.net.Net.open(validatedUrl).apply {
                 instanceFollowRedirects = false
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS

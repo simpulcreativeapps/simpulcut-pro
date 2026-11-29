@@ -562,7 +562,11 @@ object UpdateCheckerFramework {
             provider.checkForUpdates(context, channel, installedVersionCode)
         }.getOrElse { e ->
             SimpulLogManager.e("update", "update check failed", e)
-            UpdateCheckState.Failed(e.message ?: "Update check failed")
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            // the raw exception ("Unable to resolve host ...") stays in the log
+            UpdateCheckState.Failed(
+                io.github.artcraftandroid.capcraft.engine.net.NetErrors.userMessage(e, "The update check did not finish. Tap Try again."),
+            )
         }
 
         val validatedResult = when (rawResult) {
@@ -633,7 +637,8 @@ object UpdateCheckerFramework {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     SimpulLogManager.w("update", "download failed: ${e.javaClass.simpleName}: ${e.message?.take(160)}")
                     UpdateCheckState.Failed(
-                        if (e is java.io.IOException) "The download stopped. Check your internet connection, then tap Try again."
+                        if (io.github.artcraftandroid.capcraft.engine.net.NetErrors.isUnreachable(e)) io.github.artcraftandroid.capcraft.engine.net.NetErrors.CANT_REACH
+                        else if (e is java.io.IOException) "The download stopped. Check your internet connection, then tap Try again."
                         else "The downloaded update did not pass the safety check, so it was not installed. Tap Try again.",
                     )
                 },

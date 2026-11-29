@@ -50,7 +50,10 @@ class DownloadTextTest {
     @Test
     fun failuresAreSaidPlainly() {
         val roomy = 10_000 * mb
-        assertEquals("No internet connection", DownloadText.failure("failed to lookup address", roomy, 62 * mb))
+        assertEquals(
+            io.github.artcraftandroid.capcraft.engine.net.NetErrors.CANT_REACH,
+            DownloadText.failure("failed to lookup address", roomy, 62 * mb),
+        )
         assertEquals("Not enough space", DownloadText.failure("write failed: ENOSPC", roomy, 62 * mb))
         assertEquals("Not enough space", DownloadText.failure("whatever", 10 * mb, 62 * mb))
         assertEquals("Download failed", DownloadText.failure("sha256 mismatch", roomy, 62 * mb))

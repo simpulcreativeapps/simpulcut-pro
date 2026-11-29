@@ -382,13 +382,25 @@ pub fn cached_catalogue(dirs: &AppDirs) -> Option<Catalogue> {
 /// error.
 pub fn fetch_catalogue(dirs: &AppDirs) -> Result<Option<Catalogue>, String> {
     use std::io::Read;
-    let response = match crate::net::get(
-        crate::models::SOUNDS_MANIFEST,
-        std::time::Duration::from_secs(15),
-        std::time::Duration::from_secs(30),
-        crate::net::Trust::Shipped,
-        &|request| request,
-    ) {
+    let fetch = |url: &str| {
+        crate::net::get(
+            url,
+            std::time::Duration::from_secs(15),
+            std::time::Duration::from_secs(30),
+            crate::net::Trust::Shipped,
+            &|request| request,
+        )
+    };
+    // raw.githubusercontent.com first; jsDelivr's mirror of the same
+    // repository when the first could not be reached at all.
+    let first = fetch(crate::models::SOUNDS_MANIFEST);
+    let first = match first {
+        Err(failure) if !matches!(failure.error, ureq::Error::Status(..)) => {
+            fetch(crate::models::SOUNDS_MANIFEST_JSDELIVR).map_err(|_| failure)
+        }
+        other => other,
+    };
+    let response = match first {
         Ok(response) => response,
         Err(failure) if matches!(failure.error, ureq::Error::Status(404, _)) => return Ok(None),
         Err(failure) => {

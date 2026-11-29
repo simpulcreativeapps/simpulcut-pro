@@ -105,7 +105,7 @@ object SimpulAkunAuthProvider : EarlyAccessAuthProvider {
             val text = body.toString()
             val time = (System.currentTimeMillis() / 1000L).toULong()
             val signed = akunSign(installSeed(context), path, time, text)
-            val conn = URL(BASE_URL + path).openConnection() as HttpURLConnection
+            val conn = io.github.artcraftandroid.capcraft.engine.net.Net.open(URL(BASE_URL + path))
             require(conn is HttpsURLConnection) { "simpul-akun must be reached over HTTPS" }
             try {
                 conn.requestMethod = "POST"
@@ -273,7 +273,7 @@ object EarlyAccessAuthFramework {
             require(uri.scheme == "https" && (host == "googleusercontent.com" || host.endsWith(".googleusercontent.com"))) {
                 "Unexpected photo address"
             }
-            val conn = URL(url).openConnection() as HttpsURLConnection
+            val conn = io.github.artcraftandroid.capcraft.engine.net.Net.open(URL(url)) as HttpsURLConnection
             val bytes = try {
                 conn.instanceFollowRedirects = false
                 conn.connectTimeout = 15_000
@@ -364,6 +364,7 @@ object EarlyAccessAuthFramework {
             "Sign in with Google is not set up for this build yet."
         e is GetCredentialException ->
             "Google sign-in is not available on this phone (Google Play services is needed)."
+        io.github.artcraftandroid.capcraft.engine.net.NetErrors.isUnreachable(e) -> io.github.artcraftandroid.capcraft.engine.net.NetErrors.CANT_REACH
         e is java.io.IOException -> "No connection to the account service. Check your internet and try again."
         else -> e.message ?: "Google sign-in failed."
     }

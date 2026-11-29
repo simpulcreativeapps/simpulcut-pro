@@ -13,6 +13,7 @@ androidxCredentials = "1.5.0"
 googleId = "1.1.1"
 jna = "5.19.1"
 junit = "4.13.2"
+okhttp = "4.12.0"
 kotlin = "2.3.20"
 media3 = "1.5.1"
 
@@ -45,6 +46,7 @@ androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core",
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 junit = { module = "junit:junit", version.ref = "junit" }
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 

@@ -198,7 +198,7 @@ object SimpulLaporV2FeatureRequestBridge : FeatureRequestBackendBridge {
         body: String,
     ): HttpReply {
         require(endpointUrl.startsWith("$BASE_URL/")) { "Untrusted simpul-lapor endpoint: $endpointUrl" }
-        val conn = (URL(endpointUrl).openConnection() as HttpURLConnection).apply {
+        val conn = io.github.artcraftandroid.capcraft.engine.net.Net.open(URL(endpointUrl)).apply {
             requestMethod = "POST"
             instanceFollowRedirects = false
             connectTimeout = TIMEOUT_MS
@@ -563,9 +563,9 @@ object FeatureRequestFramework {
                 SimpulLogManager.event("feature_request", "sent id=${req.requestId}")
             }.onFailure { e ->
                 failed++
-                lastError = e.message
+                lastError = io.github.artcraftandroid.capcraft.engine.net.NetErrors.userMessage(e, "The request could not be sent yet.")
                 markStatus(context, req.requestId, FeatureRequestStatus.FAILED_REMOTE, 0L, "")
-                SimpulLogManager.w("feature_request", "send failed: ${e.javaClass.simpleName}")
+                SimpulLogManager.w("feature_request", "send failed: ${e.javaClass.simpleName}: ${e.message?.take(160)}")
             }
         }
         SendSummary(sent, failed, lastError)

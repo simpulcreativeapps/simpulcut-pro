@@ -1491,11 +1491,16 @@ fun ReportBugSheet(
                                 )
                                 onDismiss()
                             }.onFailure {
+                                io.github.artcraftandroid.capcraft.diag.SimpulLogManager.w(
+                                    "bug_report",
+                                    "send failed: ${it.javaClass.simpleName}: ${it.message?.take(160)}",
+                                )
                                 onMessage(
-                                    if (it is java.io.IOException) {
-                                        "No connection. Check your internet and try again."
-                                    } else {
-                                        "The report could not be sent: " + (it.message?.take(120) ?: "unknown error")
+                                    when {
+                                        io.github.artcraftandroid.capcraft.engine.net.NetErrors.isUnreachable(it) ->
+                                            io.github.artcraftandroid.capcraft.engine.net.NetErrors.CANT_REACH
+                                        it is java.io.IOException -> "No connection. Check your internet and try again."
+                                        else -> "The report could not be sent. Please try again later."
                                     },
                                 )
                             }

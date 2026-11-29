@@ -16,11 +16,21 @@ data class ReleaseEntry(
 
 /**
  * Structured in-app changelog registry covering every SimpulCut Pro Beta release from
- * `0.0.5-beta` through `0.3.0-beta`.
+ * `0.0.5-beta` through `0.3.1-beta`.
  */
 object ReleaseChangelog {
 
     val entries: List<ReleaseEntry> = listOf(
+        ReleaseEntry(
+            versionName = "0.3.1-beta",
+            versionCode = 31000,
+            date = "2026-11-29",
+            title = "Downloads That Get Through",
+            highlights = listOf(
+                "Downloads and updates work on networks whose DNS can't find our servers.",
+                "If a download or update check fails, SimpulCut tries again by itself, and tells you plainly when the server can't be reached.",
+            ),
+        ),
         ReleaseEntry(
             versionName = "0.3.0-beta",
             versionCode = 30000,

@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.3.1-beta] — 2026-11-29 (`versionCode = 31000`)
+
+### Fixed
+- **Downloads and updates work on networks whose DNS can't find our servers.** Some providers' DNS answers nothing (or a blocked address such as `0.0.0.0`) for `raw.githubusercontent.com` and the GitHub / Hugging Face download hosts, so the update check failed with *Unable to resolve host* and model downloads stopped. Every HTTPS request now goes through OkHttp with a resolver that asks the phone's DNS first and, when it finds nothing usable, DNS-over-HTTPS (Cloudflare `1.1.1.1` / `1.0.0.1`, then Google `8.8.8.8` / `8.8.4.4`, reached by IP), caching answers for their TTL. The engine's downloads (Rust, ureq) use the same fallback. Only the address changes: TLS still uses the real host name for SNI and certificate checks.
+- **Update manifest mirrors.** The signed update manifest is read from `raw.githubusercontent.com`, then jsDelivr's mirror of the same repository, then the GitHub API. Every copy must pass the signature check, and a copy older than the last one seen is ignored, so a lagging CDN can never roll updates back.
+- **Retries.** A request that fails before reaching the server (name not found, connection refused, connect timeout) is tried three times with a short pause; downloads still resume from where they stopped.
+- **Plain error messages.** A network failure now reads "Can't reach the download server. Check your internet connection, or try another network (Wi-Fi or mobile data)." in update checks, update and model downloads, and feedback and bug reports, instead of the raw exception text, which goes to the log.
+
+---
+
 ## [0.3.0-beta] — 2026-11-28 (`versionCode = 30000`)
 
 ### Added

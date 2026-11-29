@@ -38,16 +38,15 @@ import org.json.JSONObject
 object SimpulManifestUpdateProvider : UpdateManifestProvider {
     // Manifest khusus aplikasi Android, terpisah dari manifest launcher Windows (manifest.json di akar),
     // supaya launcher tidak pernah menampilkan APK Android sebagai aplikasi Windows. Kunci tanda tangannya sama.
-    private const val MANIFEST_URL = "https://raw.githubusercontent.com/simpulcreativeapps/simpul-manifest/main/android/manifest.json"
-    private const val MANIFEST_SIG_URL = "$MANIFEST_URL.sig"
+    // Alamat dan cerminnya (jsDelivr, GitHub API) ada di ManifestMirrors; semuanya repo yang sama, bertanda tangan.
     private const val APP_ID = "cut"
     private const val MAX_MANIFEST_BYTES = 256 * 1024
     private const val TIMEOUT_MS = 20_000
 
     override val isLiveReady: Boolean = true
 
-    private fun fetch(url: String, limit: Int): ByteArray {
-        val conn = URL(url).openConnection() as HttpURLConnection
+    private fun fetch(url: String, accept: String?, limit: Int): ByteArray {
+        val conn = io.github.artcraftandroid.capcraft.engine.net.Net.open(URL(url))
         require(conn is HttpsURLConnection) { "Update manifest must be fetched over HTTPS" }
         try {
             conn.instanceFollowRedirects = false
@@ -56,6 +55,7 @@ object SimpulManifestUpdateProvider : UpdateManifestProvider {
             conn.useCaches = false
             conn.setRequestProperty("User-Agent", "SimpulCut/${BuildConfig.VERSION_NAME}")
             conn.setRequestProperty("Cache-Control", "no-cache")
+            if (accept != null) conn.setRequestProperty("Accept", accept)
             val code = conn.responseCode
             if (code != 200) throw IOException("Update server answered $code")
             val out = ByteArrayOutputStream()
@@ -74,22 +74,34 @@ object SimpulManifestUpdateProvider : UpdateManifestProvider {
         }
     }
 
+    /** The manifest's `issued_at`, the anti-rollback sequence; 0 when missing or unreadable. */
+    internal fun issuedAt(body: ByteArray): Long = runCatching {
+        Instant.parse(JSONObject(String(body, Charsets.UTF_8)).getString("issued_at")).epochSecond
+    }.getOrDefault(0L)
+
     override suspend fun checkForUpdates(
         context: Context,
         channel: UpdateChannel,
         currentVersionCode: Int,
     ): UpdateCheckState = withContext(Dispatchers.IO) {
-        val body = fetch(MANIFEST_URL, MAX_MANIFEST_BYTES)
-        val sig = fetch(MANIFEST_SIG_URL, 4096)
-        if (!updateVerifyManifest(body, sig)) {
-            SimpulLogManager.w("update", "manifest signature rejected")
-            return@withContext UpdateCheckState.Failed("The update information could not be verified, so it was ignored.")
+        val pick = ManifestMirrors.pick(
+            mirrors = ManifestMirrors.ANDROID,
+            lastSeenSeq = UpdateScheduler.getLastSeenManifestSeq(context),
+            fetch = { url, accept, limit -> ensureActive(); fetch(url, accept, limit) },
+            verify = { body, sig -> updateVerifyManifest(body, sig) },
+            seqOf = ::issuedAt,
+            log = { SimpulLogManager.w("update", it) },
+            manifestLimit = MAX_MANIFEST_BYTES,
+        )
+        val (body, seq) = when (pick) {
+            is ManifestPick.Verified -> pick.body to pick.seq
+            ManifestPick.OnlyStale -> return@withContext UpdateCheckState.UpToDate(BuildConfig.VERSION_NAME, System.currentTimeMillis())
+            is ManifestPick.Failed -> return@withContext UpdateCheckState.Failed(pick.userMessage)
         }
         val manifest = JSONObject(String(body, Charsets.UTF_8))
         if (manifest.optInt("schema") != 1) {
             return@withContext UpdateCheckState.Failed("This version cannot read the new update format. Please update manually.")
         }
-        val seq = runCatching { Instant.parse(manifest.getString("issued_at")).epochSecond }.getOrDefault(0L)
         val app = manifest.optJSONObject("apps")?.optJSONObject(APP_ID)
         val release = app?.let {
             (if (channel == UpdateChannel.BETA_EARLY_ACCESS) it.optJSONObject("beta_release") else null)
@@ -134,7 +146,7 @@ object UpdateInstaller {
     private fun open(url: String): HttpURLConnection {
         var current = url
         repeat(MAX_REDIRECTS) {
-            val conn = URL(current).openConnection() as HttpURLConnection
+            val conn = io.github.artcraftandroid.capcraft.engine.net.Net.open(URL(current))
             require(conn is HttpsURLConnection) { "Updates are only downloaded over HTTPS" }
             conn.instanceFollowRedirects = false
             conn.connectTimeout = TIMEOUT_MS

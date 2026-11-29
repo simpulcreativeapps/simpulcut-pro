@@ -335,7 +335,7 @@ private fun downloadStoppedText(error: String): String {
     val offline = listOf("resolve", "dns", "lookup", "timed out", "timeout", "connect", "network", "unreachable")
         .any { it in e }
     return if (offline) {
-        "No internet connection. Tap Download to try again; it carries on where it stopped."
+        "${io.github.artcraftandroid.capcraft.engine.net.NetErrors.CANT_REACH} Tap Download to try again; it carries on where it stopped."
     } else {
         "Download stopped. Tap Download to try again; it carries on where it stopped."
     }

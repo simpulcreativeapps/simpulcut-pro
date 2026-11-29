@@ -153,8 +153,37 @@ impl std::fmt::Display for Failure {
 /// have worked without it. See [`crate::route`].
 ///
 /// A status is an answer and is not retried; when both ways fail, the
-/// failure kept is the one that says more about why.
+/// failure kept is the one that says more about why. A failure before any
+/// answer that networks often recover from in seconds - a name not found,
+/// a timeout, a dropped connection - is tried [`crate::retry::ATTEMPTS`] times in all,
+/// with a short pause between.
 pub fn get(
+    url: &str,
+    connect: Duration,
+    read: Duration,
+    trust: Trust,
+    prepare: &dyn Fn(ureq::Request) -> ureq::Request,
+) -> Result<ureq::Response, Box<Failure>> {
+    crate::retry::with_retries(
+        &|| get_once(url, connect, read, trust, prepare),
+        &|failure: &Box<Failure>| {
+            let again = worth_retrying(failure.cause);
+            if again {
+                log::info!("network: {url}: {}, trying again", failure.cause.describe());
+            }
+            again
+        },
+        &|pause| std::thread::sleep(pause),
+    )
+}
+
+/// Whether a failure is worth another try: it happened before the server
+/// answered, in a way that passes.
+pub fn worth_retrying(cause: Cause) -> bool {
+    matches!(cause, Cause::Dns | Cause::Timeout | Cause::Reset | Cause::Offline)
+}
+
+fn get_once(
     url: &str,
     connect: Duration,
     read: Duration,
@@ -200,7 +229,11 @@ fn agent(route: Option<&Route>, connect: Duration, read: Duration, trust: Trust)
         .timeout_connect(connect)
         .timeout_read(read)
         .user_agent("SimpulCutPro/0.0.5 (Android; arm64-v8a; +https://github.com/simpulcreativeapps)")
-        .tls_config(Arc::clone(tls));
+        .tls_config(Arc::clone(tls))
+        // The system's lookup first, DNS-over-HTTPS when it finds nothing
+        // usable; see doh.rs. rustls still checks the certificate against
+        // the real host name.
+        .resolver(|netloc: &str| crate::doh::shared().resolve(netloc));
     if let Some(route) = route {
         builder = builder.proxy(route.proxy.clone());
     }
@@ -422,5 +455,15 @@ mod tests {
         let name = rustls::pki_types::ServerName::try_from("github.com").expect("a valid name");
         assert!(rustls::ClientConnection::new(Arc::clone(tls()), name.clone()).is_ok());
         assert!(rustls::ClientConnection::new(Arc::clone(shipped_tls()), name).is_ok());
+    }
+
+    #[test]
+    fn only_failures_that_pass_are_retried() {
+        for cause in [Cause::Dns, Cause::Timeout, Cause::Reset, Cause::Offline] {
+            assert!(worth_retrying(cause), "{cause:?}");
+        }
+        for cause in [Cause::Status(404), Cause::Certificate, Cause::Blocked, Cause::Proxy, Cause::Refused, Cause::Other] {
+            assert!(!worth_retrying(cause), "{cause:?}");
+        }
     }
 }

@@ -59,7 +59,7 @@ object DownloadText {
         return when {
             listOf("no space", "enospc", "disk full", "not enough space").any { it in e } || !fits(freeBytes, bytes) -> NO_SPACE
             listOf("resolve", "dns", "lookup", "timed out", "timeout", "connect", "network", "unreachable", "offline", "ssl", "socket").any { it in e } ->
-                "No internet connection"
+                io.github.artcraftandroid.capcraft.engine.net.NetErrors.CANT_REACH
             else -> "Download failed"
         }
     }

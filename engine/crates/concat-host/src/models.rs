@@ -51,6 +51,11 @@ pub fn mirror(file: &str) -> String {
 pub const SOUNDS_MANIFEST: &str =
     "https://raw.githubusercontent.com/concatapp/assets/main/audio/manifest.json";
 
+/// The same file through jsDelivr's mirror of the repository, for a network
+/// whose DNS cannot find raw.githubusercontent.com.
+pub const SOUNDS_MANIFEST_JSDELIVR: &str =
+    "https://cdn.jsdelivr.net/gh/concatapp/assets@main/audio/manifest.json";
+
 /// The repository the sounds live in.
 pub const SOUNDS_REPO: &str = "concatapp/assets";
 
@@ -65,6 +70,7 @@ pub fn sound_sources(file: &str) -> Vec<String> {
     vec![
         format!("https://github.com/{SOUNDS_REPO}/releases/download/{SOUNDS_RELEASE}/{file}"),
         format!("https://raw.githubusercontent.com/{SOUNDS_REPO}/main/audio/{file}"),
+        format!("https://cdn.jsdelivr.net/gh/{SOUNDS_REPO}@main/audio/{file}"),
     ]
 }
 
