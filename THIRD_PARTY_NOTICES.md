@@ -609,6 +609,12 @@ Model licence: OpenRAIL-M. Sample code: MIT (supertone-inc/supertonic).
 The OpenRAIL-M use restrictions (Attachment A of the licence) apply to anyone
 using this model through SimpulCut; they are reproduced in the app's terms.
 
+KittenTTS v0.8 nano, int8 (Narrator voices: Kiki and seven more, downloaded on demand)
+Model: https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8 (KittenML, https://github.com/KittenML/KittenTTS)
+ONNX bundle: kitten-nano-en-v0_8-int8.tar.bz2 (k2-fsa/sherpa-onnx, release tts-models),
+sha256 6fa5be852612ce761094ba74ee6123b4fc4acfefa79bf64dc63acae4a83af2fd
+Licence: Apache-2.0. The bundle also carries espeak-ng's data (GPL-3.0-or-later), used as data.
+
 OpenVoice V2 tone colour converter (My voice / Change voice, downloaded on demand)
 Weights: https://huggingface.co/myshell-ai/OpenVoiceV2 (revision f36e7edfe1684461a8343844af60babc2efbb727)
 Code: https://github.com/myshell-ai/OpenVoice — MIT License, Copyright (c) 2024 MyShell.ai

@@ -86,8 +86,26 @@ object NarratorVoices {
         "fable" to ("Cheerful storyteller" to setOf("storyteller", "energetic")),
     )
 
+    // KittenTTS's eight English voices, by the name the engine gives each (upstream's own aliases).
+    private val KITTEN = mapOf(
+        "kiki" to Triple("Playful and bright", true, setOf("energetic")),
+        "bella" to Triple("Warm and friendly", true, setOf("storyteller")),
+        "luna" to Triple("Soft and dreamy", true, setOf("calm")),
+        "rosie" to Triple("Cheerful presenter", true, setOf("energetic", "news")),
+        "jasper" to Triple("Clear and confident", false, setOf("news")),
+        "bruno" to Triple("Deep storyteller", false, setOf("storyteller", "calm")),
+        "hugo" to Triple("Easy-going host", false, setOf("energetic")),
+        "leo" to Triple("Calm and steady", false, setOf("calm")),
+    )
+
     /** The persona for an engine voice of [family] named [raw]. */
     fun persona(family: String, raw: String): Persona {
+        if (family == "kitten") {
+            val key = raw.lowercase().substringAfterLast('_')
+            KITTEN[key]?.let { (character, female, tags) ->
+                return Persona(key.replaceFirstChar { it.uppercase() }, character, female, tags, SHELF_EN)
+            }
+        }
         if (family == "supertonic") {
             val tag = Regex("([MF])(\\d)").find(raw.uppercase())
             if (tag != null) {

@@ -56,4 +56,13 @@ class NarratorVoicesTest {
         assertEquals("No stop here", NarratorVoices.firstSentence("  No stop here "))
         assertEquals(160, NarratorVoices.firstSentence("a".repeat(400)).length)
     }
+
+    @org.junit.Test
+    fun kittenVoicesHaveNamesAndCharacters() {
+        val kiki = NarratorVoices.persona("kitten", "kitten_kiki")
+        org.junit.Assert.assertEquals("Kiki", kiki.name)
+        org.junit.Assert.assertEquals(true, kiki.female)
+        org.junit.Assert.assertEquals(NarratorVoices.SHELF_EN, kiki.shelf)
+        org.junit.Assert.assertEquals(false, NarratorVoices.persona("kitten", "kitten_leo").female)
+    }
 }

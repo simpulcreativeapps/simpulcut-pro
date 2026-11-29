@@ -497,6 +497,7 @@ private fun packTitle(m: SpeechModel, captions: Boolean): String = when {
     captions -> "Speech recognition"
     m.family == "supertonic" -> "Narrator voices (ID/EN)"
     m.family == "kokoro" -> "Narrator voices (English)"
+    m.family == "kitten" -> "Lively voices (English) · Kiki and 7 more"
     m.family == "pocket" -> "Expressive narrator voices"
     else -> "Narrator voices"
 }

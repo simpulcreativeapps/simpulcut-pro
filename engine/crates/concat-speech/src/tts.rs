@@ -44,7 +44,7 @@ use std::sync::{Arc, Mutex};
 use concat_host::{AppDirs, SingleFlight, projects};
 use serde::{Deserialize, Serialize};
 use sherpa_onnx::{
-    GenerationConfig, OfflineTts, OfflineTtsConfig, OfflineTtsKokoroModelConfig,
+    GenerationConfig, OfflineTts, OfflineTtsConfig, OfflineTtsKittenModelConfig, OfflineTtsKokoroModelConfig,
     OfflineTtsModelConfig, OfflineTtsPocketModelConfig, OfflineTtsSupertonicModelConfig,
 };
 
@@ -66,12 +66,17 @@ pub enum Family {
     /// Supertone's Supertonic 3: preset voices, 31 languages including
     /// Indonesian; the language rides on the voice id.
     Supertonic,
+    /// KittenML's KittenTTS v0.8 nano: eight small English voices (Kiki
+    /// among them), 31 MB.
+    Kitten,
 }
 
 /// The family a model id belongs to, by the bundle's name.
 pub fn family_of(id: &str) -> Family {
     if id.starts_with("sherpa-onnx-supertonic") {
         Family::Supertonic
+    } else if id.starts_with("kitten-") {
+        Family::Kitten
     } else if id.starts_with("sherpa-onnx-pocket-tts") {
         Family::Pocket
     } else if id.starts_with("chatterbox") {
@@ -120,6 +125,13 @@ const KNOWN_MODELS: &[KnownModel] = &[
         // Nine files, each checked against its own digest in
         // `chatterbox::FILES`; this row never reaches `verify`.
         sha256: "",
+    },
+    KnownModel {
+        id: KITTEN_ID,
+        label: "Kitten voices (English)",
+        blurb: "Eight small, lively English voices, Kiki among them. 31 MB.",
+        approx_bytes: 31_220_690,
+        sha256: "6fa5be852612ce761094ba74ee6123b4fc4acfefa79bf64dc63acae4a83af2fd",
     },
     KnownModel {
         id: POCKET_ID,
@@ -201,6 +213,22 @@ pub const POCKET_VOICES: &[(i32, &str, Option<&str>)] = &[
     (POCKET_CLONE, "pocket_clone", None),
 ];
 
+/// The KittenTTS v0.8 nano bundle (Apache-2.0), sherpa-onnx's int8 build.
+pub const KITTEN_ID: &str = "kitten-nano-en-v0_8-int8";
+
+/// Kitten's voices by our own id: 4000 + the bundle's speaker id. The names
+/// are upstream's own aliases for its eight `expr-voice-*` rows.
+pub const KITTEN_VOICES: &[(i32, &str)] = &[
+    (4007, "kitten_kiki"),
+    (4001, "kitten_bella"),
+    (4003, "kitten_luna"),
+    (4005, "kitten_rosie"),
+    (4000, "kitten_jasper"),
+    (4002, "kitten_bruno"),
+    (4004, "kitten_hugo"),
+    (4006, "kitten_leo"),
+];
+
 /// The Supertonic 3 bundle.
 pub const SUPERTONIC_ID: &str = "sherpa-onnx-supertonic-3-tts-int8-2026-05-11";
 
@@ -273,6 +301,8 @@ pub fn voice_family(voice: i32) -> Option<Family> {
         Some(Family::Chatterbox)
     } else if SUPERTONIC_VOICES.iter().any(|(id, _)| *id == voice) {
         Some(Family::Supertonic)
+    } else if KITTEN_VOICES.iter().any(|(id, _)| *id == voice) {
+        Some(Family::Kitten)
     } else {
         None
     }
@@ -297,6 +327,7 @@ fn voice_name(voice: i32) -> Option<&'static str> {
                 .map(|(_, name, _)| *name)
         })
         .or_else(|| SUPERTONIC_VOICES.iter().find(|(id, _)| *id == voice).map(|(_, name)| *name))
+        .or_else(|| KITTEN_VOICES.iter().find(|(id, _)| *id == voice).map(|(_, name)| *name))
 }
 
 fn known(id: &str) -> Option<&'static KnownModel> {
@@ -621,6 +652,12 @@ impl Speech {
                     family: Family::Supertonic,
                     avatar: None,
                 }))
+                .chain(KITTEN_VOICES.iter().map(|(id, name)| VoiceInfo {
+                    id: *id,
+                    name: (*name).to_owned(),
+                    family: Family::Kitten,
+                    avatar: None,
+                }))
                 .chain(POCKET_VOICES.iter().map(|(id, name, _)| VoiceInfo {
                     id: *id,
                     name: (*name).to_owned(),
@@ -896,6 +933,7 @@ impl Speech {
                     Family::Kokoro => Engine::Sherpa(load_kokoro(&dir, accelerated)?),
                     Family::Pocket => Engine::Sherpa(load_pocket(&dir, accelerated)?),
                     Family::Supertonic => Engine::Sherpa(load_supertonic(&dir, accelerated)?),
+                    Family::Kitten => Engine::Sherpa(load_kitten(&dir, accelerated)?),
                     #[cfg(feature = "chatterbox")]
                     Family::Chatterbox => Engine::Chatterbox(Box::new(
                         crate::chatterbox::Engine::load(&dir, accelerated)?,
@@ -1028,6 +1066,12 @@ impl Speech {
         // Kokoro picks its speaker by id; Pocket reads the voice out of a
         // recording, decoded here to what the model listens at.
         let generation = match family {
+            Family::Kitten => GenerationConfig {
+                sid: (request.voice - 4000).clamp(0, 7),
+                speed,
+                silence_scale,
+                ..Default::default()
+            },
             Family::Kokoro => GenerationConfig {
                 sid: request.voice,
                 speed,
@@ -1347,6 +1391,37 @@ fn threads() -> i32 {
         .unwrap_or(4) as i32
 }
 
+/// Builds the engine for the KittenTTS bundle: the network, its voice
+/// table, the tokens and espeak-ng's data, as sherpa-onnx's example names.
+fn load_kitten(dir: &Path, accelerated: bool) -> Result<OfflineTts, String> {
+    let network = onnx_file(dir)
+        .ok_or_else(|| "the model folder has no .onnx network - re-download it".to_owned())?;
+    let file = |name: &str| {
+        let path = dir.join(name);
+        path.is_file()
+            .then(|| path.to_string_lossy().into_owned())
+            .ok_or_else(|| format!("the model folder has no {name} - re-download it"))
+    };
+    let data = dir.join("espeak-ng-data");
+    let config = OfflineTtsConfig {
+        model: OfflineTtsModelConfig {
+            kitten: OfflineTtsKittenModelConfig {
+                model: Some(network.to_string_lossy().into_owned()),
+                voices: Some(file("voices.bin")?),
+                tokens: Some(file("tokens.txt")?),
+                data_dir: data.is_dir().then(|| data.to_string_lossy().into_owned()),
+                ..Default::default()
+            },
+            num_threads: threads(),
+            provider: Some(provider(accelerated).to_owned()),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    OfflineTts::create(&config)
+        .ok_or_else(|| "the speech engine failed to load - try re-downloading the model".to_owned())
+}
+
 /// Builds the engine for a Kokoro bundle.
 ///
 /// The lexicon list mirrors the official sherpa-onnx invocation for this
@@ -1485,6 +1560,9 @@ mod tests {
         assert_eq!(voice_family(3), Some(Family::Kokoro));
         assert_eq!(voice_family(52), Some(Family::Kokoro));
         assert_eq!(voice_family(1000), Some(Family::Pocket));
+        assert_eq!(voice_family(4007), Some(Family::Kitten));
+        assert_eq!(family_of(KITTEN_ID), Family::Kitten);
+        assert_eq!(voice_name(4007), Some("kitten_kiki"));
         assert_eq!(voice_family(POCKET_CLONE), Some(Family::Pocket));
         assert_eq!(voice_family(CHATTERBOX_CLONE), Some(Family::Chatterbox));
         assert_eq!(family_of("chatterbox-turbo-q8"), Family::Chatterbox);
