@@ -66,12 +66,13 @@ object BackgroundGen {
     val pack = ModelPack(
         id = "imagine",
         title = "Background generator",
-        pitch = "Draws a new background from your words, fully on this phone.",
+        pitch = "Needed to draw a new background from your words",
         installed = { imagineStatus().installed },
         downloadBytes = { imagineStatus().downloadBytes.toLong() },
         start = { listener -> imagineDownload(listener) },
         stop = { imagineCancel() },
         remove = { imagineDelete() },
+        ramMb = 2000,
     )
 
     /** The words typed, kept while the sheet is closed. */
@@ -189,7 +190,7 @@ internal fun ColumnScope.GeneratePage(vm: EditorViewModel, clipId: String?) {
         }
         if (!installed) {
             PackRow(pack)
-            Text("It runs fully on this phone. Nothing you type leaves it. It needs about 2 GB of free memory while it draws.", style = Type.Support)
+            Text("Nothing you type leaves this phone.", style = Type.Support)
             val notice = androidx.compose.runtime.remember { runCatching { imagineStatus().licenceNotice }.getOrDefault("") }
             if (notice.isNotBlank()) Text(notice, style = Type.Support)
             return@Column

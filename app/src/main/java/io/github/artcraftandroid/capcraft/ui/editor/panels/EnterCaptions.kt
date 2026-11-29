@@ -137,32 +137,16 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                     Glyph(LucideIcons.X, Palette.Text, size = 24.dp, description = "Close")
                 }
                 Spacer(Modifier.weight(1f))
-                val ready = words.isNotBlank() && busy == null
+                // the voices are offered below and downloaded only when asked
+                val voicePack = model?.takeIf { voiceover }?.let { io.github.artcraftandroid.capcraft.ui.common.ModelPacks.tts(it) }
+                val voicesReady = voicePack == null || remember(voicePack.changes) { voicePack.isInstalled() }
+                val ready = words.isNotBlank() && busy == null && voicesReady
                 Text(
                     "Next",
-                    style = Type.BodyStrong.copy(fontSize = 15.sp, color = if (ready) Color.Black else Color(0x99000000)),
+                    style = Type.BodyStrong.copy(fontSize = 15.sp, color = if (ready) Palette.OnAccent else Palette.Disabled),
                     modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                        .background(if (ready) Palette.Accent else Palette.Accent.copy(alpha = 0.45f))
-                        .clickable(enabled = ready) {
-                            val m = model
-                            if (voiceover && m != null && !m.downloaded) {
-                                // the voice is fetched once, then the captions are made
-                                afterDownload = true
-                                busy = "Downloading the voice" to 0f
-                                runCatching {
-                                    downloadSpeechModel(m.id, m.family, listener(scope, vm, { busy = it }) {
-                                        refresh++
-                                        if (afterDownload) {
-                                            afterDownload = false
-                                            busy = null
-                                            make()
-                                        }
-                                    })
-                                }.onFailure { busy = null; afterDownload = false; vm.message = it.userMessage }
-                            } else {
-                                make()
-                            }
-                        }
+                        .background(if (ready) Palette.Accent else Palette.Field)
+                        .clickable(enabled = ready) { make() }
                         .padding(horizontal = 22.dp, vertical = 10.dp),
                 )
             }
@@ -210,8 +194,14 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                 }
                 if (voiceover) {
                     Spacer(Modifier.height(10.dp))
-                    val size = model?.let { if (it.downloaded) "" else " · %.0f MB download".format(it.sizeBytes.toLong() / 1_048_576.0) }.orEmpty()
-                    Text("Read by: Text to speech$size", style = Type.Small.copy(color = Palette.TextSecondary))
+                    Text("Read by: Text to speech", style = Type.Small.copy(color = Palette.TextSecondary))
+                    model?.let { io.github.artcraftandroid.capcraft.ui.common.ModelPacks.tts(it) }?.let { pack ->
+                        if (!remember(pack.changes) { pack.isInstalled() }) {
+                            Spacer(Modifier.height(8.dp))
+                            io.github.artcraftandroid.capcraft.ui.common.PackRow(pack)
+                            LaunchedEffect(pack.changes) { refresh++ }
+                        }
+                    }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         voiceList.forEach { v ->

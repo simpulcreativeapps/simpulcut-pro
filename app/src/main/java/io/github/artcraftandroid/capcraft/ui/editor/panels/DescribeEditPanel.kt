@@ -428,7 +428,8 @@ fun DescribeEditPanel(vm: EditorViewModel) {
         val m = current ?: return
         if (job != AssistJob.Idle || request.isBlank()) return
         applied = 0
-        if (!m.installed) startDownload(m) else think(m)
+        // the model is downloaded only from its card, never by sending
+        if (m.installed) think(m)
     }
 
     fun apply(p: AssistPlan) {
@@ -498,7 +499,7 @@ fun DescribeEditPanel(vm: EditorViewModel) {
                         .background(Field).padding(horizontal = 14.dp, vertical = 13.dp),
                 )
                 Spacer(Modifier.width(8.dp))
-                val canSend = current != null && job == AssistJob.Idle && request.isNotBlank()
+                val canSend = current != null && current.installed && job == AssistJob.Idle && request.isNotBlank()
                 Box(
                     Modifier.size(48.dp).clip(CircleShape)
                         .background(if (canSend) Palette.Accent else Palette.Card)
@@ -516,29 +517,22 @@ fun DescribeEditPanel(vm: EditorViewModel) {
             Spacer(Modifier.height(12.dp))
 
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                val needed = current?.takeIf { !it.installed }
+                if (needed != null) {
+                    io.github.artcraftandroid.capcraft.ui.common.DownloadCard(
+                        title = "Assistant · ${needed.label}",
+                        purpose = "Needed to turn your words into edits",
+                        bytes = needed.bytes.toLong(),
+                        state = (job as? AssistJob.Downloading)?.let { io.github.artcraftandroid.capcraft.ui.common.DownloadState.Downloading(it.fraction) }
+                            ?: io.github.artcraftandroid.capcraft.ui.common.DownloadState.NotDownloaded,
+                        onDownload = { startDownload(needed) },
+                        onCancel = { runCatching { assistCancel() }; held.job = AssistJob.Idle },
+                        ramMb = needed.ramMb.toInt(),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
                 when (val j = job) {
-                    is AssistJob.Downloading -> {
-                        Card {
-                            Text("Getting the assistant ready", style = Type.BodyStrong)
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                "One-time download, ${current?.let { gb(it.bytes.toLong()) } ?: ""}. " +
-                                    "${(j.fraction * 100f).toInt()}% done. Works offline after that.",
-                                style = Type.Small,
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            SmoothAnimatedProgressBar(
-                                progress = j.fraction,
-                                height = 6.dp,
-                                cornerRadius = 3.dp,
-                                trackColor = Palette.Disabled,
-                                fillColor = Palette.AccentInk,
-                                stageKey = "download",
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            TextAction("Cancel") { runCatching { assistCancel() }; held.job = AssistJob.Idle }
-                        }
-                    }
+                    is AssistJob.Downloading -> Unit
                     AssistJob.Thinking, AssistJob.Applying -> {
                         Card {
                             Row(verticalAlignment = Alignment.CenterVertically) {

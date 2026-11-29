@@ -194,18 +194,19 @@ fun ExportScreen(
             srcShortSide = srcShort,
             dstShortSide = dstShort,
         )
+        // a High model not downloaded is never fetched here: that export uses Fast, and says so
         if (!gif && ExportAiEnhancementStore.needsAiModelDownload(context, srcShort, dstShort)) {
-            withContext(Dispatchers.IO) {
-                val latch = java.util.concurrent.CountDownLatch(1)
-                ExportAiEnhancementStore.startRequiredDownloads(
-                    context = context,
-                    srcShortSide = srcShort,
-                    dstShortSide = dstShort,
-                ) {
-                    latch.countDown()
-                }
-                latch.await()
+            if (ExportAiEnhancementStore.opticalFlowQuality == io.github.artcraftandroid.capcraft.ui.editor.ExportAiQualityMode.HIGH_AI &&
+                !ExportAiEnhancementStore.isRifeModelReady(context)
+            ) {
+                ExportAiEnhancementStore.opticalFlowQuality = io.github.artcraftandroid.capcraft.ui.editor.ExportAiQualityMode.FAST
             }
+            if (ExportAiEnhancementStore.upscaleQuality == io.github.artcraftandroid.capcraft.ui.editor.ExportAiQualityMode.HIGH_AI &&
+                !ExportAiEnhancementStore.isEsrganModelReady(context, srcShortSide = srcShort, dstShortSide = dstShort)
+            ) {
+                ExportAiEnhancementStore.upscaleQuality = io.github.artcraftandroid.capcraft.ui.editor.ExportAiQualityMode.FAST
+            }
+            vm.message = "A High model isn't downloaded yet, so this export uses Fast. Download it in the export settings."
         }
         ExportAiEnhancementStore.writeOrClearExportAiConfigJson(
             context = context,

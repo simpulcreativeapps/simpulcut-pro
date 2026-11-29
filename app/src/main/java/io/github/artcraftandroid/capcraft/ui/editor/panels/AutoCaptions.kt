@@ -655,9 +655,26 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
             } else {
                 0f
             }
+            // what has to be downloaded first, offered plainly; nothing downloads on its own
+            val chosenModel = models.getOrNull(model)
+            val speechPack = chosenModel?.let { io.github.artcraftandroid.capcraft.ui.common.ModelPacks.whisper(it, languageOf(it)) }
+            val speechReady = speechPack == null || remember(speechPack.changes) { speechPack.isInstalled() }
+            val voicePack = io.github.artcraftandroid.capcraft.ui.common.ModelPacks.voice
+            val voiceReady = !(lyrics || separateVoice) || remember(voicePack.changes) { voicePack.isInstalled() }
+            if (running == null) {
+                if (!speechReady && speechPack != null) {
+                    io.github.artcraftandroid.capcraft.ui.common.PackRow(speechPack)
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (!voiceReady) {
+                    io.github.artcraftandroid.capcraft.ui.common.PackRow(voicePack)
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+            val canGenerate = speechReady && voiceReady
             Box(
-                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp)).background(if (running == null) Palette.Accent else Palette.Field)
-                    .clickable(enabled = running == null && models.isNotEmpty()) { generate() },
+                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp)).background(if (running == null && canGenerate) Palette.Accent else Palette.Field)
+                    .clickable(enabled = running == null && models.isNotEmpty() && canGenerate) { generate() },
                 contentAlignment = Alignment.Center,
             ) {
                 if (running != null) {
@@ -676,11 +693,10 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                 Text(
                     when {
                         running != null -> "${running.first} ${(smoothProgress * 100f).toInt()}%"
-                        m != null && needsWhisperDownload -> "Download and generate (${mb(m.sizeBytes)})"
-                        m != null && needsVoiceDownload -> "Download voice model & generate (1 MB)"
+                        m != null && (needsWhisperDownload || needsVoiceDownload) -> "Download the model above first"
                         else -> "Generate"
                     },
-                    style = Type.BodyStrong.copy(fontSize = 16.sp, color = if (running == null) Palette.OnAccent else Palette.Text),
+                    style = Type.BodyStrong.copy(fontSize = 16.sp, color = if (running == null && canGenerate) Palette.OnAccent else Palette.Text),
                 )
             }
             if (running != null) {

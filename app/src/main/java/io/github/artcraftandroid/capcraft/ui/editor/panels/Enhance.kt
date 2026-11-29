@@ -90,11 +90,6 @@ fun EnhancePanel(vm: EditorViewModel) {
         }
         scope.launch(Threads.commands) {
             runCatching {
-                if (want && !io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.isEnhancePresent()) {
-                    io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.ensureEnhanceModelBlocking { frac ->
-                        listener.onProgress(frac, "download")
-                    }
-                }
                 s.enhance(clip.id, want, listener)
             }
                 .onFailure { e ->
@@ -106,7 +101,7 @@ fun EnhancePanel(vm: EditorViewModel) {
     PanelFrame(
         title = "Super resolution",
         vm = vm,
-        height = 210.dp,
+        height = 280.dp,
         titleOnTop = true,
         isRunningTask = job != null,
         onMinimizeTask = {
@@ -124,17 +119,24 @@ fun EnhancePanel(vm: EditorViewModel) {
             vm.panel = null
         },
     ) {
+        // the model is offered with its card, never fetched on its own
+        val pack = io.github.artcraftandroid.capcraft.ui.common.ModelPacks.enhance
+        val ready = androidx.compose.runtime.remember(pack.changes) { pack.isInstalled() }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            if (!ready && !on) {
+                io.github.artcraftandroid.capcraft.ui.common.PackRow(pack)
+                Spacer(Modifier.height(10.dp))
+            }
             Row(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(10.dp)).background(Palette.CardPressed)
-                    .clickable(enabled = job == null) { set(!on) }.padding(horizontal = 14.dp),
+                    .clickable(enabled = job == null && (ready || on)) { set(!on) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Super resolution", style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text), modifier = Modifier.weight(1f))
                 Box(
                     Modifier.size(40.dp, 24.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Palette.on(Palette.Accent, Palette.AccentInk) else Palette.Track).padding(3.dp),
                     contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-                ) { Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White)) }
+                ) { Box(Modifier.size(18.dp).clip(CircleShape).background(if (on) Palette.OnAccent else Palette.Card)) }
             }
             Spacer(Modifier.height(12.dp))
             val running = job

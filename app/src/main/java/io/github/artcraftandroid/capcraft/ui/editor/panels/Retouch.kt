@@ -264,9 +264,12 @@ fun RetouchPanel(vm: EditorViewModel) {
         hasKeysInEffect || RetouchFaceTracker.hasCachedTrack(vm.path, clip.id)
     }
 
-    val isLandmarkerModelReady = remember(modelCheckTick, tracking) {
+    val facePack = io.github.artcraftandroid.capcraft.ui.common.ModelPacks.face
+    val isLandmarkerModelReady = remember(modelCheckTick, tracking, facePack.changes) {
         AiVisionModelDownloader.isFaceLandmarkerPresent(context)
     }
+    // the face finder is offered with its card, never fetched on its own
+    var offerFacePack by remember { mutableStateOf(false) }
 
     fun startFaceTrack(downloadModelFirst: Boolean) {
         if (track.clipId != null) return
@@ -398,7 +401,7 @@ fun RetouchPanel(vm: EditorViewModel) {
                             shape = RoundedCornerShape(7.dp),
                         )
                         .clickable(enabled = !tracking) {
-                            startFaceTrack(downloadModelFirst = !isLandmarkerModelReady)
+                            if (isLandmarkerModelReady) startFaceTrack(downloadModelFirst = false) else offerFacePack = true
                         }
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -431,6 +434,9 @@ fun RetouchPanel(vm: EditorViewModel) {
         },
     ) {
         Column(Modifier.fillMaxSize()) {
+            if (offerFacePack && !isLandmarkerModelReady) {
+                io.github.artcraftandroid.capcraft.ui.common.PackRow(facePack, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            }
             // ── Smooth Progress Banner while AI Face Tracking is running ──
             AnimatedVisibility(
                 visible = tracking,

@@ -83,6 +83,11 @@ private val BRUSHES = listOf(
  */
 private fun readStrokes(vm: EditorViewModel, clipId: String) {
     val s = vm.session ?: return
+    // the brush model is offered in the sheet, never fetched on its own; strokes wait until it is in
+    if (!io.github.artcraftandroid.capcraft.ui.common.ModelPacks.smartBrush.isInstalled()) {
+        vm.message = "Download the smart brush first"
+        return
+    }
     CutoutBrush.reading = "Reading the stroke" to 0f
     val listener = object : SpeechListener {
         override fun onProgress(fraction: Float, stage: String) {
@@ -101,11 +106,6 @@ private fun readStrokes(vm: EditorViewModel, clipId: String) {
     }
     vm.viewModelScope.launch(Threads.commands) {
         runCatching {
-            if (!io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.isSlimSamPresent()) {
-                io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.ensureSlimSamModelsBlocking { frac ->
-                    listener.onProgress(frac, "download")
-                }
-            }
             s.readSmartStrokes(clipId, io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("smart-brush", "Smart brush", listener) { runCatching { s.cancelSmartStrokes() } })
         }.onFailure { e ->
             CutoutBrush.reading = null
@@ -150,17 +150,14 @@ fun CustomCutoutPanel(vm: EditorViewModel) {
         }
     }
     // the model's cutout first, when the clip has none to put right
-    LaunchedEffect(clip.id) {
-        if (cutoutOn(vm, clip) || held.state != null) return@LaunchedEffect
+    val personPack = io.github.artcraftandroid.capcraft.ui.common.ModelPacks.person
+    val personReady = remember(personPack.changes) { personPack.isInstalled() }
+    LaunchedEffect(clip.id, personReady) {
+        if (cutoutOn(vm, clip) || held.state != null || !personReady) return@LaunchedEffect
         val s = vm.session ?: return@LaunchedEffect
         held.state = "Finding the subject" to 0f
         editorScope.launch(Threads.commands) {
             runCatching {
-                if (!io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.isRvmPresent()) {
-                    io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.ensureRvmModelBlocking { frac ->
-                        listener.onProgress(frac, "download")
-                    }
-                }
                 s.removeBackground(clip.id, true, io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("remove-bg", "Remove background", listener) { runCatching { s.cancelBackground() } })
             }
                 .onFailure { e -> io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("remove-bg", "Failed"); Unit }
@@ -170,7 +167,7 @@ fun CustomCutoutPanel(vm: EditorViewModel) {
     PanelFrame(
         title = "Custom removal",
         vm = vm,
-        height = 200.dp,
+        height = 260.dp,
         isRunningTask = (progress ?: CutoutBrush.reading) != null,
         onMinimizeTask = {
             vm.panel = null
@@ -180,6 +177,14 @@ fun CustomCutoutPanel(vm: EditorViewModel) {
         if (p != null) {
             WorkProgress(p.first, p.second, Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
             return@PanelFrame
+        }
+        // what the brushes need, shown before the first stroke
+        val brushPack = io.github.artcraftandroid.capcraft.ui.common.ModelPacks.smartBrush
+        val brushReady = remember(brushPack.changes) { brushPack.isInstalled() }
+        if (!personReady && !cutoutOn(vm, clip)) {
+            io.github.artcraftandroid.capcraft.ui.common.PackRow(personPack, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+        } else if (!brushReady && CutoutBrush.tool.startsWith("smart")) {
+            io.github.artcraftandroid.capcraft.ui.common.PackRow(brushPack, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             BRUSHES.forEach { (id, label, icon) ->

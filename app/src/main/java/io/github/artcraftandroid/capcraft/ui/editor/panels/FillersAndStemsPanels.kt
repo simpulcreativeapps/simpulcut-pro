@@ -158,6 +158,7 @@ fun RemoveFillersPanel(vm: EditorViewModel) {
     PanelFrame("Remove fillers", vm, height = 340.dp) {
         val running = st.running
         val found = st.found?.takeIf { clip != null && st.clipId == clip.id }
+        var speechReady by remember { mutableStateOf(true) }
         Column(
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
                 .padding(horizontal = io.github.artcraftandroid.capcraft.ui.common.kit.Space.l).padding(top = io.github.artcraftandroid.capcraft.ui.common.kit.Space.s, bottom = io.github.artcraftandroid.capcraft.ui.common.kit.Space.m),
@@ -169,6 +170,17 @@ fun RemoveFillersPanel(vm: EditorViewModel) {
             io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("How much")
             io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Gentle", "Strong"), if (st.strong) 1 else 0, { st.strong = it == 1 })
             io.github.artcraftandroid.capcraft.ui.common.kit.CheckRow("Shorten long pauses", st.pauses, { st.pauses = it })
+            // the speech model, offered before anything is downloaded
+            val speech by androidx.compose.runtime.produceState<io.github.artcraftandroid.capcraft.core.SpeechModel?>(null) {
+                value = withContext(Threads.thumbnails) {
+                    runCatching { captionModels().filter { it.id == "base" || it.id == "tiny" } }.getOrDefault(emptyList())
+                        .sortedBy { if (it.id == "base") 0 else 1 }
+                        .let { list -> list.firstOrNull { it.downloaded } ?: list.firstOrNull() }
+                }
+            }
+            val speechPack = speech?.let { io.github.artcraftandroid.capcraft.ui.common.ModelPacks.whisper(it, "for finding fillers") }
+            speechReady = speechPack == null || androidx.compose.runtime.remember(speechPack.changes) { speechPack.isInstalled() }
+            if (clip != null && speechPack != null && !speechReady) io.github.artcraftandroid.capcraft.ui.common.PackRow(speechPack)
             when {
                 clip == null -> io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.AudioWaveform, "Select a clip with talk", "It has to be on the main track.")
                 found != null && found.isEmpty() -> io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.Check, "No fillers found", "The talk already runs smoothly.")
@@ -215,7 +227,7 @@ fun RemoveFillersPanel(vm: EditorViewModel) {
                         }
                     }, Modifier.weight(1f), enabled = chosen.isNotEmpty())
                 }
-                else -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Find fillers", { findFillers(vm, st, clip.id) }, Modifier.weight(1f))
+                else -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Find fillers", { findFillers(vm, st, clip.id) }, Modifier.weight(1f), enabled = speechReady)
             }
         }
     }

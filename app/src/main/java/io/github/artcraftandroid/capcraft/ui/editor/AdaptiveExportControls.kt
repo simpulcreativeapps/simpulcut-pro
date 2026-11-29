@@ -673,11 +673,18 @@ fun ExportAiEnhancementSection(
     }
 
     val checkTick = ExportAiEnhancementStore.modelCheckCounter
-    val rifeReady = remember(checkTick) {
+    // the High models are offered with their cards; packs that finish bump these checks
+    val flowPack = io.github.artcraftandroid.capcraft.ui.common.ModelPacks.smoothMotion
+    val upscalePack = io.github.artcraftandroid.capcraft.ui.common.ModelPacks.upscale(
+        ExportAiEnhancementStore.upscaleContentType.id,
+        if (ExportAiEnhancementStore.upscaleContentType == ExportUpscaleContentType.ANIME && dstShortSide <= srcShortSide * 2) 2 else 4,
+    )
+    val rifeReady = remember(checkTick, flowPack.changes) {
         ExportAiEnhancementStore.isRifeModelReady(context)
     }
     val esrganReady = remember(
         checkTick,
+        upscalePack.changes,
         ExportAiEnhancementStore.upscaleContentType,
         srcShortSide,
         dstShortSide,
@@ -900,14 +907,11 @@ fun ExportAiEnhancementSection(
                         },
                         onDownloadClick = {
                             ExportAiEnhancementStore.opticalFlowQuality = ExportAiQualityMode.HIGH_AI
-                            ExportAiEnhancementStore.startRequiredDownloads(
-                                context = context,
-                                srcShortSide = srcShortSide,
-                                dstShortSide = dstShortSide,
-                                downloadOpticalFlowOnly = true,
-                            )
                         },
                     )
+                }
+                if (vfiMode == ExportAiQualityMode.HIGH_AI && !rifeReady) {
+                    io.github.artcraftandroid.capcraft.ui.common.PackRow(flowPack, Modifier.padding(top = 8.dp))
                 }
             }
         }
@@ -1012,14 +1016,11 @@ fun ExportAiEnhancementSection(
                             },
                             onDownloadClick = {
                                 ExportAiEnhancementStore.upscaleQuality = ExportAiQualityMode.HIGH_AI
-                                ExportAiEnhancementStore.startRequiredDownloads(
-                                    context = context,
-                                    srcShortSide = srcShortSide,
-                                    dstShortSide = dstShortSide,
-                                    downloadUpscaleOnly = true,
-                                )
                             },
                         )
+                    }
+                    if (srMode == ExportAiQualityMode.HIGH_AI && !esrganReady) {
+                        io.github.artcraftandroid.capcraft.ui.common.PackRow(upscalePack, Modifier.padding(top = 8.dp))
                     }
 
                     // Clean Content Type Selector (`Real Video` | `Anime`) when `High` is selected

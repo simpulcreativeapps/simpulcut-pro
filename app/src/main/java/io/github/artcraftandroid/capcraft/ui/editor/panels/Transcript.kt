@@ -218,14 +218,21 @@ fun TranscriptPanel(vm: EditorViewModel) {
                 )
                 Spacer(Modifier.height(22.dp))
                 val m = model
+                // the speech model is offered first and downloaded only when asked
+                val pack = m?.let { io.github.artcraftandroid.capcraft.ui.common.ModelPacks.whisper(it, "for this video") }
+                val ready = pack != null && remember(pack.changes) { pack.isInstalled() }
+                if (pack != null && !ready) {
+                    io.github.artcraftandroid.capcraft.ui.common.PackRow(pack)
+                    Spacer(Modifier.height(10.dp))
+                }
                 Box(
-                    Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Accent)
-                        .clickable(enabled = m != null) { transcribe() },
+                    Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp)).background(if (ready) Palette.Accent else Palette.Field)
+                        .clickable(enabled = ready) { transcribe() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (m != null && !m.downloaded) "Download and transcribe (%.0f MB)".format(m.sizeBytes.toLong() / 1_048_576.0) else "Transcribe",
-                        style = Type.BodyStrong.copy(fontSize = 16.sp, color = Palette.OnAccent),
+                        "Transcribe",
+                        style = Type.BodyStrong.copy(fontSize = 16.sp, color = if (ready) Palette.OnAccent else Palette.Disabled),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
