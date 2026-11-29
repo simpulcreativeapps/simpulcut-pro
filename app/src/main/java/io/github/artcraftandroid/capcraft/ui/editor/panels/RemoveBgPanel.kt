@@ -307,10 +307,13 @@ fun RemoveBgPanel(vm: EditorViewModel) {
     val st = remember(vm) { removeBgState(vm) }
     // what the sheet shows when nothing is running: the choice for a clip whose background is off
     var offered by remember(clip.id) { mutableStateOf(false) }
+    // the first time, the cutout model has to come down: say so before anything downloads
+    val needsModel = remember(clip.id, st.clipId) { !io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.isRvmPresent(context) }
     LaunchedEffect(clip.id) {
         when {
             st.clipId != null -> Unit // running: show it
             cutoutOn(vm, clip) -> offered = true
+            needsModel -> Unit // wait for the user to agree to the download
             else -> startRemoval(context, vm, st, clip.id)
         }
     }
@@ -328,6 +331,10 @@ fun RemoveBgPanel(vm: EditorViewModel) {
                     Spacer(Modifier.height(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
                     EdgeChips(vm, clip.id)
                 }
+                needsModel -> io.github.artcraftandroid.capcraft.ui.common.RequirementsCard(
+                    "Needed to find the person and cut them out. Photos without a person also use a larger object model, downloaded only when needed.",
+                    listOf(io.github.artcraftandroid.capcraft.ui.common.Requirement("Person cutout", io.github.artcraftandroid.capcraft.engine.AiVisionModelDownloader.MODEL_RVM_PERSON.approxBytes)),
+                )
                 else -> {
                     // cancelled or not started: say so and offer it again
                     io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(
@@ -354,7 +361,11 @@ fun RemoveBgPanel(vm: EditorViewModel) {
                     })
                     io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Change background", { vm.panel = Panel.Background(tab = 4, change = true) }, Modifier.weight(1f))
                 }
-                else -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Remove background", { offered = false; startRemoval(context, vm, st, clip.id) }, Modifier.weight(1f))
+                else -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(
+                    if (needsModel) "Download and remove" else "Remove background",
+                    { offered = false; startRemoval(context, vm, st, clip.id) },
+                    Modifier.weight(1f),
+                )
             }
         }
     }

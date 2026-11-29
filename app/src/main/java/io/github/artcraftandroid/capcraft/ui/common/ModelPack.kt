@@ -40,13 +40,15 @@ import io.github.artcraftandroid.capcraft.ui.Type
 class ModelPack(
     val id: String,
     val title: String,
-    /** What it does, one short line, shown before it is downloaded. */
+    /** What it is for, one plain line ("Needed to pick objects with a tap"), shown before it is downloaded. */
     val pitch: String,
     private val installed: () -> Boolean,
     private val downloadBytes: () -> Long,
     private val start: (SpeechListener) -> Unit,
     private val stop: () -> Unit,
     private val remove: () -> Unit,
+    /** Memory it takes while working, when known; a card mentions it from 500 MB. */
+    val ramMb: Int? = null,
 ) {
     /** The download's share done; null when none is running. */
     var downloading by mutableStateOf<Float?>(null)
@@ -64,7 +66,9 @@ class ModelPack(
 
     fun isInstalled(): Boolean = runCatching { installed() }.getOrDefault(false)
 
-    fun sizeMb(): Long = (runCatching { downloadBytes() }.getOrDefault(0L) + 999_999L) / 1_000_000L
+    fun sizeMb(): Long = (sizeBytes() + 999_999L) / 1_000_000L
+
+    fun sizeBytes(): Long = runCatching { downloadBytes() }.getOrDefault(0L)
 
     /** Starts the download once; [then] runs on the main thread when it is in. */
     fun download(then: (() -> Unit)? = null) {
@@ -118,49 +122,47 @@ fun packStoppedText(error: String): String {
 }
 
 /**
- * The pack's row (riset/redesign-ux.md 3.3, PackRow v2): not installed -> Download; downloading ->
- * WorkProgress with Cancel; ready -> a check and "Ready"; stopped -> the reason and Try again.
- * Tools never offer delete (deleting the model a tool is about to use is not its job); Storage
- * passes [showDelete] and the trash asks first.
+ * The pack's card: the shared [DownloadCard] (what it is for, size, offline, memory, space;
+ * Download → progress with Cancel → "Downloaded · 62 MB" → or the plain reason and Try again).
+ * Tools never offer delete; Storage passes [showDelete] and the trash asks first.
  */
 @Composable
 fun PackRow(pack: ModelPack, modifier: Modifier = Modifier, installedText: String? = null, showDelete: Boolean = false) {
     val changes = pack.changes
     val installed = remember(changes) { pack.isInstalled() }
+    val bytes = remember(changes) { pack.sizeBytes() }
     val size = remember(changes) { pack.sizeMb() }
     val downloading = pack.downloading
-    val card = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.Card)
-        .border(1.dp, Palette.Hairline, RoundedCornerShape(12.dp)).padding(12.dp)
-    if (downloading != null) {
-        Column(card) { WorkProgress("Downloading ${pack.title}", downloading, onCancel = { pack.cancel() }) }
+    var asking by remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (!(installed && showDelete)) {
+        DownloadCard(
+            title = pack.title,
+            purpose = pack.pitch,
+            bytes = bytes,
+            state = when {
+                downloading != null -> DownloadState.Downloading(downloading)
+                installed -> DownloadState.Ready
+                pack.failed != null -> DownloadState.Failed(pack.failed.orEmpty())
+                else -> DownloadState.NotDownloaded
+            },
+            onDownload = { pack.download() },
+            onCancel = { pack.cancel() },
+            ramMb = pack.ramMb,
+            modifier = modifier,
+        )
         return
     }
-    var asking by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val card = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.Card)
+        .border(1.dp, Palette.Hairline, RoundedCornerShape(12.dp)).padding(12.dp)
     Row(card, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(pack.title, style = Type.BodyStrong)
-            val failed = pack.failed
-            when {
-                installed -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!showDelete) {
-                        Glyph(LucideIcons.CircleCheck, Palette.Success, size = 16.dp)
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text(if (showDelete) "$size MB" else installedText ?: "Ready", style = Type.Support)
-                }
-                failed != null -> Text(packStoppedText(failed), style = Type.Support.copy(color = Palette.Danger))
-                else -> Text("${pack.pitch} $size MB, one-time download.", style = Type.Support)
-            }
+            Text(installedText ?: "$size MB", style = Type.Support)
         }
         Spacer(Modifier.width(8.dp))
-        when {
-            installed && showDelete -> io.github.artcraftandroid.capcraft.ui.common.kit.KitIconButton(
-                LucideIcons.Trash2, "Delete ${pack.title}", onClick = { asking = true },
-            )
-            installed -> Unit
-            pack.failed != null -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Try again", { pack.download() })
-            else -> io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Download", { pack.download() })
-        }
+        io.github.artcraftandroid.capcraft.ui.common.kit.KitIconButton(
+            LucideIcons.Trash2, "Delete ${pack.title}", onClick = { asking = true },
+        )
     }
     if (asking) {
         androidx.compose.material3.AlertDialog(
