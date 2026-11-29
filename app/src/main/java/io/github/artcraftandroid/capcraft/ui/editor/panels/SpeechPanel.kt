@@ -182,7 +182,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
             override fun onFailed(message: String) {
                 editorScope.launch(Dispatchers.Main) {
                     held.job = Job.Idle
-                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't make the voice on this phone. Try again.", "tts")
                 }
             }
         }
@@ -213,7 +213,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
         if (!target.downloaded) {
             job = Job.Running("Downloading", 0f)
             runCatching { AndroidModelDownloader.downloadSpeechModelAsync(target.id, target.family, listener) }
-                .onFailure { job = Job.Idle; vm.message = it.userMessage }
+                .onFailure { job = Job.Idle; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't make the voice on this phone. Try again.", "tts") }
             return
         }
         val s = vm.session ?: return
@@ -221,7 +221,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
             job = Job.Running("Reading the sound", 0f)
             editorScope.launch(Threads.commands) {
                 runCatching { s.autoCaptions(target.id, replace && existing > 0, listener) }
-                    .onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
+                    .onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(e.userMessage, "Couldn't make the voice on this phone. Try again.", "tts") } }
             }
             return
         }
@@ -236,7 +236,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                 val tracked = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.track("tts", "Text to speech", listener) { runCatching { io.github.artcraftandroid.capcraft.core.cancelSpeech() } }
                 runCatching { if (clipId == null) s.speakText(words, at, target.id, v, tracked) else s.textToSpeech(clipId, target.id, v, tracked) }
                     .onFailure { io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.finishTask("tts", "Failed") }.getOrThrow()
-            }.onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = e.userMessage } }
+            }.onFailure { e -> launch(Dispatchers.Main) { held.job = Job.Idle; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(e.userMessage, "Couldn't make the voice on this phone. Try again.", "tts") } }
         }
     }
 
@@ -264,8 +264,8 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                             prepare()
                             start()
                         }
-                    }.onFailure { sampling = null; vm.message = it.userMessage }
-                }.onFailure { sampling = null; vm.message = it.userMessage }
+                    }.onFailure { sampling = null; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't make the voice on this phone. Try again.", "tts") }
+                }.onFailure { sampling = null; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't make the voice on this phone. Try again.", "tts") }
             }
         }
     }

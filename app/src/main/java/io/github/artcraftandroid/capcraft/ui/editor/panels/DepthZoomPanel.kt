@@ -69,7 +69,7 @@ private fun addMade(vm: EditorViewModel, file: String) {
     val s = vm.session ?: return
     vm.viewModelScope.launch {
         val result = withContext(Threads.commands) { runCatching { s.addOverlay(s.import(file).id, vm.playhead) } }
-        result.onSuccess { vm.applyView(it); vm.message = "3D Zoom added. Undo takes it off." }.onFailure { vm.message = it.userMessage }
+        result.onSuccess { vm.applyView(it); vm.message = "3D Zoom added. Undo takes it off." }.onFailure { vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't make the 3D zoom on this phone. Try again.", "depthzoom") }
     }
 }
 
@@ -140,14 +140,14 @@ fun DepthZoomPanel(vm: EditorViewModel, photoEditor: Boolean = false) {
                             main.post {
                                 handle.end()
                                 st.running = null
-                                if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                                if (!message.contains("cancel", ignoreCase = true)) vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't make the 3D zoom on this phone. Try again.", "depthzoom")
                             }
                         }
                     })
                 }.onFailure {
                     handle.end()
                     st.running = null
-                    vm.message = it.userMessage
+                    vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't make the 3D zoom on this phone. Try again.", "depthzoom")
                 }
     }
     PanelFrame("3D Zoom", vm, height = 240.dp) {

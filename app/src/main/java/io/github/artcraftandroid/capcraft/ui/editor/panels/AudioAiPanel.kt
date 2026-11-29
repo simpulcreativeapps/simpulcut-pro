@@ -82,14 +82,14 @@ private fun runStudio(vm: EditorViewModel, st: AudioAiState, clipId: String, on:
                 main.post {
                     handle.end()
                     st.running = null
-                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't clean up the sound on this phone. Try again.", "studio")
                 }
             }
         })
     }.onFailure {
         handle.end()
         st.running = null
-        vm.message = it.userMessage
+        vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't clean up the sound on this phone. Try again.", "studio")
     }
 }
 
@@ -133,7 +133,7 @@ fun AudioAiPanel(vm: EditorViewModel) {
                     vm.viewModelScope.launch {
                         val result = withContext(Threads.commands) { runCatching { s.duckMusic(clip.id, st.duckDb) } }
                         result.onSuccess { vm.applyView(it); vm.message = "The music dips under speech. Undo puts it back." }
-                            .onFailure { vm.message = it.userMessage }
+                            .onFailure { vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't clean up the sound on this phone. Try again.", "studio") }
                     }
                 })
             }

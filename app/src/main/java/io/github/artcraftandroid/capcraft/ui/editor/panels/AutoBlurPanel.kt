@@ -99,14 +99,14 @@ private fun runBlurJob(
                 main.post {
                     handle.end()
                     st.running = null
-                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't blur this clip on this phone. Try again.", "autoblur")
                 }
             }
         })
     }.onFailure {
         handle.end()
         st.running = null
-        vm.message = it.userMessage
+        vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't blur this clip on this phone. Try again.", "autoblur")
     }
 }
 
@@ -164,7 +164,7 @@ fun AutoBlurPanel(vm: EditorViewModel) {
                 io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Restore original", {
                     runCatching { vm.session?.autoblurRestore(clip.id) }
                         .onSuccess { v -> v?.let { vm.applyView(it) }; vm.message = "The original is back" }
-                        .onFailure { vm.message = it.userMessage }
+                        .onFailure { vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't blur this clip on this phone. Try again.", "autoblur") }
                 })
             }
             val find: () -> Unit = {

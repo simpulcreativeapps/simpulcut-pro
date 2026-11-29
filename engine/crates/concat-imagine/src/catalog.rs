@@ -6,9 +6,12 @@
 //!
 //! The model is SDXS-512-DreamShaper (IDKiro, `openrail++`; it descends from
 //! Stable Diffusion 1.5 and DreamShaper 8, CreativeML Open RAIL-M), in the
-//! ONNX conversion `creador/sdxs-512-dreamshaper-onnx`: the original's
-//! weights in fp16, TAESD (MIT) as the decoder and CLIP ViT-L/14's text
-//! encoder (MIT). The licences' use restrictions apply to what is drawn and
+//! ONNX conversion `lequangky/tipsy-sdxs-512-int8` (openrail++): converted
+//! from fp16 to fp32 (the phone's CPU runtime has no fp16 kernels for ops
+//! such as com.microsoft.Gelu) with int8 weights on MatMul/Gemm and Conv kept
+//! fp32; TAESD (MIT) as the decoder and CLIP ViT-L/14's text encoder (MIT).
+//! Every graph was checked to load on ONNX Runtime's CPU provider with no
+//! float16 tensors. The licences' use restrictions apply to what is drawn and
 //! must be shown before the download ([`LICENSE_NOTICE`]).
 //! The classifier is Falconsai/nsfw_image_detection (Apache-2.0) in
 //! onnx-community's int8 conversion.
@@ -27,17 +30,17 @@ pub struct ModelFile {
 }
 
 /// The text encoder's file name.
-pub const TEXT_ENCODER: &str = "text_encoder_fp16.onnx";
+pub const TEXT_ENCODER: &str = "text_encoder.onnx";
 /// The UNet's file name.
-pub const UNET: &str = "unet_fp16.onnx";
+pub const UNET: &str = "unet.onnx";
 /// The decoder's file name.
-pub const DECODER: &str = "taesd_decoder_fp16.onnx";
+pub const DECODER: &str = "vae_decoder.onnx";
 /// The tokenizer's file name.
 pub const TOKENIZER: &str = "tokenizer.json";
 /// The classifier's file name.
 pub const CLASSIFIER: &str = "nsfw_int8.onnx";
 
-/// Everything the generator needs: 971.5 MB in all.
+/// Everything the generator needs: about 1.2 GB in all.
 pub const FILES: &[ModelFile] = &[
     ModelFile {
         name: TOKENIZER,
@@ -47,21 +50,21 @@ pub const FILES: &[ModelFile] = &[
     },
     ModelFile {
         name: TEXT_ENCODER,
-        url: "https://huggingface.co/creador/sdxs-512-dreamshaper-onnx/resolve/7a623d053b8263812b8bb56440556e7427da83ba/text_encoder_fp16.onnx",
-        sha256: "76dae5ad8080f53edda5743a69583d8a446a0bc6b2316c43b13477e41db9ae93",
-        bytes: 246_315_807,
+        url: "https://huggingface.co/lequangky/tipsy-sdxs-512-int8/resolve/41203dc02882252d74bb683dedc9bfde08641b55/text_encoder.onnx",
+        sha256: "7c99acee71d4a604c60591c5ed9e19b7bcd9f8ee589c07584639a85f1e2e7afa",
+        bytes: 237_811_651,
     },
     ModelFile {
         name: UNET,
-        url: "https://huggingface.co/creador/sdxs-512-dreamshaper-onnx/resolve/7a623d053b8263812b8bb56440556e7427da83ba/unet_fp16.onnx",
-        sha256: "ada19736853c36825524d73eadf4ef91e827e5f5e6a90c2315f52a08bdc4650b",
-        bytes: 631_778_188,
+        url: "https://huggingface.co/lequangky/tipsy-sdxs-512-int8/resolve/41203dc02882252d74bb683dedc9bfde08641b55/unet.onnx",
+        sha256: "d311df495bb008b82c3c8f50767d042efab97aaf59b2592fbdb4e5044baac568",
+        bytes: 873_388_448,
     },
     ModelFile {
         name: DECODER,
-        url: "https://huggingface.co/creador/sdxs-512-dreamshaper-onnx/resolve/7a623d053b8263812b8bb56440556e7427da83ba/taesd_decoder_fp16.onnx",
-        sha256: "4e3b6894e1d10aa4e3c9cf5426b505e7da42c7dc3455226b9fe7f9c506b245bd",
-        bytes: 2_468_339,
+        url: "https://huggingface.co/lequangky/tipsy-sdxs-512-int8/resolve/41203dc02882252d74bb683dedc9bfde08641b55/vae_decoder.onnx",
+        sha256: "801e913994dc73d9ec68643d555d4325a70b72f431ffbf33b2b1c278dd5da72f",
+        bytes: 4_912_820,
     },
     ModelFile {
         name: CLASSIFIER,
@@ -79,7 +82,7 @@ pub fn total_bytes() -> u64 {
 /// Memory the generator needs free while it works, in megabytes: the UNet as
 /// it is stored plus its working buffers. An estimate until it has been
 /// measured on a phone.
-pub const RAM_MB: u64 = 2_000;
+pub const RAM_MB: u64 = 1_800;
 
 /// Where the model's licence is.
 pub const LICENSE_URL: &str = "https://huggingface.co/spaces/CompVis/stable-diffusion-license";
@@ -106,6 +109,6 @@ mod tests {
             assert!(file.bytes > 0);
             assert!(!file.name.contains(['/', '\\']) && !file.name.contains(".."));
         }
-        assert_eq!(total_bytes(), 971_537_997);
+        assert_eq!(total_bytes(), 1_207_088_582);
     }
 }

@@ -115,12 +115,12 @@ private fun findFillers(vm: EditorViewModel, st: FillersState, clipId: String) {
                         handle.end()
                         if (st.ticket != ticket) return@post
                         st.running = null
-                        if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                        if (!message.contains("cancel", ignoreCase = true)) vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't finish that on this phone. Try again.", "audio")
                     }
                 }
             }
             runCatching { s.findFillers(clipId, model.id, st.strong, st.pauses, listener) }
-                .onFailure { handle.end(); st.running = null; vm.message = it.userMessage }
+                .onFailure { handle.end(); st.running = null; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't finish that on this phone. Try again.", "audio") }
         }
         if (!model.downloaded || !AndroidModelDownloader.isWhisperModelPresent(model.id)) {
             st.running = "Downloading" to 0f
@@ -135,10 +135,10 @@ private fun findFillers(vm: EditorViewModel, st: FillersState, clipId: String) {
                     }
 
                     override fun onFailed(message: String) {
-                        main.post { handle.end(); st.running = null; vm.message = message }
+                        main.post { handle.end(); st.running = null; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't finish that on this phone. Try again.", "audio") }
                     }
                 })
-            }.onFailure { handle.end(); st.running = null; vm.message = it.userMessage }
+            }.onFailure { handle.end(); st.running = null; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't finish that on this phone. Try again.", "audio") }
         } else {
             search()
         }
@@ -223,7 +223,7 @@ fun RemoveFillersPanel(vm: EditorViewModel) {
                                 vm.applyView(it)
                                 st.found = null
                                 vm.offerUndo("Cut ${chosen.size} fillers")
-                            }.onFailure { vm.message = it.userMessage }
+                            }.onFailure { vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't finish that on this phone. Try again.", "audio") }
                         }
                     }, Modifier.weight(1f), enabled = chosen.isNotEmpty())
                 }
@@ -277,11 +277,11 @@ private fun runSplit(vm: EditorViewModel, st: SplitState, clipId: String) {
                     handle.end()
                     if (st.ticket != ticket) return@post
                     st.running = null
-                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't finish that on this phone. Try again.", "audio")
                 }
             }
         })
-    }.onFailure { handle.end(); st.running = null; vm.message = it.userMessage }
+    }.onFailure { handle.end(); st.running = null; vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't finish that on this phone. Try again.", "audio") }
 }
 
 /** Split vocals: the clip's voice and its music on two audio rows, the clip muted. */

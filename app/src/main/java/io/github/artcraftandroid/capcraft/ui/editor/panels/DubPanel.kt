@@ -77,7 +77,7 @@ private fun runDub(vm: EditorViewModel, st: DubState, clipId: String) {
         handle.end()
         if (st.ticket == ticket) {
             st.running = null
-            if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+            if (!message.contains("cancel", ignoreCase = true)) vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't dub this clip on this phone. Try again.", "dub")
         }
     }
     fun step(label: String) = object : SpeechListener {
@@ -85,7 +85,7 @@ private fun runDub(vm: EditorViewModel, st: DubState, clipId: String) {
             main.post { if (st.ticket == ticket) st.running = label to fraction.coerceIn(0f, 1f) }
         }
         override fun onDone(result: TimelineView?) {}
-        override fun onFailed(message: String) = fail(message).let { }
+        override fun onFailed(message: String) = fail(io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't dub this clip on this phone. Try again.", "dub")).let { }
     }
     vm.viewModelScope.launch {
         // 1. Whisper (multilingual), 2. Supertonic 3, 3. the translation pack, each only when missing
@@ -120,9 +120,9 @@ private fun runDub(vm: EditorViewModel, st: DubState, clipId: String) {
                             vm.offerUndo("Dubbed into ${langName(to)}")
                         }
                     }
-                    override fun onFailed(message: String) = fail(message).let { }
+                    override fun onFailed(message: String) = fail(io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't dub this clip on this phone. Try again.", "dub")).let { }
                 })
-            }.onFailure { fail(it.userMessage) }
+            }.onFailure { fail(io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't dub this clip on this phone. Try again.", "dub")) }
         }
         fun pack() {
             val ready = runCatching { dubPackStatus(from, to).installed }.getOrDefault(false)
@@ -131,7 +131,7 @@ private fun runDub(vm: EditorViewModel, st: DubState, clipId: String) {
                 dubPackDownload(from, to, object : SpeechListener by step("Downloading the translator") {
                     override fun onDone(result: TimelineView?) { main.post { dub() } }
                 })
-            }.onFailure { fail(it.userMessage) }
+            }.onFailure { fail(io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't dub this clip on this phone. Try again.", "dub")) }
         }
         fun tts() {
             if (voice.downloaded) { pack(); return }
@@ -139,7 +139,7 @@ private fun runDub(vm: EditorViewModel, st: DubState, clipId: String) {
                 downloadSpeechModel(voice.id, voice.family, object : SpeechListener by step("Downloading the voice") {
                     override fun onDone(result: TimelineView?) { main.post { pack() } }
                 })
-            }.onFailure { fail(it.userMessage) }
+            }.onFailure { fail(io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't dub this clip on this phone. Try again.", "dub")) }
         }
         if (whisper.downloaded && AndroidModelDownloader.isWhisperModelPresent(whisper.id)) {
             tts()
@@ -148,7 +148,7 @@ private fun runDub(vm: EditorViewModel, st: DubState, clipId: String) {
                 AndroidModelDownloader.downloadSpeechModelAsync(whisper.id, whisper.family, object : SpeechListener by step("Downloading the listener") {
                     override fun onDone(result: TimelineView?) { main.post { tts() } }
                 })
-            }.onFailure { fail(it.userMessage) }
+            }.onFailure { fail(io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't dub this clip on this phone. Try again.", "dub")) }
         }
     }
 }

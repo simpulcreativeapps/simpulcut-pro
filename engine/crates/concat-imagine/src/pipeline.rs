@@ -195,7 +195,8 @@ pub fn generate(
         let mut encoder = tensor::session(&file(catalog::TEXT_ENCODER), threads)?;
         let ty = tensor::input_type(&encoder, "input_ids")?;
         let input = tensor::numbers(ty, &[1, TOKENS], &ids)?;
-        tensor::run(&mut encoder, vec![("input_ids", input)], "encoder_hidden_states")?
+        let out = tensor::first_output(&encoder)?;
+        tensor::run(&mut encoder, vec![("input_ids", input)], &out)?
     };
     if states_shape.len() != 3 || states_shape[1] != TOKENS {
         return Err(Error::Failed(format!("text states of shape {states_shape:?}")));
@@ -211,10 +212,11 @@ pub fn generate(
         let sample = tensor::floats(tensor::input_type(&unet, "sample")?, &latent_shape, &noise)?;
         let timestep = tensor::numbers(tensor::input_type(&unet, "timestep")?, &[1], &[TIMESTEP])?;
         let context = tensor::floats(tensor::input_type(&unet, "encoder_hidden_states")?, &states_shape, &states)?;
+        let out = tensor::first_output(&unet)?;
         let (_, epsilon) = tensor::run(
             &mut unet,
             vec![("sample", sample), ("timestep", timestep), ("encoder_hidden_states", context)],
-            "noise_pred",
+            &out,
         )?;
         epsilon
     };
@@ -228,12 +230,16 @@ pub fn generate(
     let latent = step(&noise, &epsilon);
     let planar = {
         let mut decoder = tensor::session(&file(catalog::DECODER), threads)?;
-        let input = tensor::floats(tensor::input_type(&decoder, "latent")?, &latent_shape, &latent)?;
-        let (shape, planar) = tensor::run(&mut decoder, vec![("latent", input)], "image")?;
+        // "latent" in some exports, "latent_sample" in diffusers' own
+        let name = tensor::first_input(&decoder)?;
+        let input = tensor::floats(tensor::input_type(&decoder, &name)?, &latent_shape, &latent)?;
+        let out = tensor::first_output(&decoder)?;
+        let (shape, planar) = tensor::run_named(&mut decoder, vec![(name, input)], &out)?;
         if shape != [1, 3, SIDE, SIDE] {
             return Err(Error::Failed(format!("a picture of shape {shape:?}")));
         }
-        planar
+        // diffusers' AutoencoderTiny answers -1..1 ("sample"); TAESD's own export 0..1
+        if out == "sample" { planar.iter().map(|v| (v + 1.0) * 0.5).collect() } else { planar }
     };
     let picture = Picture { width: SIDE, height: SIDE, rgb: to_rgb(&planar, SIDE) };
     let developed = started.elapsed();

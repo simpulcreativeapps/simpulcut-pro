@@ -52,6 +52,31 @@ pub(crate) fn input_type(session: &Session, name: &str) -> Result<TensorElementT
     }
 }
 
+/// The name of the model's first output (exports name it differently).
+pub(crate) fn first_output(session: &Session) -> Result<String, String> {
+    session.outputs().first().map(|o| o.name().to_owned()).ok_or_else(|| "the model has no output".to_owned())
+}
+
+/// The name of the model's first input.
+pub(crate) fn first_input(session: &Session) -> Result<String, String> {
+    session.inputs().first().map(|i| i.name().to_owned()).ok_or_else(|| "the model has no input".to_owned())
+}
+
+/// [`run`] with input names known only at run time.
+pub(crate) fn run_named(
+    session: &mut Session,
+    inputs: Vec<(String, DynValue)>,
+    output: &str,
+) -> Result<(Vec<usize>, Vec<f32>), String> {
+    let inputs: Vec<(std::borrow::Cow<'static, str>, SessionInputValue<'_>)> =
+        inputs.into_iter().map(|(name, value)| (name.into(), value.into())).collect();
+    let outputs = session.run(inputs).map_err(|error| format!("model: {error}"))?;
+    let value = outputs
+        .get(output)
+        .ok_or_else(|| format!("the model has no output {output:?}"))?;
+    read_floats(value)
+}
+
 /// `data` as a tensor of `shape` in the float type `ty` (f32 or f16).
 pub(crate) fn floats(ty: TensorElementType, shape: &[usize], data: &[f32]) -> Result<DynValue, String> {
     let shape = shape.to_vec();

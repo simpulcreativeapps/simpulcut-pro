@@ -1,6 +1,6 @@
 //! Generative fill for Change background: SDXS draws a picture from words on
 //! the phone (concat-imagine), and the picture becomes the clip's own image
-//! background, one undo step. The model pack (~971 MB) is downloaded once.
+//! background, one undo step. The model pack (~1.2 GB) is downloaded once.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

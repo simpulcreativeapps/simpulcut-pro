@@ -62,7 +62,7 @@ import org.json.JSONObject
  * the sheet loses nothing.
  */
 object BackgroundGen {
-    /** The generator's download (~971 MB), shared with Storage. */
+    /** The generator's download (~1.2 GB), shared with Storage. */
     val pack = ModelPack(
         id = "imagine",
         title = "Background generator",
@@ -104,6 +104,13 @@ object BackgroundGen {
         val s = vm.session ?: return
         val words = prompt.trim()
         if (words.isEmpty() || working != null) return
+        // not enough free memory: say so instead of starting and being closed by the system
+        val free = availableMemoryMb(vm.getApplication())
+        if (free != null && free < NEEDS_FREE_MB) {
+            failed = "Close other apps or turn on Lite mode, then try again."
+            vm.message = failed
+            return
+        }
         if (again || results[clipId].isNullOrEmpty()) seed = (seed * 6364136223846793005L + 1442695040888963407L) and Long.MAX_VALUE
         val run = ++ticket
         working = 0f
@@ -113,7 +120,7 @@ object BackgroundGen {
             id = "background-generate",
             name = "Generating background",
             category = TaskCategory.AI_EFFECT,
-            ramHintMb = 2000f,
+            ramHintMb = 1800f,
             cancel = { runCatching { imagineCancel() } },
         )
         val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -126,7 +133,7 @@ object BackgroundGen {
                 val path = runCatching { JSONObject(s.clipBackground(clipId)).optString("path") }.getOrNull()
                 if (!path.isNullOrBlank()) results[clipId] = (listOf(path) + results[clipId].orEmpty()).distinct().take(4)
             }
-            failed = error?.takeUnless { it.contains("cancel", ignoreCase = true) }
+            failed = io.github.artcraftandroid.capcraft.engine.FriendlyError.forUser(error, "Couldn't draw a background on this phone. Try again or pick a colour.", "imagine")
             if (failed != null) vm.message = failed
         } }
         runCatching {
@@ -150,6 +157,15 @@ object BackgroundGen {
             })
         }.onFailure { finish(null, it.userMessage) }
     }
+
+    /** Free memory the generator wants before it starts (its estimate plus headroom). */
+    const val NEEDS_FREE_MB = 2_200L
+
+    /** The phone's free memory in MB, or null if it cannot be read. */
+    fun availableMemoryMb(context: android.content.Context): Long? = runCatching {
+        val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem / (1024 * 1024)
+    }.getOrNull()
 
     fun cancel() {
         runCatching { imagineCancel() }

@@ -96,7 +96,7 @@ internal fun readSelectionAt(vm: EditorViewModel, st: SelectState, clip: io.gith
             st.mask = BitmapFactory.decodeByteArray(png, 0, png.size)
             st.maskAt = at
             vm.applyView(s.view())
-        }.onFailure { vm.message = it.userMessage }
+        }.onFailure { vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't pick that on this phone. Try another spot or try again.", "select") }
     }
 }
 
@@ -129,14 +129,14 @@ private fun follow(vm: EditorViewModel, st: SelectState) {
                 main.post {
                     handle.end()
                     st.following = null
-                    if (!message.contains("cancel", ignoreCase = true)) vm.message = message
+                    if (!message.contains("cancel", ignoreCase = true)) vm.message = io.github.artcraftandroid.capcraft.engine.friendly(message, "Couldn't pick that on this phone. Try another spot or try again.", "select")
                 }
             }
         })
     }.onFailure {
         handle.end()
         st.following = null
-        vm.message = it.userMessage
+        vm.message = io.github.artcraftandroid.capcraft.engine.friendly(it.userMessage, "Couldn't pick that on this phone. Try another spot or try again.", "select")
     }
 }
 

@@ -111,8 +111,8 @@ class PlaceholderImageGen : ImageGenEngine {
         ImageGenModel(
             id = "sdxs",
             label = "Standard",
-            bytes = 971_537_997L,
-            ramMb = 2_000L,
+            bytes = 1_207_088_582L,
+            ramMb = 1_800L,
             installed = installed,
             licenseName = "CreativeML Open RAIL++-M",
             licenseUrl = "https://huggingface.co/spaces/CompVis/stable-diffusion-license",
