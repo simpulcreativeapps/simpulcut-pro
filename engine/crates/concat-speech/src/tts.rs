@@ -69,6 +69,10 @@ pub enum Family {
     /// KittenML's KittenTTS v0.8 nano: eight small English voices (Kiki
     /// among them), 31 MB.
     Kitten,
+    /// Pocket TTS Indonesian: the user's own voice from a recording, in
+    /// Indonesian, run on ONNX Runtime; see [`crate::pocket_id`].
+    #[serde(rename = "pocketid")]
+    PocketIndonesian,
 }
 
 /// The family a model id belongs to, by the bundle's name.
@@ -77,6 +81,8 @@ pub fn family_of(id: &str) -> Family {
         Family::Supertonic
     } else if id.starts_with("kitten-") {
         Family::Kitten
+    } else if id.starts_with("pocket-tts-indonesian") {
+        Family::PocketIndonesian
     } else if id.starts_with("sherpa-onnx-pocket-tts") {
         Family::Pocket
     } else if id.starts_with("chatterbox") {
@@ -109,6 +115,16 @@ struct KnownModel {
 /// conversion of Kyutai's 100M model: English, and it reads in any voice
 /// it is given a few seconds of.
 const KNOWN_MODELS: &[KnownModel] = &[
+    #[cfg(feature = "pocket-id")]
+    KnownModel {
+        id: crate::pocket_id::BUNDLE_ID,
+        label: "Your voice (Indonesian)",
+        blurb: "Reads Indonesian in the voice of a short recording of your own.",
+        approx_bytes: crate::pocket_id::BUNDLE_BYTES,
+        // Seven files, each checked against its own digest in
+        // `pocket_id::FILES`; this row never reaches `verify`.
+        sha256: "",
+    },
     KnownModel {
         id: SUPERTONIC_ID,
         label: "Supertonic 3 (Indonesian)",
@@ -284,7 +300,7 @@ pub const CHATTERBOX_CLONE: i32 = 2099;
 
 /// Whether a voice is a recording of the caller's choosing, in any family.
 pub fn is_clone(voice: i32) -> bool {
-    voice == POCKET_CLONE || voice == CHATTERBOX_CLONE
+    voice == POCKET_CLONE || voice == CHATTERBOX_CLONE || voice == crate::pocket_id::CLONE_VOICE
 }
 
 /// Pocket TTS reads the voice from this many seconds of a recording at
@@ -303,6 +319,8 @@ pub fn voice_family(voice: i32) -> Option<Family> {
         Some(Family::Supertonic)
     } else if KITTEN_VOICES.iter().any(|(id, _)| *id == voice) {
         Some(Family::Kitten)
+    } else if voice == crate::pocket_id::CLONE_VOICE {
+        Some(Family::PocketIndonesian)
     } else {
         None
     }
@@ -328,6 +346,7 @@ fn voice_name(voice: i32) -> Option<&'static str> {
         })
         .or_else(|| SUPERTONIC_VOICES.iter().find(|(id, _)| *id == voice).map(|(_, name)| *name))
         .or_else(|| KITTEN_VOICES.iter().find(|(id, _)| *id == voice).map(|(_, name)| *name))
+        .or_else(|| (voice == crate::pocket_id::CLONE_VOICE).then_some("pocket_id_clone"))
 }
 
 fn known(id: &str) -> Option<&'static KnownModel> {
@@ -379,6 +398,7 @@ fn model_downloaded(dirs: &AppDirs, id: &str) -> bool {
     match family_of(id) {
         #[cfg(feature = "chatterbox")]
         Family::Chatterbox => crate::chatterbox::installed(&dir),
+        Family::PocketIndonesian => crate::pocket_id::installed(&dir),
         _ => onnx_file(&dir).is_some(),
     }
 }
@@ -492,6 +512,8 @@ enum Engine {
     Sherpa(OfflineTts),
     #[cfg(feature = "chatterbox")]
     Chatterbox(Box<crate::chatterbox::Engine>),
+    #[cfg(feature = "pocket-id")]
+    PocketIndonesian(Box<crate::pocket_id::Engine>),
 }
 
 struct CachedEngine {
@@ -700,6 +722,9 @@ impl Speech {
         if family_of(id) == Family::Chatterbox {
             return crate::chatterbox::download(&destination, cancel, &mut progress);
         }
+        if family_of(id) == Family::PocketIndonesian {
+            return crate::pocket_id::download(&destination, cancel, &mut progress);
+        }
         if onnx_file(&destination).is_some() {
             return Ok(());
         }
@@ -785,7 +810,7 @@ impl Speech {
     /// several files rather than one.
     pub fn model_sources(id: &str) -> Option<(String, Vec<String>)> {
         known(id)?;
-        if family_of(id) == Family::Chatterbox {
+        if matches!(family_of(id), Family::Chatterbox | Family::PocketIndonesian) {
             return None;
         }
         let file = model_archive(id);
@@ -942,6 +967,14 @@ impl Speech {
                     Family::Chatterbox => {
                         return Err("Chatterbox is not part of this build".to_owned());
                     }
+                    #[cfg(feature = "pocket-id")]
+                    Family::PocketIndonesian => {
+                        Engine::PocketIndonesian(Box::new(crate::pocket_id::Engine::load(&dir)?))
+                    }
+                    #[cfg(not(feature = "pocket-id"))]
+                    Family::PocketIndonesian => {
+                        return Err("Your voice in Indonesian is not part of this build".to_owned());
+                    }
                 })
             };
             // The accelerator where there is one, and the CPU when a model
@@ -1005,6 +1038,35 @@ impl Speech {
             }
         };
 
+        // Pocket TTS Indonesian is its own loop too: the recording in, the
+        // sentences read one by one, the file written here.
+        #[cfg(feature = "pocket-id")]
+        if let Engine::PocketIndonesian(pocket) = tts {
+            progress(JobStage::Reading);
+            let samples = reference_samples(&recordings()?, request)?;
+            progress(JobStage::Working { done: 0.0, next: 1.0 / sentences(text) as f32 });
+            let lines = crate::pocket_id::sentences(text).len().max(1) as f32;
+            let spoken = pocket.speak(text, &samples, &cancel, &mut |done| {
+                progress(JobStage::Working { done, next: (done + 1.0 / lines).min(1.0) });
+            })?;
+            if cancel.load(Ordering::Relaxed) {
+                return Err("speech generation cancelled".to_owned());
+            }
+            if spoken.is_empty() {
+                return Err("the engine produced no audio for this text".to_owned());
+            }
+            let rate = crate::pocket_id::SAMPLE_RATE;
+            std::fs::write(&file, crate::chatterbox::wav_bytes(&spoken, rate))
+                .map_err(|error| format!("could not write {}: {error}", file.display()))?;
+            let duration = spoken.len() as f64 / f64::from(rate);
+            log::info!(
+                "tts: wrote {} ({duration:.2}s) in {:.1}s",
+                file.display(),
+                started.elapsed().as_secs_f32()
+            );
+            return Ok(SpeakResult { path: file.to_string_lossy().into_owned(), duration });
+        }
+
         #[cfg(feature = "chatterbox")]
         let tts = match tts {
             Engine::Chatterbox(chatterbox) => {
@@ -1059,9 +1121,15 @@ impl Speech {
                 });
             }
             Engine::Sherpa(tts) => tts,
+            #[cfg(feature = "pocket-id")]
+            Engine::PocketIndonesian(_) => unreachable!("read above"),
         };
         #[cfg(not(feature = "chatterbox"))]
-        let Engine::Sherpa(tts) = tts;
+        let tts = match tts {
+            Engine::Sherpa(tts) => tts,
+            #[cfg(feature = "pocket-id")]
+            Engine::PocketIndonesian(_) => unreachable!("read above"),
+        };
 
         // Kokoro picks its speaker by id; Pocket reads the voice out of a
         // recording, decoded here to what the model listens at.

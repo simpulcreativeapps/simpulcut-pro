@@ -42,7 +42,7 @@ concat-export.workspace = true
 concat-effects.workspace = true
 concat-host.workspace = true
 concat-text.workspace = true
-concat-speech.workspace = true
+concat-speech = { workspace = true, features = ["pocket-id"] }
 concat-vision.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true

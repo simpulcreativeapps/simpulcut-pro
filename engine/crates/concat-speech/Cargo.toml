@@ -33,6 +33,7 @@ ort = { workspace = true, optional = true }
 # macOS older than it. concat-vision's manifest also picks the runtime API
 # version ort asks for, per target.
 concat-vision = { workspace = true, optional = true, features = ["infer"] }
+half = { version = "2", optional = true }
 tokenizers = { version = "0.23", optional = true, default-features = false, features = ["fancy-regex"] }
 
 # What a run says about itself: which model loaded, how long a read took,
@@ -89,6 +90,9 @@ ort = { workspace = true, optional = true, features = ["directml"] }
 
 [features]
 chatterbox = ["dep:ort", "dep:tokenizers", "dep:concat-vision"]
+# "Your voice" in Indonesian: Pocket TTS Indonesian run on ONNX Runtime
+# directly (its caches are float16, hence `half`).
+pocket-id = ["dep:ort", "ort/half", "dep:half", "dep:concat-vision"]
 
 [lints]
 workspace = true

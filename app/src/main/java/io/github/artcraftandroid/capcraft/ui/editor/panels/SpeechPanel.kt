@@ -197,13 +197,27 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
     // the gallery's filter chip, and the "Your voice" note
     var filter by remember { mutableStateOf("all") }
     var yourVoice by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val deviceIndonesianLang = java.util.Locale.getDefault().language.let { it == "in" || it == "id" }
+    // the language the user's own voice reads in, and whether a recording is kept
+    var ownLang by remember { mutableStateOf(OwnVoiceStore.language(context, if (deviceIndonesianLang) "id" else "en")) }
+    var ownRecorded by remember { mutableStateOf(OwnVoiceStore.exists(context)) }
+    val ownIds = remember { runCatching { io.github.artcraftandroid.capcraft.core.ownVoiceIds() }.getOrNull() }
+    val ownModelId = if (ownLang == "id") ownIds?.indonesianModel else ownIds?.englishModel
+    val ownVoiceId = if (ownLang == "id") ownIds?.indonesianVoice else ownIds?.englishVoice
+    LaunchedEffect(Unit) { OwnVoiceStore.publish(context) }
     val families = models
     val allVoices = if (captions) emptyList() else voiceList.filter { v -> families.any { it.family == v.family } }.take(60)
     val personas = remember(allVoices) { allVoices.associate { it.id to NarratorVoices.persona(it.family, it.name) } }
     val shownVoices = allVoices.filter { personas[it.id]?.matches(filter) == true }
     val chosenVoice = allVoices.firstOrNull { it.id == voice }
-    val chosen = if (captions) models.getOrNull(model) else models.firstOrNull { it.family == chosenVoice?.family }
-        ?: families.firstOrNull()
+    val chosen = when {
+        captions -> models.getOrNull(model)
+        yourVoice -> models.firstOrNull { it.id == ownModelId }
+        else -> models.firstOrNull { it.family == chosenVoice?.family } ?: families.firstOrNull()
+    }
+    // the voice id the reading uses: the user's own, or the chosen card's
+    val readingVoice: Int? = if (yourVoice) ownVoiceId?.takeIf { ownRecorded } else chosenVoice?.id
     val running = job as? Job.Running
     val hasSpeech = !captions && clipId != null && remember(vm.timeline?.revision, clipId) {
         runCatching { org.json.JSONObject(vm.clip(clipId)?.json ?: "{}").has("capcraftSpeech") }.getOrDefault(false)
@@ -239,8 +253,9 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
             }
             return
         }
-        val v = chosenVoice?.id ?: return
+        val v = readingVoice ?: return
         if (typed && words.isBlank()) return
+        if (yourVoice) OwnVoiceStore.publish(context)
         runCatching { io.github.artcraftandroid.capcraft.core.setSpeechSpeed(speed) }
         job = Job.Running("Recording the narration", 0f)
         done = false
@@ -256,14 +271,15 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
 
     // Plays [line] in voice [v] at the chosen pace, once; nothing goes on the timeline. [tag] is the
     // voice id for a card's sample, or -1 for the script preview.
-    fun play(v: Voice, line: String, tag: Int) {
-        val target = models.firstOrNull { it.family == v.family && it.downloaded } ?: return
+    fun playWith(model: SpeechModel?, voiceId: Int, line: String, tag: Int) {
+        val target = model?.takeIf { it.downloaded } ?: return
+        if (yourVoice) OwnVoiceStore.publish(context)
         val s = vm.session ?: return
         if (sampling != null || line.isBlank()) return
         sampling = tag
         editorScope.launch(Threads.commands) {
             runCatching { io.github.artcraftandroid.capcraft.core.setSpeechSpeed(speed) }
-            val path = runCatching { s.speechSample(target.id, v.id, line) }
+            val path = runCatching { s.speechSample(target.id, voiceId, line) }
             launch(Dispatchers.Main) {
                 path.onSuccess { file ->
                     runCatching {
@@ -279,6 +295,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
             }
         }
     }
+    fun play(v: Voice, line: String, tag: Int) = playWith(models.firstOrNull { it.family == v.family && it.downloaded }, v.id, line, tag)
     val deviceIndonesian = java.util.Locale.getDefault().language.let { it == "in" || it == "id" }
     val scriptForSample = if (typed) words else clipId?.let { vm.clipJson(it)?.optJSONObject("text")?.optString("content") }.orEmpty()
 
@@ -331,7 +348,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                         Text(shelf, style = Type.Support, modifier = Modifier.padding(top = Space.s, bottom = Space.xs))
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                             // your own voice leads the first shelf
-                            if (first) YourVoiceCard(yourVoice) { yourVoice = !yourVoice }
+                            if (first) YourVoiceCard(yourVoice, ownRecorded) { yourVoice = true }
                             onShelf.forEach { v ->
                                 val canHear = models.any { it.family == v.family && it.downloaded }
                                 val persona = personas.getValue(v.id)
@@ -347,9 +364,17 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                 }
                 if (yourVoice) {
                     Spacer(Modifier.height(Space.s))
-                    io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(
-                        io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info,
-                        "Record 10 seconds of your voice to narrate in it. Coming soon.",
+                    Text("Reads in", style = Type.Support, modifier = Modifier.padding(bottom = Space.xs))
+                    SegmentedRow(
+                        options = listOf("Indonesian", "English"),
+                        selected = if (ownLang == "id") 0 else 1,
+                        onSelect = { i -> ownLang = if (i == 0) "id" else "en"; OwnVoiceStore.setLanguage(context, ownLang) },
+                    )
+                    Spacer(Modifier.height(Space.s))
+                    OwnVoiceRecorder(
+                        ownLang,
+                        onSaved = { ownRecorded = true },
+                        onDeleted = { ownRecorded = false },
                     )
                 }
                 if (shownVoices.isEmpty() && allVoices.isNotEmpty()) {
@@ -398,8 +423,8 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                     val previewLine = NarratorVoices.firstSentence(scriptForSample)
                     io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton(
                         if (sampling == -1) "Playing…" else "Preview",
-                        { chosenVoice?.let { play(it, previewLine, -1) } },
-                        enabled = ready && chosenVoice != null && previewLine.isNotBlank() && sampling == null,
+                        { readingVoice?.let { playWith(chosen, it, previewLine, -1) } },
+                        enabled = ready && readingVoice != null && previewLine.isNotBlank() && sampling == null,
                     )
                 }
                 PrimaryButton(
@@ -410,7 +435,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                     },
                     { start() },
                     Modifier.weight(1f),
-                    enabled = ready && (captions || (chosenVoice != null && (!typed || words.isNotBlank()))),
+                    enabled = ready && (captions || (readingVoice != null && (!typed || words.isNotBlank()))),
                 )
             }
         }
@@ -420,24 +445,30 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
 
 /** "Your voice": the narrator in the user's own voice, first in the gallery. */
 @Composable
-private fun YourVoiceCard(open: Boolean, onClick: () -> Unit) {
+private fun YourVoiceCard(selected: Boolean, recorded: Boolean, onClick: () -> Unit) {
+    val ink = if (selected) Palette.OnAccent else Palette.Text
     Column(
         Modifier.width(132.dp).heightIn(min = 112.dp).clip(RoundedCornerShape(Radius.card))
-            .background(Palette.Card)
-            .border(1.dp, if (open) Palette.AccentInk else Palette.Hairline, RoundedCornerShape(Radius.card))
-            .semantics { role = Role.Button }
+            .background(if (selected) Palette.Accent else Palette.Card)
+            .then(if (selected) Modifier else Modifier.border(1.dp, Palette.Hairline, RoundedCornerShape(Radius.card)))
+            .semantics { this.selected = selected; role = Role.RadioButton }
             .clickable(onClick = onClick)
             .padding(Space.m),
     ) {
         Box(
-            Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent.copy(alpha = 0.18f)),
+            Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (selected) Palette.OnAccent.copy(alpha = 0.16f) else Palette.Accent.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
         ) {
-            io.github.artcraftandroid.capcraft.ui.Glyph(io.github.artcraftandroid.capcraft.ui.LucideIcons.Mic, Palette.AccentInk, size = 18.dp)
+            io.github.artcraftandroid.capcraft.ui.Glyph(io.github.artcraftandroid.capcraft.ui.LucideIcons.Mic, if (selected) Palette.OnAccent else Palette.AccentInk, size = 18.dp)
         }
         Spacer(Modifier.height(Space.s))
-        Text("Your voice", style = Type.Label.copy(color = Palette.Text), maxLines = 1)
-        Text("Narrate as you", style = Type.Support.copy(color = Palette.TextSecondary), maxLines = 2)
+        Text("Your voice", style = Type.Label.copy(color = ink), maxLines = 1)
+        Text(
+            if (recorded) "Narrate as you" else "Record 10 seconds",
+            style = Type.Support.copy(color = if (selected) Palette.OnAccent else Palette.TextSecondary),
+            maxLines = 2,
+        )
     }
 }
 
@@ -485,7 +516,11 @@ private fun VoiceCard(p: NarratorVoices.Persona, selected: Boolean, playing: Boo
 private fun VoicePackCard(m: SpeechModel, captions: Boolean, onDownload: () -> Unit) {
     io.github.artcraftandroid.capcraft.ui.common.DownloadCard(
         title = packTitle(m, captions),
-        purpose = if (captions) "Needed to turn speech into captions." else "Needed for the narrator to read your script.",
+        purpose = when {
+            captions -> "Needed to turn speech into captions."
+            m.family == "pocketid" || m.family == "pocket" -> "Needed to narrate in your own voice. Works offline after download."
+            else -> "Needed for the narrator to read your script."
+        },
         bytes = m.sizeBytes.toLong(),
         state = io.github.artcraftandroid.capcraft.ui.common.DownloadState.NotDownloaded,
         onDownload = onDownload,
@@ -498,7 +533,7 @@ private fun packTitle(m: SpeechModel, captions: Boolean): String = when {
     m.family == "supertonic" -> "Narrator voices (ID/EN)"
     m.family == "kokoro" -> "Narrator voices (English)"
     m.family == "kitten" -> "Lively voices (English) · Kiki and 7 more"
-    m.family == "pocket" -> "Expressive narrator voices"
+    m.family == "pocketid" || m.family == "pocket" -> "Clone your voice"
     else -> "Narrator voices"
 }
 

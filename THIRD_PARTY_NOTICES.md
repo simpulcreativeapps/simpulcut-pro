@@ -706,3 +706,15 @@ from words on the phone.
 - **Falconsai NSFW image detection** (every picture is checked; a flagged one is discarded):
   https://huggingface.co/Falconsai/nsfw_image_detection (ONNX: onnx-community/nsfw_image_detection-ONNX,
   revision `1ceb3c7fe1e9f3f2507e6df577437f23a9149fd5`), Apache-2.0.
+
+### Your voice in Indonesian (Narrator → Your voice)
+
+Downloaded on first use from its public repository (pinned revision, SHA-256 checked per file), never
+bundled or re-hosted; the user's recording and every reading stay on the phone.
+
+- **Pocket TTS Indonesian** (6-layer, ONNX int8): anak10thn, https://huggingface.co/anak10thn/pocket-tts-indonesian
+  (revision `382fe85ca848546efb04bf1b7fdba78c6396e2ce`), licensed CC-BY-4.0. A fine-tune of **Pocket TTS** by Kyutai
+  (https://huggingface.co/kyutai/pocket-tts, CC-BY-4.0), trained on the **LEMAS** dataset
+  (https://huggingface.co/datasets/LEMAS-Project/LEMAS-Dataset-train, CC-BY-4.0). ONNX conversion as published in
+  that repository. Used unmodified.
+- The pipeline that runs it follows **PocketTTS.cpp** (https://github.com/VolgaGerm/PocketTTS.cpp), MIT.
