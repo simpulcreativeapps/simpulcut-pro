@@ -615,6 +615,53 @@ fn speech_speed() -> f32 {
     f32::from_bits(SPEECH_SPEED.load(std::sync::atomic::Ordering::Relaxed))
 }
 
+/// The user's own voice recording ("Your voice"), read by the cloning
+/// voices when a reading names no other recording. Kept on the phone only.
+static OWN_VOICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Sets (or, with `None`, forgets) the recording the "Your voice" readings
+/// take the voice from: a WAV the app recorded and keeps in its own files.
+#[uniffi::export]
+pub fn set_own_voice(path: Option<String>) {
+    if let Ok(mut held) = OWN_VOICE.lock() {
+        *held = path.filter(|p| std::path::Path::new(p).is_file());
+    }
+}
+
+/// The voice id that reads in the user's own voice in Indonesian, and the
+/// model it needs; English uses Pocket TTS's clone voice.
+#[uniffi::export]
+pub fn own_voice_ids() -> OwnVoiceIds {
+    OwnVoiceIds {
+        indonesian_model: concat_speech::pocket_id::BUNDLE_ID.to_owned(),
+        indonesian_voice: concat_speech::pocket_id::CLONE_VOICE,
+        english_model: concat_speech::tts::POCKET_ID.to_owned(),
+        english_voice: concat_speech::tts::POCKET_CLONE,
+    }
+}
+
+/// Where "Your voice" reads from, by language.
+#[derive(uniffi::Record)]
+pub struct OwnVoiceIds {
+    /// The Indonesian model's id (to download and to read with).
+    pub indonesian_model: String,
+    /// Its voice id.
+    pub indonesian_voice: i32,
+    /// The English model's id.
+    pub english_model: String,
+    /// Its voice id.
+    pub english_voice: i32,
+}
+
+/// The recording a cloning voice reads in: the user's own, when set.
+fn own_reference(voice: i32) -> Option<concat_speech::tts::Reference> {
+    if !concat_speech::tts::is_clone(voice) {
+        return None;
+    }
+    let path = OWN_VOICE.lock().ok()?.clone()?;
+    Some(concat_speech::tts::Reference { path, start: 0.0 })
+}
+
 #[uniffi::export]
 impl MobileSession {
     /// A short sample of `voice` reading `text` at the current speed, written
@@ -630,7 +677,7 @@ impl MobileSession {
         let request = SpeakRequest {
             model_id,
             voice,
-            reference: None,
+            reference: own_reference(voice),
             text,
             speed: speech_speed(),
             pauses: None,
@@ -663,7 +710,7 @@ fn speak_onto(
             let request = SpeakRequest {
                 model_id,
                 voice,
-                reference: None,
+                reference: own_reference(voice),
                 text,
                 speed: speech_speed(),
                 pauses: None,
