@@ -4,14 +4,14 @@
 
 # SimpulCut Pro
 
-**A free, ad-free video editor for Android that does everything on your phone.**
+**A free, ad-free video and photo editor for Android, with AI that runs entirely on your phone.**
 
-Multi-track editing, AI captions, voice separation, retouch and 4K export, with no account, no watermark and no subscription.
+Smart AutoCut, background removal and AI backgrounds, object selection, Magic Eraser, narrator voices (even your own), captions and 4K export, with no account, no watermark, no subscription and no cloud.
 
 [![Download APK](https://img.shields.io/badge/Download-APK-00C2D8?style=for-the-badge&logo=android&logoColor=white)](https://github.com/simpulcreativeapps/simpulcut-pro/releases/latest)
 [![Website](https://img.shields.io/badge/Website-Simpul%20Creative%20Apps-111827?style=for-the-badge)](https://simpul-creative-apps.pages.dev)
 
-![Version](https://img.shields.io/badge/version-0.1.9--beta-00C2D8)
+![Version](https://img.shields.io/badge/version-0.3.0--beta-00C2D8)
 ![Android](https://img.shields.io/badge/Android-10%2B%20%C2%B7%20arm64-3DDC84?logo=android&logoColor=white)
 ![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)
 ![No ads](https://img.shields.io/badge/ads-none-success)
@@ -34,7 +34,7 @@ Multi-track editing, AI captions, voice separation, retouch and 4K export, with 
 
 ## Why SimpulCut Pro
 
-- **100% on-device.** Your videos never leave your phone. Captions, voice separation and retouch run locally.
+- **100% on-device.** Your videos never leave your phone. Every AI feature runs locally; the network is only used to download a model the first time you use a feature.
 - **No ads, no watermark, no subscription.** Free and open source under AGPL-3.0-or-later.
 - **Works offline.** No account needed. Signing in with Google is optional.
 - **Safe updates.** The app only accepts updates signed with the official Simpul key. Nobody can slip in a modified build.
@@ -44,19 +44,27 @@ Multi-track editing, AI captions, voice separation, retouch and 4K export, with 
 | | |
 |---|---|
 | 🎬 **Multi-track editor** | Main track, overlays, audio and text, with undo/redo, keyframes and a smooth timeline |
-| ✂️ **AutoCut** | Turns long footage into a highlight reel: scene detection, faces, sharpness and audio energy, cut to the beat |
+| ✂️ **AutoCut 2** | Highlight, Beat sync, Story or Cinematic: shot detection, faces, speech and the music's beat (AI beat detection), with optional CLIP scoring for the best-looking shots |
 | 🎚️ **AutoSync** | Lines up multi-camera clips by their sound (SimpulSync Engine), down to sub-frame precision |
 | 💬 **Auto captions** | Offline speech-to-text with word timing (whisper.cpp), Bahasa Indonesia included, optional voice isolation first, and ready-made caption styles |
 | 🎤 **Voice & music separation** | Keep the voice or keep the background, on-device (UVR MDX-Net, GTCRN) |
 | ✨ **Retouch** | Skin, reshape, makeup and body tools that follow the face across the clip |
 | 🎨 **Filters, effects & adjust** | Presets by mood, color controls, video effects and body effects |
-| 🧽 **Remove background, cover maker, photo tools** | Cutouts, thumbnails and image editing in one place |
+| 🧽 **Remove & change background** | Hard, Soft and Aggressive edges for photos and video; new backgrounds from a colour, gradient, blur, image, or **drawn by on-device AI from your words** (with Magic prompt ideas from the picture) |
+| 🎯 **Select object & Magic Eraser** | Tap an object on the preview to select it and follow it through a clip; erase things from photos |
+| 🎙️ **Narrator** | Natural Indonesian and English voices (including Kiki), plus **Your voice**: record 10 seconds and narrate in your own voice |
+| 🔊 **Studio sound** | Cleaner, studio-like voice with adjustable strength; remove fillers ("eh", "em") and split vocals from music |
+| 🌀 **Speed ramp** | Pick the music, pick the clips, pick a ramp (Hero, Bullet, Montage…): slow-motion moments land on the beat |
+| 🔎 **AI search** | Every search understands typos, related words and many languages, in Indonesian and English |
+| 🖼️ **Photo editor & templates** | A photo editor without a timeline, templates you can share, cover maker |
 | 🛡️ **Stabilize, slow motion, upscale** | Two-pass stabilization, frame interpolation (RIFE) and AI super-resolution (Real-ESRGAN) |
 | 👀 **Auto preview** | Smart preview quality (Auto, 1/1 to 1/8) keeps playback smooth even on budget phones; export always renders at full quality |
 | 📤 **Export up to 4K 60 fps** | Match source, adaptive bitrate, **optical-flow frame interpolation** and **AI upscale**, MP4 validation, export in the background |
 | 🔁 **Premiere Pro XML** | Import and export `<xmeml version="4">` timelines for desktop editors |
 | 📷 **Shoot and record** | Record with your camera and land straight in the editor |
-| 🌗 **Three themes** | Light, Dark and Expressive |
+| 🌗 **Three themes & Lite mode** | Light, Dark and Expressive; Lite mode saves memory on smaller phones |
+
+> **Coming soon:** dubbing (Indonesian ↔ English), auto blur for faces and number plates, 3D Zoom from a photo, Magic Eraser for video, and a studio-grade voice restoration tier.
 
 ## Download & install
 
@@ -76,7 +84,7 @@ SHA-256 58:E2:5A:7C:5E:09:16:0E:FE:E9:73:17:71:E7:3B:25:A2:D4:25:3A:AA:3C:A8:DF:
 ```
 
 ```powershell
-apksigner verify --print-certs SimpulCut-Pro-0.1.9-beta-arm64-release.apk
+apksigner verify --print-certs SimpulCut-Pro-0.3.0-beta-arm64-release.apk
 ```
 
 ## Privacy
