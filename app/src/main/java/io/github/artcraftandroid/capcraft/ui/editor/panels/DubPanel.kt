@@ -158,11 +158,23 @@ private fun runDub(vm: EditorViewModel, st: DubState, clipId: String) {
 fun DubPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip?.takeIf { it.kind == "video" || it.kind == "audio" } ?: vm.mainClipAtPlayhead()
     val st = remember(vm) { dubState(vm) }
-    var packBytes by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(st.from) {
+    // what still has to come down before the first dub, said up front
+    var needs by remember { mutableStateOf<List<io.github.artcraftandroid.capcraft.ui.common.Requirement>>(emptyList()) }
+    LaunchedEffect(st.from, st.running == null) {
         val to = if (st.from == "id") "en" else "id"
-        packBytes = withContext(Threads.thumbnails) {
-            runCatching { dubPackStatus(st.from, to) }.getOrNull()?.let { if (it.installed) 0L else it.downloadBytes.toLong() }
+        needs = withContext(Threads.thumbnails) {
+            buildList {
+                runCatching { captionModels().filter { it.id == "base" || it.id == "tiny" } }.getOrDefault(emptyList())
+                    .sortedBy { if (it.id == "base") 0 else 1 }
+                    .let { l -> l.firstOrNull { it.downloaded } ?: l.firstOrNull() }
+                    ?.takeIf { !it.downloaded || !AndroidModelDownloader.isWhisperModelPresent(it.id) }
+                    ?.let { add(io.github.artcraftandroid.capcraft.ui.common.Requirement("Speech recognition", it.sizeBytes.toLong())) }
+                runCatching { voiceModels().firstOrNull { it.id.startsWith("sherpa-onnx-supertonic") } }.getOrNull()
+                    ?.takeIf { !it.downloaded }
+                    ?.let { add(io.github.artcraftandroid.capcraft.ui.common.Requirement("Natural voices (ID/EN)", it.sizeBytes.toLong())) }
+                runCatching { dubPackStatus(st.from, to) }.getOrNull()?.takeIf { !it.installed }
+                    ?.let { add(io.github.artcraftandroid.capcraft.ui.common.Requirement("Translator (${if (st.from == "id") "ID to EN" else "EN to ID"})", it.downloadBytes.toLong())) }
+            }
         }
     }
     PanelFrame("Dubbing", vm, height = 320.dp) {
@@ -176,8 +188,12 @@ fun DubPanel(vm: EditorViewModel) {
             io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Indonesian to English", "English to Indonesian"), if (st.from == "en") 1 else 0, { st.from = if (it == 1) "en" else "id" })
             io.github.artcraftandroid.capcraft.ui.common.kit.SectionLabel("Original voice")
             io.github.artcraftandroid.capcraft.ui.common.kit.SegmentedRow(listOf("Lower", "Mute"), if (st.mute) 1 else 0, { st.mute = it == 1 })
-            packBytes?.takeIf { it > 0 }?.let {
-                io.github.artcraftandroid.capcraft.ui.common.kit.InlineNote(io.github.artcraftandroid.capcraft.ui.common.kit.NoteKind.Info, "First time: a one-time download of about ${it / 1_000_000} MB, plus the voice if needed.")
+            if (needs.isNotEmpty()) {
+                io.github.artcraftandroid.capcraft.ui.common.RequirementsCard(
+                    "Needed to understand, translate and read out the speech.",
+                    needs,
+                    Modifier.padding(top = io.github.artcraftandroid.capcraft.ui.common.kit.Space.s),
+                )
             }
             if (clip == null) io.github.artcraftandroid.capcraft.ui.common.kit.EmptyState(LucideIcons.Languages, "Select a clip with speech", "The dub goes on a row of its own.")
         }
@@ -187,7 +203,7 @@ fun DubPanel(vm: EditorViewModel) {
                     runCatching { dubCancel() }; st.ticket++; st.running = null
                 })
             } else {
-                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Dub", { runDub(vm, st, clip.id) }, Modifier.weight(1f))
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(if (needs.isEmpty()) "Dub" else "Download all and dub", { runDub(vm, st, clip.id) }, Modifier.weight(1f))
             }
         }
     }

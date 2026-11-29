@@ -288,8 +288,12 @@ fun SplitVocalsPanel(vm: EditorViewModel) {
                 style = Type.Support,
             )
             if (st.installed == false) {
-                Spacer(Modifier.height(4.dp))
-                Text("A one-time download the first time. Runs on this phone.", style = Type.Support)
+                val bytes = remember { runCatching { splitPackStatus().downloadBytes.toLong() }.getOrDefault(0L) }
+                Spacer(Modifier.height(8.dp))
+                io.github.artcraftandroid.capcraft.ui.common.RequirementsCard(
+                    "Needed to part the voice from the music.",
+                    listOf(io.github.artcraftandroid.capcraft.ui.common.Requirement("Voice and music splitter", bytes)),
+                )
             }
         }
         val running = st.running
@@ -302,7 +306,7 @@ fun SplitVocalsPanel(vm: EditorViewModel) {
                 })
             } else {
                 io.github.artcraftandroid.capcraft.ui.common.kit.SecondaryButton("Higher quality", { vm.panel = io.github.artcraftandroid.capcraft.ui.editor.Panel.IsolateVoice })
-                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton("Split vocals", { runSplit(vm, st, clip.id) }, Modifier.weight(1f))
+                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(if (st.installed == false) "Download and split" else "Split vocals", { runSplit(vm, st, clip.id) }, Modifier.weight(1f))
             }
         }
     }

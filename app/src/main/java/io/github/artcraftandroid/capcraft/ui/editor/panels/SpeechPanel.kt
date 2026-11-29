@@ -407,18 +407,13 @@ private fun VoiceCard(v: Voice, selected: Boolean, playing: Boolean, onPlay: (()
 /** The download for a set of voices, in plain words. */
 @Composable
 private fun VoicePackCard(m: SpeechModel, captions: Boolean, onDownload: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card)).background(Palette.Card)
-            .border(1.dp, Palette.Hairline, RoundedCornerShape(Radius.card)).padding(Space.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(packTitle(m, captions), style = Type.BodyStrong)
-            Text("${mb(m.sizeBytes)}, one-time download. Runs on this phone.", style = Type.Support)
-        }
-        Spacer(Modifier.width(Space.s))
-        PrimaryButton("Download", onDownload)
-    }
+    io.github.artcraftandroid.capcraft.ui.common.DownloadCard(
+        title = packTitle(m, captions),
+        purpose = if (captions) "Needed to turn speech into captions." else "Needed to read your text out loud.",
+        bytes = m.sizeBytes.toLong(),
+        state = io.github.artcraftandroid.capcraft.ui.common.DownloadState.NotDownloaded,
+        onDownload = onDownload,
+    )
 }
 
 /** A model family's name without model jargon. */

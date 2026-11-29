@@ -222,26 +222,28 @@ private fun AiPackRow(st: AutoCutState, pack: AutoCutAiPack) {
             .border(1.dp, Palette.Hairline, RoundedCornerShape(io.github.artcraftandroid.capcraft.ui.common.kit.Radius.card)).padding(io.github.artcraftandroid.capcraft.ui.common.kit.Space.m),
     ) {
         when {
-            downloading != null -> WorkProgress("Downloading AutoCut AI", downloading, onCancel = { AutoCutAi.cancel() })
+            downloading != null -> io.github.artcraftandroid.capcraft.ui.common.DownloadCard(
+                title = "Smarter picks",
+                purpose = "Optional: helps AutoCut choose good-looking shots.",
+                bytes = (status?.sizeMb ?: 156).toLong() * 1_000_000L,
+                state = io.github.artcraftandroid.capcraft.ui.common.DownloadState.Downloading(downloading),
+                onDownload = {},
+                onCancel = { AutoCutAi.cancel() },
+            )
             status?.installed == true -> io.github.artcraftandroid.capcraft.ui.common.kit.ToggleRow(
                 "AutoCut AI",
                 st.useAi,
                 { st.useAi = it },
                 support = "Smarter picks: knows good-looking shots. Uses more battery.",
             )
-            else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("AutoCut AI", style = Type.BodyStrong)
-                    Text(
-                        if (AutoCutAi.failed != null) downloadStoppedText(AutoCutAi.failed.orEmpty())
-                        else "Smarter picks · ${status?.sizeMb ?: 156} MB, one-time download",
-                        style = Type.Support.copy(color = if (AutoCutAi.failed != null) Palette.Danger else Palette.TextSecondary),
-                        maxLines = 2,
-                    )
-                }
-                Spacer(Modifier.width(io.github.artcraftandroid.capcraft.ui.common.kit.Space.s))
-                io.github.artcraftandroid.capcraft.ui.common.kit.PrimaryButton(if (AutoCutAi.failed != null) "Try again" else "Download", { AutoCutAi.download() })
-            }
+            else -> io.github.artcraftandroid.capcraft.ui.common.DownloadCard(
+                title = "Smarter picks",
+                purpose = "Optional: helps AutoCut choose good-looking shots.",
+                bytes = (status?.sizeMb ?: 156).toLong() * 1_000_000L,
+                state = AutoCutAi.failed?.let { io.github.artcraftandroid.capcraft.ui.common.DownloadState.Failed(it) } ?: io.github.artcraftandroid.capcraft.ui.common.DownloadState.NotDownloaded,
+                onDownload = { AutoCutAi.download() },
+                ramMb = 350,
+            )
         }
     }
 }

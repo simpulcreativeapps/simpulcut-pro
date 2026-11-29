@@ -29,8 +29,8 @@ import io.github.artcraftandroid.capcraft.core.studioModelStatus
 object Packs {
     val beats = ModelPack(
         id = "beats-ai",
-        title = "AI beat detection",
-        pitch = "Finds the beat and the bars of a song more surely.",
+        title = "Beat finder",
+        pitch = "Needed to cut and ramp exactly on the music's beat.",
         installed = { beatsPackStatus().installed },
         downloadBytes = { beatsPackStatus().downloadBytes.toLong() },
         start = { beatsPackDownload(it) },
@@ -40,19 +40,20 @@ object Packs {
 
     val select = ModelPack(
         id = "select-edgetam",
-        title = "Select object",
-        pitch = "Pick any thing with a tap and follow it through a clip.",
+        title = "Object picker",
+        pitch = "Needed to pick objects with a tap and follow them through a clip.",
         installed = { selectPackStatus().installed },
         downloadBytes = { selectPackStatus().downloadBytes.toLong() },
         start = { selectPackDownload(it) },
         stop = { selectPackCancel() },
         remove = { selectPackDelete() },
+        ramMb = 450,
     )
 
     val eraser = ModelPack(
         id = "eraser",
         title = "Magic Eraser",
-        pitch = "Takes things out of photos and clips and fills in what was behind.",
+        pitch = "Needed to take things out and fill in what was behind.",
         installed = { eraserPackStatus().standardInstalled },
         downloadBytes = { eraserPackStatus().standardDownloadBytes.toLong() },
         start = { eraserPackDownload(false, it) },
@@ -62,19 +63,20 @@ object Packs {
 
     val eraserHq = ModelPack(
         id = "eraser-hq",
-        title = "Magic Eraser HQ",
+        title = "High quality fill",
         pitch = "Better fills on big areas of a photo. Slower.",
         installed = { eraserPackStatus().hqInstalled },
         downloadBytes = { eraserPackStatus().hqDownloadBytes.toLong() },
         start = { eraserPackDownload(true, it) },
         stop = { eraserPackCancel() },
         remove = { eraserPackDelete(true) },
+        ramMb = 900,
     )
 
     val autoblurPlates = ModelPack(
         id = "autoblur-plates",
         title = "Plate finder",
-        pitch = "Finds number plates for Auto blur.",
+        pitch = "Needed to find number plates to blur. Faces need no download.",
         installed = { autoblurPackStatus().installed },
         downloadBytes = { autoblurPackStatus().downloadBytes.toLong() },
         start = { autoblurPackDownload(it) },
@@ -84,19 +86,20 @@ object Packs {
 
     val depth = ModelPack(
         id = "depthzoom-depth",
-        title = "Depth model",
-        pitch = "Reads a photo's depth for 3D Zoom.",
+        title = "Depth reader",
+        pitch = "Needed to read a photo's depth for 3D Zoom.",
         installed = { depthzoomPackStatus().installed },
         downloadBytes = { depthzoomPackStatus().downloadBytes.toLong() },
         start = { depthzoomPackDownload(it) },
         stop = { depthzoomPackCancel() },
         remove = { depthzoomPackDelete() },
+        ramMb = 450,
     )
 
     val studio = ModelPack(
         id = "studio-dpdfnet",
-        title = "Studio denoiser",
-        pitch = "A cleaner studio voice than the built-in one.",
+        title = "Studio voice cleaner",
+        pitch = "Optional: a cleaner studio voice than the built-in one.",
         installed = { studioModelStatus().installed },
         downloadBytes = { studioModelStatus().downloadBytes.toLong() },
         start = { downloadStudioModel(it) },
