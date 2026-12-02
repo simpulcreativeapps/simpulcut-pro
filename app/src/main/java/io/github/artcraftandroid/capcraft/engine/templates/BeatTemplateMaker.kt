@@ -6,6 +6,7 @@ import io.github.artcraftandroid.capcraft.core.MobileSession
 import io.github.artcraftandroid.capcraft.core.RowKind
 import io.github.artcraftandroid.capcraft.core.beatGrid
 import io.github.artcraftandroid.capcraft.core.createProject
+import io.github.artcraftandroid.capcraft.core.deleteProject
 import io.github.artcraftandroid.capcraft.diag.SimpulLogManager
 import io.github.artcraftandroid.capcraft.engine.Media
 import io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder
@@ -38,6 +39,55 @@ object BeatTemplateMaker {
         HYPE("3 · Hype", "A new shot on every beat, zoom hits", 1, 12.0, "concat.zoom-transition", 0.15),
     }
 
+    /** What the song gave when it was picked: its choruses and beat, for the screen and for [make]. */
+    data class Prepared(val found: ChorusFinder.Result?, val beats: List<Double>, val songSec: Double) {
+        /** Where the song starts for [start], in seconds. */
+        fun startSec(start: Start): Double = when (start) {
+            Start.BUILD_UP -> found?.buildUpSec ?: found?.startSec
+            Start.CHORUS_1 -> found?.choruses?.firstOrNull()
+            Start.CHORUS_2 -> found?.choruses?.getOrNull(1) ?: found?.choruses?.firstOrNull()
+        } ?: 0.0
+
+        /** The cut lengths for this start and pace, [shots] picked. */
+        fun segments(start: Start, pace: Pace, shots: Int): List<Double> {
+            val from = startSec(start)
+            val after = beats.filter { it >= from - 0.05 }
+            val step = 0.5 * pace.beatsPerCut
+            val cuts = ArrayList<Double>()
+            cuts += from
+            if (after.size > pace.beatsPerCut) {
+                var i = pace.beatsPerCut
+                while (i < after.size && cuts.last() - from < pace.seconds) { cuts += after[i]; i += pace.beatsPerCut }
+            }
+            while (cuts.last() - from < pace.seconds) cuts += cuts.last() + step
+            // at least one cut per picked shot, at most 40
+            while (cuts.size - 1 < shots && cuts.size < 41) cuts += cuts.last() + step
+            return (1 until cuts.size).map { cuts[it] - cuts[it - 1] }.take(40)
+        }
+    }
+
+    /**
+     * Listens to [song] once it is picked: copies it to the cache (the analysers need a file),
+     * finds the choruses and the beat. Blocks; call it off the main thread.
+     */
+    fun prepare(context: Context, song: Uri, cancelled: () -> Boolean, progress: (Float, String) -> Unit): Prepared {
+        // a folder per listen: picking another song while one is heard must not delete its file
+        val dir = java.io.File(java.io.File(context.cacheDir, "template-creator"), System.nanoTime().toString()).apply { mkdirs() }
+        val copy = java.io.File(dir, "song")
+        context.contentResolver.openInputStream(song)?.use { input -> copy.outputStream().use { input.copyTo(it, 1 shl 16) } }
+            ?: error("Could not read the song.")
+        try {
+            val found = ChorusFinder.find(copy.absolutePath, cancelled = cancelled) { f, stage -> progress(f * 0.85f, stage) }
+            if (cancelled()) error("cancelled")
+            progress(0.9f, "Finding the beat")
+            val beats = runCatching { beatGrid(copy.absolutePath, dir.absolutePath).beatsS }.getOrDefault(emptyList())
+            progress(1f, "Done")
+            return Prepared(found, beats, found?.songSec ?: 0.0)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     /**
      * Makes the project; returns its folder. [progress] gets 0..1 and a plain stage name; runs on
      * the calling (worker) thread, which it blocks.
@@ -48,6 +98,8 @@ object BeatTemplateMaker {
         media: List<Uri>,
         start: Start,
         pace: Pace,
+        /** From [prepare]; null listens again here. */
+        prepared: Prepared?,
         cancelled: () -> Boolean,
         progress: (Float, String) -> Unit,
     ): String {
@@ -56,34 +108,21 @@ object BeatTemplateMaker {
         val project = createProject("Beat template", 1080u, 1920u, 30u)
         val path = project.path
         val s = MobileSession.open(path)
+        var made = false
         try {
             progress(0.05f, "Adding the song")
             val songFile = Media.importUri(context, path, song)
-            val found = ChorusFinder.find(songFile.absolutePath, cancelled = cancelled) { f, stage -> progress(0.05f + f * 0.4f, stage) }
-            if (cancelled()) error("cancelled")
-            val startSec = when (start) {
-                Start.BUILD_UP -> found?.buildUpSec ?: found?.startSec
-                Start.CHORUS_1 -> found?.choruses?.firstOrNull()
-                Start.CHORUS_2 -> found?.choruses?.getOrNull(1) ?: found?.choruses?.firstOrNull()
-            } ?: 0.0
-
-            progress(0.5f, "Finding the beat")
-            val beats = runCatching { beatGrid(songFile.absolutePath, path).beatsS }.getOrDefault(emptyList())
-                .filter { it >= startSec - 0.05 }
-            if (cancelled()) error("cancelled")
-            // the cut points: every [beatsPerCut] beats from the start; a steady 120 BPM when the
-            // song gives no beat
-            val cuts = ArrayList<Double>()
-            cuts += startSec
-            if (beats.size > pace.beatsPerCut) {
-                var i = pace.beatsPerCut
-                while (i < beats.size && cuts.last() - startSec < pace.seconds) { cuts += beats[i]; i += pace.beatsPerCut }
+            val ready = prepared ?: run {
+                val found = ChorusFinder.find(songFile.absolutePath, cancelled = cancelled) { f, stage -> progress(0.05f + f * 0.4f, stage) }
+                if (cancelled()) error("cancelled")
+                progress(0.5f, "Finding the beat")
+                val beats = runCatching { beatGrid(songFile.absolutePath, path).beatsS }.getOrDefault(emptyList())
+                Prepared(found, beats, found?.songSec ?: 0.0)
             }
-            while (cuts.last() - startSec < pace.seconds) cuts += cuts.last() + 0.5 * pace.beatsPerCut
-            // at least one cut per picked shot, at most 40
-            while (cuts.size - 1 < media.size && cuts.size < 41) cuts += cuts.last() + 0.5 * pace.beatsPerCut
-            val segments = (1 until cuts.size).map { cuts[it] - cuts[it - 1] }.take(40)
-            val total = segments.sum()
+            if (cancelled()) error("cancelled")
+            val startSec = ready.startSec(start)
+            val segments = ready.segments(start, pace, media.size)
+            val beats = ready.beats
 
             progress(0.6f, "Adding your shots")
             val ids = media.mapIndexed { i, uri ->
@@ -119,6 +158,10 @@ object BeatTemplateMaker {
             }
             if (batch.length() > 0) view = s.applyBatch(JSONArray().put(JSONObject().put("op", "batch").put("commands", batch)).toString())
 
+            // a video shorter than its beat ends early; the song follows the picture as it is
+            val pictureEnd = view.rows.firstOrNull { it.kind == RowKind.MAIN }?.clips?.maxOfOrNull { it.startUs + it.durationUs }
+            val total = pictureEnd?.takeIf { it > 0 }?.let { it / 1e6 } ?: segments.sum()
+
             progress(0.92f, "Setting the song")
             view = s.addAudio(s.importSound(songFile.absolutePath).id, 0L)
             val songClip = view.rows.flatMap { it.clips }.firstOrNull { it.id == view.createdId }
@@ -145,9 +188,12 @@ object BeatTemplateMaker {
                 "Template Creator: ${media.size} shots, ${segments.size} cuts, ${"%.1f".format(total)}s, start=$start at ${"%.1f".format(startSec)}s, pace=$pace, beats=${beats.size}",
             )
             progress(1f, "Done")
+            made = true
             return path
         } finally {
             runCatching { s.destroy() }
+            // cancelled or failed half way: no half-made project left in Projects
+            if (!made) runCatching { deleteProject(path) }
         }
     }
 

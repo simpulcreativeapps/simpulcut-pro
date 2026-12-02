@@ -7,6 +7,7 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -224,10 +225,22 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
         if (vm.exportSheet) ExportSheet(vm, onExport = ::export)
         if (vm.previewScaleSheet) PreviewScaleSheet(vm)
         if (SaveTemplateRequest.open) SaveTemplateDialog(vm) { SaveTemplateRequest.open = false }
-        vm.songAnalysis?.takeIf { !it.hidden }?.let { a ->
-            SongAnalysisDialog(a, onHide = vm::hideSongAnalysis, onCancel = vm::cancelSongAnalysis)
+        vm.songAnalysis?.let { a ->
+            SongProgressPill(
+                a,
+                onCancel = vm::cancelSongAnalysis,
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = EditorMetrics.TopBarHeight + 8.dp),
+            )
         }
-        vm.songOffer?.let { offer -> SongOfferDialog(offer, onAnswer = vm::answerSongOffer) }
+        vm.songOffer?.let { offer -> androidx.compose.runtime.key(offer) {
+            SongSheet(
+                offer,
+                remembered = vm.rememberedSongChoice != null,
+                onUse = vm::applySongChoice,
+                onKeep = vm::dismissSongOffer,
+                onForget = vm::forgetSongChoice,
+            )
+        } }
         if (toolsMenuSheet) {
             ToolsDropdownSheet(
                 vm = vm,
@@ -1253,66 +1266,158 @@ internal fun MinimizedPanelChip(vm: EditorViewModel, modifier: Modifier) {
 }
 
 
-/** AI Reff at work: what it is doing and how far it got; Hide keeps it going in Running processes. */
+/** AI Reff at work: a small pill over the preview that never blocks editing; ✕ stops it. */
 @Composable
-private fun SongAnalysisDialog(a: EditorViewModel.SongAnalysis, onHide: () -> Unit, onCancel: () -> Unit) {
+private fun SongProgressPill(a: EditorViewModel.SongAnalysis, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     val shown by androidx.compose.animation.core.animateFloatAsState(a.fraction, label = "ai-reff")
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onHide,
-        title = { Text("AI Reff") },
-        text = {
-            androidx.compose.foundation.layout.Column {
-                Text("${a.stage}…")
-                Spacer(Modifier.height(12.dp))
-                androidx.compose.material3.LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                Text("${(shown * 100).toInt()}% · on your phone, nothing is uploaded", style = Type.Small)
-            }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onHide) { Text("Hide") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onCancel) { Text("Cancel") } },
-    )
+    Row(
+        modifier.clip(RoundedCornerShape(20.dp)).background(Palette.Timeline).border(1.dp, Palette.Accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.CircularProgressIndicator(
+            progress = { shown },
+            modifier = Modifier.size(18.dp),
+            strokeWidth = 2.5.dp,
+            color = Palette.Accent,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text("AI Reff · ${a.stage}… ${(shown * 100).toInt()}%", style = Type.Small.copy(color = Palette.Text, fontSize = 13.sp))
+        Box(Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onCancel), contentAlignment = Alignment.Center) {
+            Glyph(LucideIcons.X, Palette.DockText, size = 16.dp, description = "Stop AI Reff")
+        }
+    }
 }
 
-/** Asked after a song is added: where it starts (build-up, chorus 1 or 2), then whether it ends with the video. */
+/**
+ * The song sheet: where the song starts, each choice with an 8-second preview, whether it ends
+ * with the video, and "remember my choice". One sheet instead of a chain of questions.
+ */
 @Composable
-private fun SongOfferDialog(offer: EditorViewModel.SongOffer, onAnswer: (EditorViewModel.SongStart?, Boolean) -> Unit) {
-    when (offer) {
-        is EditorViewModel.SongOffer.Style -> {
-            fun clockOf(sec: Double) = "%d:%02d".format(sec.toInt() / 60, sec.toInt() % 60)
-            val f = offer.found
-            val options = buildList {
-                f.buildUpSec?.let { add(Triple(EditorViewModel.SongStart.BUILD_UP, "Build-up into the chorus", "From ${clockOf(it)}: the quiet lift, then the chorus hits")) }
-                f.choruses.getOrNull(0)?.let { add(Triple(EditorViewModel.SongStart.CHORUS_1, "Chorus 1", "From ${clockOf(it)}: the first chorus")) }
-                f.choruses.getOrNull(1)?.let { add(Triple(EditorViewModel.SongStart.CHORUS_2, "Chorus 2", "From ${clockOf(it)}: often bigger, sometimes softer")) }
-            }
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { onAnswer(null, false) },
-                title = { Text("Where should the song start?") },
-                text = {
-                    androidx.compose.foundation.layout.Column {
-                        options.forEach { (start, name, line) ->
-                            androidx.compose.foundation.layout.Column(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                    .clickable { onAnswer(start, true) }
-                                    .padding(vertical = 10.dp, horizontal = 8.dp),
-                            ) {
-                                Text(name, style = Type.BodyStrong)
-                                Text(line, style = Type.Small)
-                            }
-                        }
+private fun SongSheet(
+    offer: EditorViewModel.SongOffer,
+    remembered: Boolean,
+    onUse: (EditorViewModel.SongStart?, Boolean, Boolean) -> Unit,
+    onKeep: () -> Unit,
+    onForget: () -> Unit,
+) {
+    val f = offer.found
+    val options = buildList {
+        f.buildUpSec?.let { add(Triple(EditorViewModel.SongStart.BUILD_UP, it, "Build-up" to "The quiet lift, then the chorus hits")) }
+        f.choruses.getOrNull(0)?.let { add(Triple(EditorViewModel.SongStart.CHORUS_1, it, "Chorus 1" to "Straight into the first chorus")) }
+        f.choruses.getOrNull(1)?.let { add(Triple(EditorViewModel.SongStart.CHORUS_2, it, "Chorus 2" to "Often bigger, sometimes softer")) }
+    }
+    var pick by remember { mutableStateOf(options.firstOrNull { it.first == EditorViewModel.SongStart.CHORUS_1 }?.first ?: options.firstOrNull()?.first) }
+    var fit by remember { mutableStateOf(true) }
+    var rememberIt by remember { mutableStateOf(false) }
+    var previewing by remember { mutableStateOf<EditorViewModel.SongStart?>(null) }
+    val player = remember { android.media.MediaPlayer() }
+    val scope = rememberCoroutineScope()
+    var stopJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { runCatching { player.release() } } }
+    fun stopPreview() {
+        stopJob?.cancel()
+        runCatching { if (player.isPlaying) player.pause() }
+        previewing = null
+    }
+    fun preview(start: EditorViewModel.SongStart, atSec: Double) {
+        if (previewing == start) { stopPreview(); return }
+        stopPreview()
+        runCatching {
+            player.reset()
+            player.setDataSource(offer.path)
+            player.prepare()
+            player.seekTo((atSec * 1000).toInt())
+            player.start()
+            previewing = start
+            stopJob = scope.launch { kotlinx.coroutines.delay(8_000); stopPreview() }
+        }
+    }
+    fun clockOf(sec: Double) = "%d:%02d".format(sec.toInt() / 60, sec.toInt() % 60)
+
+    BackHandler { stopPreview(); onKeep() }
+    Box(
+        Modifier.fillMaxSize().background(Color(0x99000000)).clickable { stopPreview(); onKeep() },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(Palette.Timeline)
+                .clickable(enabled = true) {}.navigationBarsPadding().padding(16.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).clip(CircleShape).background(Palette.DockText.copy(alpha = 0.3f)))
+            Spacer(Modifier.height(12.dp))
+            Text("Where should the song start?", style = Type.BodyStrong.copy(fontSize = 17.sp))
+            Text("AI Reff listened on your phone. Tap ▶ to hear each one.", style = Type.Small)
+            Spacer(Modifier.height(10.dp))
+            options.forEach { (start, at, words) ->
+                val on = pick == start
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
+                        .border(if (on) 2.dp else 1.dp, if (on) Palette.Accent else Palette.DockText.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                        .background(if (on) Palette.Accent.copy(alpha = 0.10f) else Color.Transparent)
+                        .clickable { pick = start }.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${words.first} · ${clockOf(at)}", style = Type.BodyStrong)
+                        Text(words.second, style = Type.Small)
                     }
-                },
-                confirmButton = {},
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(null, false) }) { Text("I'll set it myself") } },
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(if (previewing == start) Palette.Accent else Palette.Chip)
+                            .clickable { preview(start, at) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Glyph(
+                            if (previewing == start) LucideIcons.Pause else LucideIcons.Play,
+                            if (previewing == start) Palette.OnAccent else Palette.Text,
+                            size = 18.dp,
+                            description = if (previewing == start) "Stop preview" else "Preview ${words.first}",
+                        )
+                    }
+                }
+            }
+            if (offer.fitOffered) {
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { fit = !fit }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Match the video's length", style = Type.BodyStrong)
+                        Text("Ends where your video ends, fading out", style = Type.Small)
+                    }
+                    androidx.compose.material3.Switch(checked = fit, onCheckedChange = { fit = it })
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { rememberIt = !rememberIt }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Checkbox(checked = rememberIt, onCheckedChange = { rememberIt = it })
+                Column(Modifier.weight(1f)) {
+                    Text("Remember my choice", style = Type.BodyStrong)
+                    Text("Next songs start the same way without asking. AI Reff on a song still asks.", style = Type.Small)
+                }
+            }
+            if (remembered) {
+                Text(
+                    "Ask me every time again",
+                    style = Type.Small.copy(color = Palette.AccentInk),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onForget() }.padding(vertical = 6.dp),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(Palette.Accent)
+                    .clickable { stopPreview(); onUse(pick, fit, rememberIt) },
+                contentAlignment = Alignment.Center,
+            ) { Text("Use this", style = Type.BodyStrong.copy(color = Palette.OnAccent)) }
+            Text(
+                "Keep the song as it is",
+                style = Type.Small.copy(color = Palette.Text),
+                modifier = Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(8.dp))
+                    .clickable { stopPreview(); onKeep() }.padding(horizontal = 12.dp, vertical = 12.dp),
             )
         }
-        is EditorViewModel.SongOffer.FitVideo -> androidx.compose.material3.AlertDialog(
-            onDismissRequest = { onAnswer(null, false) },
-            title = { Text("Match the video's length?") },
-            text = { Text("The song ends where your video ends, with a short fade out.") },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(null, true) }) { Text("Yes") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(null, false) }) { Text("I'll set it myself") } },
-        )
     }
 }

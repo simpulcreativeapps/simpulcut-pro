@@ -288,7 +288,11 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                     .onSuccess { timeline = it }
                 // What the project was opened for still has to happen: a project edited earlier in
                 // this session and picked in Templates > Create only opened, without the Save as
-                // template dialog (simpul-bugs #24).
+                // template dialog (simpul-bugs #24). Only when it was really closed and opened again:
+                // the screen being made again (rotation, theme, language) calls open() too, and must
+                // not add the same media twice.
+                if (!closedSinceOpen) return@launch
+                closedSinceOpen = false
                 when {
                     incoming.isEmpty() -> { if (then != null) openTool(then) }
                     then == "collage" -> startCollage(incoming)
@@ -1241,47 +1245,48 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
      * keeping its place on the timeline and its length where the song allows.
      */
     /**
-     * What to do with a song just added or swapped in: where it starts (the build-up, chorus 1 or
-     * chorus 2), then whether it ends with the video. Short sounds and effects are left alone.
-     * Shown by the editor as one question at a time.
+     * The song sheet: after AI Reff listened to a song, one sheet asks where it starts (build-up,
+     * chorus 1 or chorus 2, each with a preview) and whether it ends with the video. Short sounds
+     * and effects are left alone. [fitOffered]: the project has a video to match.
      */
-    sealed interface SongOffer {
-        val clipId: String
-        /** [askFit]: after the pick, ask about the video's length too (a song just added). */
-        data class Style(
-            override val clipId: String,
-            val found: io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.Result,
-            val askFit: Boolean,
-        ) : SongOffer
-        data class FitVideo(override val clipId: String) : SongOffer
-    }
+    data class SongOffer(
+        val clipId: String,
+        val path: String,
+        val found: io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.Result,
+        val fitOffered: Boolean,
+    )
     var songOffer: SongOffer? by mutableStateOf(null)
 
-    /** Where a song can start, from [SongOffer.Style]. */
+    /** Where a song can start, from [SongOffer]. */
     enum class SongStart { BUILD_UP, CHORUS_1, CHORUS_2 }
+
+    private val songPrefs get() = getApplication<android.app.Application>().getSharedPreferences("song_start", android.content.Context.MODE_PRIVATE)
+
+    /** The choice to use without asking, when the user ticked "Remember my choice"; null asks. */
+    val rememberedSongChoice: Pair<SongStart, Boolean>?
+        get() = songPrefs.getString("start", null)?.let { name ->
+            runCatching { SongStart.valueOf(name) }.getOrNull()?.let { it to songPrefs.getBoolean("fit", true) }
+        }
+
+    /** Asks again next time a song is added. */
+    fun forgetSongChoice() = songPrefs.edit().clear().apply()
 
     private fun autoChorus(clip: ClipView) {
         val songUs = (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
         if (clip.mediaDurationUs >= songUs) analyzeSong(clip, auto = true)
     }
 
-    /** AI Reff: listens to the song in [clip] (simpul-bugs #26), then asks where it should start. */
+    /** AI Reff: listens to the song in [clip] (simpul-bugs #26), then always shows the song sheet. */
     fun jumpToChorus(clip: ClipView) = analyzeSong(clip, auto = false)
 
-    /** AI Reff listening to a song: shown as a progress card (until hidden) and in Running processes. */
-    data class SongAnalysis(val clipId: String, val fraction: Float, val stage: String, val hidden: Boolean = false)
+    /** AI Reff listening to a song: a small pill over the preview, and in Running processes. */
+    data class SongAnalysis(val clipId: String, val fraction: Float, val stage: String)
     var songAnalysis: SongAnalysis? by mutableStateOf(null)
     private var songCancel: java.util.concurrent.atomic.AtomicBoolean? = null
 
     /** Stops AI Reff listening; the song stays as it is. */
     fun cancelSongAnalysis() {
         songCancel?.set(true)
-    }
-
-    /** Hides the progress card; the work goes on and stays in Running processes. */
-    fun hideSongAnalysis() {
-        songAnalysis = songAnalysis?.copy(hidden = true)
-        io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.setTaskMinimized(AI_REFF_TASK, true)
     }
 
     private fun analyzeSong(clip: ClipView, auto: Boolean) {
@@ -1297,10 +1302,6 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             category = io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AI_EFFECT,
             cancel = { cancelled.set(true) },
         )
-        monitor.setTaskActions(AI_REFF_TASK, onRestore = {
-            songAnalysis = songAnalysis?.copy(hidden = false)
-            monitor.setTaskMinimized(AI_REFF_TASK, false)
-        })
         viewModelScope.launch {
             var lastUi = 0L
             val found = withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -1329,12 +1330,11 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             val current = this@EditorViewModel.clip(clip.id)
             if (current == null || current.path != clip.path) return@launch
             if (found == null) {
-                if (auto) {
-                    message = "Couldn't find a chorus; the song starts at the beginning"
-                    if (videoEndUs() > 0) songOffer = SongOffer.FitVideo(clip.id)
-                } else {
-                    val shortSong = clip.mediaDurationUs in 1 until (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
-                    message = if (shortSong) "This sound is too short to have a chorus" else "Couldn't find a chorus in this song"
+                val shortSong = clip.mediaDurationUs in 1 until (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
+                message = when {
+                    auto -> "Couldn't find a chorus; the song starts at the beginning"
+                    shortSong -> "This sound is too short to have a chorus"
+                    else -> "Couldn't find a chorus in this song"
                 }
                 return@launch
             }
@@ -1342,28 +1342,47 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 "chorus",
                 "AI Reff choruses=${found.choruses.joinToString { "%.1f".format(it) }} buildUp=${found.buildUpSec?.let { "%.1f".format(it) }} confidence=${"%.2f".format(found.confidence)}",
             )
-            songOffer = SongOffer.Style(clip.id, found, askFit = auto)
+            val offer = SongOffer(clip.id, clip.path, found, fitOffered = videoEndUs() > clip.startUs)
+            // the sheet plays previews: the editor's own playback stops so the two don't overlap
+            if (playing) stop()
+            val remembered = rememberedSongChoice
+            if (auto && remembered != null) {
+                songOffer = offer
+                applySongChoice(remembered.first, remembered.second, remember = false)
+            } else {
+                songOffer = offer
+            }
         }
     }
 
-    /** The answer to [songOffer]: a start for [SongOffer.Style], yes or no for [SongOffer.FitVideo]; null is "I'll set it myself". */
-    fun answerSongOffer(start: SongStart?, yes: Boolean) {
+    /**
+     * The song sheet's answer: [start] (null keeps the song where it is), [fit] ends it with the
+     * video; [remember] uses the same answer for the next songs without asking.
+     */
+    fun applySongChoice(start: SongStart?, fit: Boolean, remember: Boolean) {
         val offer = songOffer ?: return
         songOffer = null
+        if (remember && start != null) songPrefs.edit().putString("start", start.name).putBoolean("fit", fit).apply()
         val clip = clip(offer.clipId) ?: return
-        when (offer) {
-            is SongOffer.Style -> {
-                val next = { if (offer.askFit && videoEndUs() > 0) songOffer = SongOffer.FitVideo(offer.clipId) }
-                val at = when (start) {
-                    SongStart.BUILD_UP -> offer.found.buildUpSec
-                    SongStart.CHORUS_1 -> offer.found.choruses.getOrNull(0)
-                    SongStart.CHORUS_2 -> offer.found.choruses.getOrNull(1)
-                    null -> null
-                }
-                if (at != null && start != null) startSongAt(clip, at, offer.found.songSec, start, next) else next()
-            }
-            is SongOffer.FitVideo -> if (yes) fitToVideo(clip)
+        val thenFit = { if (fit && offer.fitOffered) this@EditorViewModel.clip(offer.clipId)?.let { fitToVideo(it) } }
+        val at = when (start) {
+            // a remembered start this song lacks falls back to chorus 1
+            SongStart.BUILD_UP -> offer.found.buildUpSec ?: offer.found.choruses.getOrNull(0)
+            SongStart.CHORUS_1 -> offer.found.choruses.getOrNull(0)
+            SongStart.CHORUS_2 -> offer.found.choruses.getOrNull(1) ?: offer.found.choruses.getOrNull(0)
+            null -> null
         }
+        val used = when {
+            start == SongStart.BUILD_UP && offer.found.buildUpSec == null -> SongStart.CHORUS_1
+            start == SongStart.CHORUS_2 && offer.found.choruses.size < 2 -> SongStart.CHORUS_1
+            else -> start
+        }
+        if (at != null && used != null) startSongAt(clip, at, offer.found.songSec, used, thenFit) else thenFit()
+    }
+
+    /** Closes the song sheet without changing the song. */
+    fun dismissSongOffer() {
+        songOffer = null
     }
 
     /** Where the main track's last clip ends, or 0 with no video. */
@@ -1458,7 +1477,11 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     }
 
     /** Saves now and lets the player go; a project left with nothing on it is deleted. */
+    /** close() ran since the last open(): the next open() is a real reopen, not the screen being made again. */
+    private var closedSinceOpen = false
+
     suspend fun close() {
+        closedSinceOpen = true
         saveJob?.cancel()
         lastFrame = null
         runCatching {
