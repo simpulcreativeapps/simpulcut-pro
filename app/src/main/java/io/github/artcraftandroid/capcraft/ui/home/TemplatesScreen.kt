@@ -639,7 +639,7 @@ private fun CommunityDetail(c: CommunityTemplate, onDismiss: () -> Unit, onUse: 
     DetailSheet(onDismiss) {
         DetailHeader(c.name, "${c.line()} · by ${c.author.ifBlank { "Anonymous" }}", null, c.strip())
         Text(
-            "Made by someone in the community. It comes with no videos, photos or music: you add your own.",
+            if (c.id < 0) "Made by SimpulCut. It comes with no videos, photos or music: you add your own." else "Made by someone in the community. It comes with no videos, photos or music: you add your own.",
             style = txt(13f, color = CurrentSimpulSurfacePalette.muted),
         )
         Spacer(Modifier.height(12.dp))

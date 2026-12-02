@@ -22,7 +22,10 @@ object ChorusFinder {
     private const val TARGET_RATE = 11025
     private const val FFT = 2048
 
-    data class Result(val startSec: Double, val confidence: Double)
+    data class Result(val startSec: Double, val confidence: Double, val songSec: Double)
+
+    /** Songs shorter than this have no chorus to find. */
+    const val MIN_SONG_SEC = 30.0
 
     /** [path] a local audio or video file; null when it cannot be read or is too short. */
     fun find(path: String, windowSec: Double = 15.0, cancelled: () -> Boolean = { false }): Result? {
@@ -98,6 +101,12 @@ object ChorusFinder {
             if (score > bestScore) { bestScore = score; bestIdx = s }
         }
         if (bestIdx < 0) return null
+        // A chorus comes back several times and the last one is often the loudest; the first one
+        // that scores nearly as well is the one people know and use.
+        for (s in introFrames until bestIdx) {
+            val score = 0.45 * winE[s] + 0.55 * rep[s]
+            if (score >= bestScore * 0.93) { bestIdx = s; bestScore = score; break }
+        }
         // land on a loudness rise just before, so the cut starts on the chorus's first beat
         var start = bestIdx
         val look = (2.0 / FRAME_SEC).toInt()
@@ -106,7 +115,7 @@ object ChorusFinder {
             val rise = energy[s] - energy[s - 1]
             if (rise > steepest) { steepest = rise; start = s }
         }
-        return Result(start * FRAME_SEC, bestScore.coerceIn(0.0, 1.0))
+        return Result(start * FRAME_SEC, bestScore.coerceIn(0.0, 1.0), samples.size.toDouble() / rate)
     }
 
     /** Decodes the first audio track to mono 16-bit, decimated to about [TARGET_RATE]. */

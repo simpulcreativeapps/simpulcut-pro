@@ -1217,7 +1217,11 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 runCatching { io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.find(clip.path) }.getOrNull()
             }
             busy = null
-            if (found == null) { message = "Couldn't find a chorus in this song"; return@launch }
+            if (found == null) {
+                val shortSong = clip.mediaDurationUs in 1 until (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
+                message = if (shortSong) "This sound is too short to have a chorus" else "Couldn't find a chorus in this song"
+                return@launch
+            }
             val speed = clip.speed.takeIf { it > 0 } ?: 1.0
             val shift = (found.startSec - clip.sourceStartUs / 1e6) / speed
             if (kotlin.math.abs(shift) < 0.25) { message = "Already on the chorus"; return@launch }
@@ -1233,8 +1237,18 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                         org.json.JSONArray().put(JSONObject().put("clipId", clip.id).put("start", start).put("trackId", clip.trackId)),
                     ),
                 )
-            // a forward jump shortens the clip; grow the tail back as far as the song goes
-            if (shift > 0) batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", shift))
+            // a forward jump shortens the clip; grow the tail back, but never past the song's end
+            // (the engine lets a tail run on into silence)
+            if (shift > 0) {
+                val songSec = if (clip.mediaDurationUs > 0) clip.mediaDurationUs / 1e6 else found.songSec
+                val left = (songSec - found.startSec) / speed
+                val now = clip.durationUs / 1e6 - shift
+                val grow = minOf(shift, left - now)
+                if (grow > 0.05) batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", grow))
+            } else {
+                // a backward jump lengthens the head; take the same off the tail so the length stays
+                batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", shift))
+            }
             edit { applyBatch(org.json.JSONArray().put(JSONObject().put("op", "batch").put("commands", batch)).toString()) }
             message = "Song starts at the chorus (${clock(found.startSec)}). Undo to go back"
         }
