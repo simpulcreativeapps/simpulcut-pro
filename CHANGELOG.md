@@ -7,9 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## [0.3.1-beta] — 2026-11-29 (`versionCode = 31000`)
+## [0.3.1-beta] — 2026-12-02 (`versionCode = 31000`)
+
+### Added
+- **Run in background.** A new Settings row (also found by searching "background", "baterai", "render", "download") asks Android to stop putting SimpulCut to sleep, so exports, renders and downloads keep going while the screen is off or another app is open. Its toggle shows the current state when you come back.
+- **"Keep running in the background?" instead of a false crash report.** When Android closed SimpulCut in the background to free memory, the app no longer shows a crash report on the next launch; it offers the background setting instead (at most once a week, and never once it is allowed).
+- **Report a problem from the editor** (Tools ▾, last item, below a divider). The report sheet opens with the app's log already ticked; it can be viewed or unticked before sending.
+- **Starter templates** (simpul-bugs #24): five ready-made templates (Quick 3 clips, Story 15 s, Highlight 5 clips, Before and after, Fast cuts 10 clips) are always in Community, also offline. Someone with no templates of their own opens on Community.
 
 ### Fixed
+- **Preview froze after AutoCut** until the app was restarted (simpul-bugs #18). After AutoCut, AI tools, or undo/redo swap the timeline, the player now seeks so it shows the new cut.
+- **Background low-memory closures are not reported as crashes** (simpul-bugs #14, #16, #17, #20, #22, #23, #25: all were Android closing the app while it was in the background). Only a low-memory closure while the app was on screen is still reported.
+- **Bug reports carry the log of the session where the problem happened.** The log now comes from the log file, which keeps earlier sessions, instead of only the current session's memory, which was nearly empty when people restarted before reporting.
 - **Downloads and updates work on networks whose DNS can't find our servers.** Some providers' DNS answers nothing (or a blocked address such as `0.0.0.0`) for `raw.githubusercontent.com` and the GitHub / Hugging Face download hosts, so the update check failed with *Unable to resolve host* and model downloads stopped. Every HTTPS request now goes through OkHttp with a resolver that asks the phone's DNS first and, when it finds nothing usable, DNS-over-HTTPS (Cloudflare `1.1.1.1` / `1.0.0.1`, then Google `8.8.8.8` / `8.8.4.4`, reached by IP), caching answers for their TTL. The engine's downloads (Rust, ureq) use the same fallback. Only the address changes: TLS still uses the real host name for SNI and certificate checks.
 - **Update manifest mirrors.** The signed update manifest is read from `raw.githubusercontent.com`, then jsDelivr's mirror of the same repository, then the GitHub API. Every copy must pass the signature check, and a copy older than the last one seen is ignored, so a lagging CDN can never roll updates back.
 - **Retries.** A request that fails before reaching the server (name not found, connection refused, connect timeout) is tried three times with a short pause; downloads still resume from where they stopped.

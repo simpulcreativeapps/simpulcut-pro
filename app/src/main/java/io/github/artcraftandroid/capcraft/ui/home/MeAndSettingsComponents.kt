@@ -1353,12 +1353,14 @@ fun ReportBugSheet(
     onDismiss: () -> Unit,
     onMessage: (String) -> Unit,
     onOpenLogTools: () -> Unit,
+    /** Ticks "include log" from the start (the editor's report); the user can still untick it. */
+    logOnByDefault: Boolean = false,
 ) {
     val context = LocalContext.current
     val surface = CurrentSimpulSurfacePalette
     val scope = rememberCoroutineScope()
     var description by remember { mutableStateOf("") }
-    var includeLog by remember { mutableStateOf(false) }
+    var includeLog by remember { mutableStateOf(logOnByDefault) }
     var showLog by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
     val logPreview = remember(includeLog) {

@@ -134,14 +134,21 @@ fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () 
     val mine by produceState<List<TemplateSummary>?>(null, refreshKey) {
         value = withContext(Threads.thumbnails) { runCatching { listTemplates() }.getOrDefault(emptyList()) }
     }
+    // Someone with no templates of their own starts on the ready-made ones.
+    var openedOnce by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(mine) {
+        val m = mine ?: return@LaunchedEffect
+        if (!openedOnce) { openedOnce = true; if (m.isEmpty()) tab = 1 }
+    }
     var community by remember { mutableStateOf<List<CommunityTemplate>?>(null) }
     var communityError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(tab, refreshKey) {
         if (tab == 1) {
             communityError = null
+            if (community == null) community = TemplateCommunity.starters
             TemplateCommunity.list()
-                .onSuccess { community = it }
-                .onFailure { communityError = "Community templates need an internet connection."; if (community == null) community = emptyList() }
+                .onSuccess { community = TemplateCommunity.starters + it }
+                .onFailure { communityError = "Community templates need an internet connection."; if (community == null) community = TemplateCommunity.starters }
         }
     }
 

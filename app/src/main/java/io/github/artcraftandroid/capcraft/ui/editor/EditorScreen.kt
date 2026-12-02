@@ -93,6 +93,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
     var exportMinimized by remember { mutableStateOf(false) }
     var nerdStatsSheet by remember { mutableStateOf(false) }
     var toolsMenuSheet by remember { mutableStateOf(false) }
+    var reportSheet by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.open(incoming, then) }
     // the picker marks what this project holds already
     androidx.compose.runtime.DisposableEffect(path) {
@@ -216,7 +217,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
         if (vm.recording && vm.prompter.isNotBlank()) Teleprompter(vm.prompter)
         if (vm.toolSearch) ToolSearch(vm) { vm.toolSearch = false }
         if (vm.fullscreen) FullscreenPreview(vm)
-        if (vm.exportSheet || vm.previewScaleSheet || toolsMenuSheet || nerdStatsSheet) {
+        if (vm.exportSheet || vm.previewScaleSheet || toolsMenuSheet || nerdStatsSheet || reportSheet) {
             // a sheet owns the bottom of the screen: the update banner waits until it is closed
             io.github.artcraftandroid.capcraft.ui.common.HoldUpdateBanner()
         }
@@ -231,6 +232,18 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
                     toolsMenuSheet = false
                     nerdStatsSheet = true
                 },
+                onReportProblem = { reportSheet = true },
+            )
+        }
+        if (reportSheet) {
+            io.github.artcraftandroid.capcraft.ui.home.ReportBugSheet(
+                onDismiss = { reportSheet = false },
+                onMessage = { vm.message = it },
+                onOpenLogTools = {
+                    reportSheet = false
+                    nerdStatsSheet = true
+                },
+                logOnByDefault = true,
             )
         }
         if (nerdStatsSheet) {
@@ -430,6 +443,7 @@ private fun ToolsDropdownSheet(
     vm: EditorViewModel,
     onDismiss: () -> Unit,
     onOpenNerdStats: () -> Unit,
+    onReportProblem: () -> Unit,
 ) {
     val context = LocalContext.current
     val activeTasks by SystemActivityMonitor.activeTasks.collectAsState()
@@ -537,6 +551,21 @@ private fun ToolsDropdownSheet(
                     zones.indexOf(now) == zones.lastIndex -> null
                     else -> zones[zones.indexOf(now) + 1]
                 }
+            }
+
+            // Help sits last, after a divider, so it never competes with the editing tools.
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.DockText.copy(alpha = 0.12f)))
+            Spacer(Modifier.height(6.dp))
+            ToolsDropdownRow(
+                icon = LucideIcons.Flag,
+                title = "Report a problem",
+                subtitle = "Tell us what went wrong. The app's log is attached so we can fix it faster",
+                badge = null,
+            ) {
+                onDismiss()
+                vm.stop()
+                onReportProblem()
             }
         }
     }

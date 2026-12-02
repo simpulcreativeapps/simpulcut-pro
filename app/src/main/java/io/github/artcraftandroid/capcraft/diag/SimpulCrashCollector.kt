@@ -268,8 +268,17 @@ object SimpulCrashCollector {
                             "UNCAUGHT_EXCEPTION" to "Unexpected Application Crash"
                         ApplicationExitInfo.REASON_ANR ->
                             "ANR_TIMEOUT" to "App Not Responding (ANR)"
+                        // Android closes background apps to free memory all the time;
+                        // that is normal, not a crash. Report it only when the user was
+                        // looking at the app (foreground or visible) when it was closed.
                         ApplicationExitInfo.REASON_LOW_MEMORY ->
-                            "LOW_MEMORY_KILL" to "System Low-Memory Termination"
+                            if (info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) {
+                                "LOW_MEMORY_KILL" to "System Low-Memory Termination"
+                            } else {
+                                // Offer the fix instead: let the app run in the background.
+                                BackgroundRunning.onClosedInBackground(app)
+                                null to null
+                            }
                         else -> null to null
                     }
                     if (crashType != null && crashTitle != null) {

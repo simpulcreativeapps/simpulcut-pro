@@ -236,7 +236,9 @@ internal fun startAutoCut(vm: EditorViewModel, st: AutoCutState, again: Boolean 
                 }
                 if (result != null) {
                     vm.applyView(result)
-                    vm.playhead = 0L
+                    // #18: setting the playhead alone left the player on the old timeline, so the
+                    // preview froze until a restart. Seeking makes the player load the new cut.
+                    vm.scrub(0L)
                 }
                 st.result = result ?: vm.timeline
                 st.summary = summary

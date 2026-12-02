@@ -897,6 +897,7 @@ fun HomeScreen(
         io.github.artcraftandroid.capcraft.diag.SimpulCrashReportDialog(
             onMessage = { message = it },
         )
+        io.github.artcraftandroid.capcraft.diag.BackgroundRunningDialog()
         Toast(message) { message = null }
     }
 }
@@ -2291,6 +2292,7 @@ private fun SettingsScreen(
         SettingHit("language", "Language", listOf("bahasa", "language", "idioma", "english", "indonesia")) { languageExpanded = true },
         SettingHit("scale", "Preview quality (Editor)", listOf("kualitas preview", "preview", "resolusi", "lag", "patah patah", "smooth")) { scaleExpanded = true },
         SettingHit("light", "Lite mode", listOf("mode ringan", "light mode", "hemat", "ram", "memori", "lemot", "lambat", "baterai", "light mode")) {},
+        SettingHit("background", "Run in background", listOf("background", "latar belakang", "baterai", "battery", "render", "export", "download", "tertutup sendiri", "keluar sendiri", "whitelist")) { io.github.artcraftandroid.capcraft.diag.BackgroundRunning.request(context) },
         SettingHit("cache", "Clear cache", listOf("hapus cache", "cache", "penyimpanan", "storage", "ruang", "bersihkan")) {},
         SettingHit("updates", "App updates", listOf("update", "pembaruan", "versi baru", "upgrade", "perbarui")) { updatesExpanded = true },
         SettingHit("feature", "Request a Feature", listOf("saran", "fitur baru", "request", "ide", "feedback", "masukan")) { onFeatureRequest() },
@@ -2445,6 +2447,40 @@ private fun SettingsScreen(
                     }
                     Spacer(Modifier.width(10.dp))
                     SimpulTogglePill(on = lightOn)
+                }
+
+                Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Home.Hairline))
+
+                // Run in background (battery optimization whitelist); re-checked when the user comes back.
+                var bgAllowed by remember { mutableStateOf(io.github.artcraftandroid.capcraft.diag.BackgroundRunning.isAllowed(context)) }
+                val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+                androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                    val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+                        if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                            bgAllowed = io.github.artcraftandroid.capcraft.diag.BackgroundRunning.isAllowed(context)
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(obs)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { io.github.artcraftandroid.capcraft.diag.BackgroundRunning.request(context) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Glyph(LucideIcons.Play, Palette.AccentInk, size = 18.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Run in background", style = ink(15f, FontWeight.SemiBold))
+                        Text(
+                            "So exports, renders and downloads keep going when the screen is off or you switch apps.",
+                            style = ink(11.5f, color = Home.Muted),
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    SimpulTogglePill(on = bgAllowed)
                 }
 
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Home.Hairline))

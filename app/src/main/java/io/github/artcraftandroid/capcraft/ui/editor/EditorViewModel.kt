@@ -1186,6 +1186,13 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     fun applyView(view: TimelineView, select: String? = null) {
         timeline = view
         if (select != null) selected = select
+        // The timeline was swapped from outside (AutoCut, AI tools, undo): seek so the player
+        // drops frames of the old timeline instead of freezing on them (#18).
+        if (!playing) {
+            playhead = playhead.coerceIn(0L, view.durationUs.coerceAtLeast(0L))
+            val at = playhead
+            viewModelScope.launch(Threads.commands) { runCatching { seek(at) } }
+        }
         scheduleSave()
     }
 

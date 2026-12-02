@@ -231,7 +231,17 @@ object SimpulLogManager {
         val version = versionName.filter { it.isLetterOrDigit() || it in ".+-" }.take(32).ifBlank { "0" }
         val stampRe = Regex("""^(\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}) (.*)$""")
         val out = ArrayList<String>()
-        for (raw in ring.toList().takeLast(maxLines * 2)) {
+        // The log file keeps earlier sessions too: people often restart the app before reporting,
+        // and the in-memory log then only holds the new session's first lines (#18, #24).
+        val fromFile = runCatching {
+            val d = dir ?: return@runCatching emptyList<String>()
+            val lines = ArrayList<String>()
+            File(d, "simpulcut.log.1").takeIf { it.exists() }?.let { lines += it.readLines() }
+            File(d, "simpulcut.log").takeIf { it.exists() }?.let { lines += it.readLines() }
+            lines.takeLast(maxLines * 3)
+        }.getOrDefault(emptyList())
+        val source = if (fromFile.size > 10) fromFile else ring.toList().takeLast(maxLines * 2)
+        for (raw in source) {
             val first = raw.lineSequence().firstOrNull()?.trim().orEmpty()
             val m = stampRe.matchEntire(first) ?: continue
             val epoch = runCatching { parse.parse("$year ${m.groupValues[1]}")!!.time / 1000 }.getOrNull() ?: continue

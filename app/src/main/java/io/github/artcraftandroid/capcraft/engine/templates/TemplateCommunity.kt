@@ -105,6 +105,53 @@ object TemplateCommunity {
         }
     }
 
+    /**
+     * Starter templates that ship with the app, so the Templates screen is never empty
+     * on a new phone or offline. Negative ids keep them apart from the server's.
+     */
+    val starters: List<CommunityTemplate> by lazy {
+        listOf(
+            starter(-1, "Quick 3 clips", listOf(3.0, 3.0, 3.0), fade = 0.3),
+            starter(-2, "Story 15 s", listOf(3.0, 3.0, 3.0, 3.0, 3.0), fade = 0.2),
+            starter(-3, "Highlight 5 clips", listOf(2.0, 2.0, 2.0, 2.0, 4.0), fade = 0.0),
+            starter(-4, "Before and after", listOf(4.0, 4.0), fade = 0.5),
+            starter(-5, "Fast cuts 10 clips", List(10) { 1.0 }, fade = 0.0),
+        )
+    }
+
+    private fun starter(id: Long, name: String, durations: List<Double>, fade: Double): CommunityTemplate {
+        fun tracks() = org.json.JSONArray().apply {
+            for (i in 1..4) put(JSONObject().put("id", "T$i").put("muted", false).put("visible", true))
+        }
+        fun video() = JSONObject().put("height", 1920).put("rateDen", 1).put("rateNum", 30).put("width", 1080)
+        val media = org.json.JSONArray()
+        val clips = org.json.JSONArray()
+        var start = 0.0
+        durations.forEachIndexed { i, d ->
+            val n = i + 1
+            media.put(
+                JSONObject().put("audioCodec", JSONObject.NULL)
+                    .put("audioTracks", org.json.JSONArray().put(JSONObject().put("channels", 2).put("codec", "aac").put("index", 1).put("language", "und").put("sampleRate", 48000)))
+                    .put("duration", d).put("frameRate", 30).put("frameRateFraction", "30/1").put("hasAudio", true)
+                    .put("height", 1920).put("id", "m$n").put("kind", "video").put("name", "Clip $n")
+                    .put("path", "").put("placeholder", true).put("videoCodec", JSONObject.NULL).put("width", 1080),
+            )
+            clips.put(
+                JSONObject().put("duration", d).put("fadeIn", if (i == 0) 0.0 else fade).put("fadeOut", if (i == durations.lastIndex) fade else 0.0)
+                    .put("filters", org.json.JSONArray()).put("id", "c$n").put("kind", "video").put("mediaId", "m$n").put("name", "Clip $n")
+                    .put("offsetX", 0).put("offsetY", 0).put("opacity", 1).put("preservePitch", true).put("rotation", 0).put("scale", 1)
+                    .put("sourceStart", 0).put("speed", 1).put("start", start).put("trackId", "T1")
+                    .put("videoEffects", org.json.JSONArray()).put("volume", 1),
+            )
+            start += d
+        }
+        val timeline = JSONObject().put("clips", clips).put("id", "TL1").put("name", "Timeline 1").put("tracks", tracks()).put("video", video())
+        val json = JSONObject().put("activeTimelineId", "TL1").put("clips", clips).put("concat", "0.1.0")
+            .put("fonts", org.json.JSONArray()).put("media", media).put("name", name)
+            .put("timelines", org.json.JSONArray().put(timeline)).put("tracks", tracks()).put("version", 1).put("video", video())
+        return CommunityTemplate(id, name, "SimpulCut", durations.sum(), durations.size, json.toString())
+    }
+
     @Volatile
     private var cache: Pair<Long, List<CommunityTemplate>>? = null
     private const val CACHE_MS = 10 * 60 * 1000L
