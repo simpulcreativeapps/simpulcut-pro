@@ -35,7 +35,6 @@ object ReleaseChangelog {
                 "Downloads and updates work on networks whose DNS can't find our servers, and try again by themselves.",
             ),
         ),
-        ),
         ReleaseEntry(
             versionName = "0.3.0-beta",
             versionCode = 30000,
