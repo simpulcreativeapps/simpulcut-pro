@@ -965,11 +965,14 @@ fun MeCreatorShortcutsCard(
 fun FeatureRequestSheet(
     onDismiss: () -> Unit,
     onMessage: (String) -> Unit,
+    /** Opened from a feature (Template Creator): its topic, ready to add to. */
+    initialCategory: FeatureRequestCategory = FeatureRequestCategory.AI_TOOLS,
+    initialTitle: String = "",
 ) {
     val context = LocalContext.current
     val surface = CurrentSimpulSurfacePalette
-    var selectedCategory by remember { mutableStateOf(FeatureRequestCategory.AI_TOOLS) }
-    var titleText by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(initialCategory) }
+    var titleText by remember { mutableStateOf(initialTitle) }
     var descriptionText by remember { mutableStateOf("") }
     var savedRequests by remember { mutableStateOf(FeatureRequestFramework.listSavedRequests(context)) }
     var sending by remember { mutableStateOf(false) }

@@ -128,7 +128,7 @@ private fun CommunityTemplate.line() = "$slots ${if (slots == 1) "slot" else "sl
  * sheet over everything); Create asks Home for the recent-projects sheet. [refreshKey] reloads.
  */
 @Composable
-fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () -> Unit) {
+fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () -> Unit, onBeatCreator: () -> Unit = {}) {
     val s = CurrentSimpulSurfacePalette
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val mine by produceState<List<TemplateSummary>?>(null, refreshKey) {
@@ -193,6 +193,9 @@ fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () 
                     io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.filter("mytemplates", query, all) { io.github.artcraftandroid.capcraft.engine.search.SemanticSearch.Entry(it.path, it.name) }
                 }
                 Grid {
+                    item(key = "beat") {
+                        CreateCard(onBeatCreator, LucideIcons.AudioWaveform, "Your photos and videos, cut on a song's beat", "Template Creator")
+                    }
                     item(key = "create") { CreateCard(onCreate) }
                     when {
                         list == null -> items(2) { LoadingCard() }
@@ -212,6 +215,9 @@ fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () 
                     list == null -> Grid { items(3) { LoadingCard() } }
                     list.isEmpty() -> Empty(communityError ?: "Nothing here yet. Share one of your templates and be the first.")
                     else -> Grid {
+                        item(key = "beat") {
+                            CreateCard(onBeatCreator, LucideIcons.AudioWaveform, "Your photos and videos, cut on a song's beat", "Template Creator")
+                        }
                         items(list, key = { it.id }) { c ->
                             GridCard(c.name, c.line(), null, c.strip(), c.author.ifBlank { "Anonymous" }) { onPick(TemplateEntry.Community(c)) }
                         }
@@ -225,7 +231,12 @@ fun TemplatesTab(refreshKey: Int, onPick: (TemplateEntry) -> Unit, onCreate: () 
 private val CardArt = Modifier.fillMaxWidth().aspectRatio(0.62f)
 
 @Composable
-private fun CreateCard(onClick: () -> Unit) {
+private fun CreateCard(
+    onClick: () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = LucideIcons.Plus,
+    line: String = "Make one from a video you edited",
+    title: String = "New template",
+) {
     val s = CurrentSimpulSurfacePalette
     Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Box(
@@ -234,14 +245,14 @@ private fun CreateCard(onClick: () -> Unit) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(10.dp)) {
                 Box(Modifier.size(44.dp).clip(CircleShape).background(s.accent), contentAlignment = Alignment.Center) {
-                    Glyph(LucideIcons.Plus, s.onAccent, size = 22.dp)
+                    Glyph(icon, s.onAccent, size = 22.dp)
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Make one from a video you edited", style = txt(12f, color = s.muted), maxLines = 3)
+                Text(line, style = txt(12f, color = s.muted), maxLines = 3)
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text("New template", style = txt(13f, FontWeight.Medium), maxLines = 1)
+        Text(title, style = txt(13f, FontWeight.Medium), maxLines = 1)
     }
 }
 

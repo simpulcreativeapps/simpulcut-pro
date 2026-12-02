@@ -419,6 +419,7 @@ fun HomeScreen(
     var audioTools by remember { mutableStateOf(false) }
     var photoTools by remember { mutableStateOf(false) }
     var templateCreate by remember { mutableStateOf(false) }
+    var beatCreator by remember { mutableStateOf(false) }
     var templatePick by remember { mutableStateOf<TemplateEntry?>(null) }
     // Shoot and record: the phone's camera records into our cache, and what it records starts a project
     val homeContext = LocalContext.current
@@ -580,6 +581,7 @@ fun HomeScreen(
                         refreshKey = refresh,
                         onPick = { templatePick = it },
                         onCreate = { templateCreate = true },
+                        onBeatCreator = { beatCreator = true },
                     )
                     3 -> PhotoTab(
                         projects = projects.orEmpty(),
@@ -674,6 +676,13 @@ fun HomeScreen(
                 audioTools = false
                 shortcut(id, videoOnly = true)
             }
+        }
+        if (beatCreator) {
+            TemplateCreatorScreen(
+                onClose = { beatCreator = false },
+                onOpen = { path -> beatCreator = false; refresh++; edit(path, emptyList(), null) },
+                onMessage = { message = it },
+            )
         }
         if (templateCreate) {
             CreateTemplateSheet(projects.orEmpty(), onDismiss = { templateCreate = false }) { p ->
