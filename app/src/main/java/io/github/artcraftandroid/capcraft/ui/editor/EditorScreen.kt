@@ -224,6 +224,9 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
         if (vm.exportSheet) ExportSheet(vm, onExport = ::export)
         if (vm.previewScaleSheet) PreviewScaleSheet(vm)
         if (SaveTemplateRequest.open) SaveTemplateDialog(vm) { SaveTemplateRequest.open = false }
+        vm.songAnalysis?.takeIf { !it.hidden }?.let { a ->
+            SongAnalysisDialog(a, onHide = vm::hideSongAnalysis, onCancel = vm::cancelSongAnalysis)
+        }
         vm.songOffer?.let { offer -> SongOfferDialog(offer, onAnswer = vm::answerSongOffer) }
         if (toolsMenuSheet) {
             ToolsDropdownSheet(
@@ -1250,20 +1253,66 @@ internal fun MinimizedPanelChip(vm: EditorViewModel, modifier: Modifier) {
 }
 
 
-/** Asked after a song is added: start at the chorus? then end with the video? Yes, or set it yourself. */
+/** AI Reff at work: what it is doing and how far it got; Hide keeps it going in Running processes. */
 @Composable
-private fun SongOfferDialog(offer: EditorViewModel.SongOffer, onAnswer: (Boolean) -> Unit) {
-    val (title, body) = when (offer) {
-        is EditorViewModel.SongOffer.Chorus ->
-            "Start the song at the chorus?" to "AI Reff finds the chorus (reff) on your phone and starts the song there."
-        is EditorViewModel.SongOffer.FitVideo ->
-            "Match the video's length?" to "The song ends where your video ends, with a short fade out."
-    }
+private fun SongAnalysisDialog(a: EditorViewModel.SongAnalysis, onHide: () -> Unit, onCancel: () -> Unit) {
+    val shown by androidx.compose.animation.core.animateFloatAsState(a.fraction, label = "ai-reff")
     androidx.compose.material3.AlertDialog(
-        onDismissRequest = { onAnswer(false) },
-        title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(true) }) { Text("Yes") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(false) }) { Text("I'll set it myself") } },
+        onDismissRequest = onHide,
+        title = { Text("AI Reff") },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                Text("${a.stage}…")
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                Text("${(shown * 100).toInt()}% · on your phone, nothing is uploaded", style = Type.Small)
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onHide) { Text("Hide") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onCancel) { Text("Cancel") } },
     )
+}
+
+/** Asked after a song is added: where it starts (build-up, chorus 1 or 2), then whether it ends with the video. */
+@Composable
+private fun SongOfferDialog(offer: EditorViewModel.SongOffer, onAnswer: (EditorViewModel.SongStart?, Boolean) -> Unit) {
+    when (offer) {
+        is EditorViewModel.SongOffer.Style -> {
+            fun clockOf(sec: Double) = "%d:%02d".format(sec.toInt() / 60, sec.toInt() % 60)
+            val f = offer.found
+            val options = buildList {
+                f.buildUpSec?.let { add(Triple(EditorViewModel.SongStart.BUILD_UP, "Build-up into the chorus", "From ${clockOf(it)}: the quiet lift, then the chorus hits")) }
+                f.choruses.getOrNull(0)?.let { add(Triple(EditorViewModel.SongStart.CHORUS_1, "Chorus 1", "From ${clockOf(it)}: the first chorus")) }
+                f.choruses.getOrNull(1)?.let { add(Triple(EditorViewModel.SongStart.CHORUS_2, "Chorus 2", "From ${clockOf(it)}: often bigger, sometimes softer")) }
+            }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { onAnswer(null, false) },
+                title = { Text("Where should the song start?") },
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        options.forEach { (start, name, line) ->
+                            androidx.compose.foundation.layout.Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                    .clickable { onAnswer(start, true) }
+                                    .padding(vertical = 10.dp, horizontal = 8.dp),
+                            ) {
+                                Text(name, style = Type.BodyStrong)
+                                Text(line, style = Type.Small)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(null, false) }) { Text("I'll set it myself") } },
+            )
+        }
+        is EditorViewModel.SongOffer.FitVideo -> androidx.compose.material3.AlertDialog(
+            onDismissRequest = { onAnswer(null, false) },
+            title = { Text("Match the video's length?") },
+            text = { Text("The song ends where your video ends, with a short fade out.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(null, true) }) { Text("Yes") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(null, false) }) { Text("I'll set it myself") } },
+        )
+    }
 }

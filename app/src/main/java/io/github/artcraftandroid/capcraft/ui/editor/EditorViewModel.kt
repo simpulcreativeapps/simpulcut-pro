@@ -777,6 +777,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             withContext(Threads.commands) { runCatching { play(from) } }
             playbackStartedAtMs = android.os.SystemClock.uptimeMillis()
             playhead = from
+            idleSinceMs = 0L
             playing = true
         }
     }
@@ -797,12 +798,21 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         } else {
             playhead = t
         }
-        val elapsedSinceStartMs = android.os.SystemClock.uptimeMillis() - playbackStartedAtMs
-        if (!isPlaying() && playing && elapsedSinceStartMs > 450L) {
-            // the player stopped by itself after the startup grace window (end of sound, an error)
-            playing = false
+        val nowMs = android.os.SystemClock.uptimeMillis()
+        val elapsedSinceStartMs = nowMs - playbackStartedAtMs
+        if (isPlaying()) {
+            idleSinceMs = 0L
+        } else if (playing && elapsedSinceStartMs > 450L) {
+            // The player stopped by itself (end of sound, an error) only when it stays stopped: it
+            // reports "not playing" for a moment while it opens the next clip's decoder, and taking
+            // that for a stop put the button back to Play mid-video, so Play needed several presses.
+            if (idleSinceMs == 0L) idleSinceMs = nowMs
+            else if (nowMs - idleSinceMs > 1_200L) { playing = false; idleSinceMs = 0L }
         }
     }
+
+    /** When the player was first seen stopped while we were playing; 0 while it plays. */
+    private var idleSinceMs = 0L
 
     /** When the playhead was last scrubbed ([android.os.SystemClock.uptimeMillis]): the monitor reads the light scrub copies until it rests. */
     var scrubbedAt = 0L
@@ -1231,30 +1241,126 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
      * keeping its place on the timeline and its length where the song allows.
      */
     /**
-     * What to do with a song just added or swapped in: first whether it starts at its chorus, then
-     * whether it ends with the video. Short sounds and effects are left alone. Shown by the editor.
+     * What to do with a song just added or swapped in: where it starts (the build-up, chorus 1 or
+     * chorus 2), then whether it ends with the video. Short sounds and effects are left alone.
+     * Shown by the editor as one question at a time.
      */
     sealed interface SongOffer {
         val clipId: String
-        data class Chorus(override val clipId: String) : SongOffer
+        /** [askFit]: after the pick, ask about the video's length too (a song just added). */
+        data class Style(
+            override val clipId: String,
+            val found: io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.Result,
+            val askFit: Boolean,
+        ) : SongOffer
         data class FitVideo(override val clipId: String) : SongOffer
     }
     var songOffer: SongOffer? by mutableStateOf(null)
 
+    /** Where a song can start, from [SongOffer.Style]. */
+    enum class SongStart { BUILD_UP, CHORUS_1, CHORUS_2 }
+
     private fun autoChorus(clip: ClipView) {
         val songUs = (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
-        if (clip.mediaDurationUs >= songUs) songOffer = SongOffer.Chorus(clip.id)
+        if (clip.mediaDurationUs >= songUs) analyzeSong(clip, auto = true)
     }
 
-    /** The answer to [songOffer]: [yes] runs it, else the user sets it themselves. */
-    fun answerSongOffer(yes: Boolean) {
+    /** AI Reff: listens to the song in [clip] (simpul-bugs #26), then asks where it should start. */
+    fun jumpToChorus(clip: ClipView) = analyzeSong(clip, auto = false)
+
+    /** AI Reff listening to a song: shown as a progress card (until hidden) and in Running processes. */
+    data class SongAnalysis(val clipId: String, val fraction: Float, val stage: String, val hidden: Boolean = false)
+    var songAnalysis: SongAnalysis? by mutableStateOf(null)
+    private var songCancel: java.util.concurrent.atomic.AtomicBoolean? = null
+
+    /** Stops AI Reff listening; the song stays as it is. */
+    fun cancelSongAnalysis() {
+        songCancel?.set(true)
+    }
+
+    /** Hides the progress card; the work goes on and stays in Running processes. */
+    fun hideSongAnalysis() {
+        songAnalysis = songAnalysis?.copy(hidden = true)
+        io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor.setTaskMinimized(AI_REFF_TASK, true)
+    }
+
+    private fun analyzeSong(clip: ClipView, auto: Boolean) {
+        if (clip.path.isBlank()) { message = "Add a song first"; return }
+        songCancel?.set(true)
+        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+        songCancel = cancelled
+        songAnalysis = SongAnalysis(clip.id, 0f, "Reading the song")
+        val monitor = io.github.artcraftandroid.capcraft.engine.diagnostics.SystemActivityMonitor
+        val handle = monitor.begin(
+            id = AI_REFF_TASK,
+            name = "AI Reff",
+            category = io.github.artcraftandroid.capcraft.engine.diagnostics.TaskCategory.AI_EFFECT,
+            cancel = { cancelled.set(true) },
+        )
+        monitor.setTaskActions(AI_REFF_TASK, onRestore = {
+            songAnalysis = songAnalysis?.copy(hidden = false)
+            monitor.setTaskMinimized(AI_REFF_TASK, false)
+        })
+        viewModelScope.launch {
+            var lastUi = 0L
+            val found = withContext(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching {
+                    io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.find(
+                        clip.path,
+                        cancelled = { cancelled.get() },
+                        progress = { f, stage ->
+                            val now = android.os.SystemClock.uptimeMillis()
+                            if (now - lastUi > 150 || f >= 1f) {
+                                lastUi = now
+                                handle.progress(f, stage)
+                                viewModelScope.launch {
+                                    if (songCancel === cancelled) songAnalysis = songAnalysis?.copy(fraction = f, stage = stage)
+                                }
+                            }
+                        },
+                    )
+                }.getOrNull()
+            }
+            val wasCancelled = cancelled.get()
+            handle.end(if (wasCancelled) "Cancelled" else if (found != null) "Completed" else "Failed")
+            if (songCancel === cancelled) { songAnalysis = null; songCancel = null }
+            if (wasCancelled) { message = "AI Reff stopped; the song is as it was"; return@launch }
+            // the clip may have changed or gone while we listened; act only on what is still there
+            val current = this@EditorViewModel.clip(clip.id)
+            if (current == null || current.path != clip.path) return@launch
+            if (found == null) {
+                if (auto) {
+                    message = "Couldn't find a chorus; the song starts at the beginning"
+                    if (videoEndUs() > 0) songOffer = SongOffer.FitVideo(clip.id)
+                } else {
+                    val shortSong = clip.mediaDurationUs in 1 until (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
+                    message = if (shortSong) "This sound is too short to have a chorus" else "Couldn't find a chorus in this song"
+                }
+                return@launch
+            }
+            io.github.artcraftandroid.capcraft.diag.SimpulLogManager.event(
+                "chorus",
+                "AI Reff choruses=${found.choruses.joinToString { "%.1f".format(it) }} buildUp=${found.buildUpSec?.let { "%.1f".format(it) }} confidence=${"%.2f".format(found.confidence)}",
+            )
+            songOffer = SongOffer.Style(clip.id, found, askFit = auto)
+        }
+    }
+
+    /** The answer to [songOffer]: a start for [SongOffer.Style], yes or no for [SongOffer.FitVideo]; null is "I'll set it myself". */
+    fun answerSongOffer(start: SongStart?, yes: Boolean) {
         val offer = songOffer ?: return
         songOffer = null
         val clip = clip(offer.clipId) ?: return
         when (offer) {
-            is SongOffer.Chorus -> {
-                val next = { if (videoEndUs() > 0) songOffer = SongOffer.FitVideo(offer.clipId) }
-                if (yes) jumpToChorus(clip, auto = true, onDone = next) else next()
+            is SongOffer.Style -> {
+                val next = { if (offer.askFit && videoEndUs() > 0) songOffer = SongOffer.FitVideo(offer.clipId) }
+                val at = when (start) {
+                    SongStart.BUILD_UP -> offer.found.buildUpSec
+                    SongStart.CHORUS_1 -> offer.found.choruses.getOrNull(0)
+                    SongStart.CHORUS_2 -> offer.found.choruses.getOrNull(1)
+                    null -> null
+                }
+                if (at != null && start != null) startSongAt(clip, at, offer.found.songSec, start, next) else next()
             }
             is SongOffer.FitVideo -> if (yes) fitToVideo(clip)
         }
@@ -1280,59 +1386,50 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         }
     }
 
-    /** [auto]: started by adding a song, so it does not block the screen and stays quiet when nothing is found. */
-    fun jumpToChorus(clip: ClipView, auto: Boolean = false, onDone: () -> Unit = {}) {
-        if (clip.path.isBlank()) { message = "Add a song first"; return }
-        if (auto) message = "Finding the chorus…" else busy = "Finding the chorus…"
-        viewModelScope.launch {
-            val found = withContext(kotlinx.coroutines.Dispatchers.Default) {
-                runCatching { io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.find(clip.path) }.getOrNull()
-            }
-            busy = null
-            // the clip may have changed or gone while we listened; act only on what is still there
-            val current = this@EditorViewModel.clip(clip.id)
-            if (auto && (current == null || current.sourceStartUs != clip.sourceStartUs || current.path != clip.path)) return@launch
-            if (auto && found == null) { message = "Couldn't find a chorus; the song starts at the beginning"; onDone(); return@launch }
-            if (found == null) {
-                val shortSong = clip.mediaDurationUs in 1 until (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
-                message = if (shortSong) "This sound is too short to have a chorus" else "Couldn't find a chorus in this song"
-                return@launch
-            }
-            val speed = clip.speed.takeIf { it > 0 } ?: 1.0
-            val shift = (found.startSec - clip.sourceStartUs / 1e6) / speed
-            if (kotlin.math.abs(shift) < 0.25) { message = if (auto) null else "Already on the chorus"; onDone(); return@launch }
-            io.github.artcraftandroid.capcraft.diag.SimpulLogManager.event(
-                "chorus", "AI Reff at ${"%.1f".format(found.startSec)}s confidence=${"%.2f".format(found.confidence)}",
+    /**
+     * Makes [clip] start [atSec] into its song, keeping its place on the timeline and its length
+     * where the song allows (never past the song's end). One undo step; [onDone] runs after.
+     */
+    private fun startSongAt(clip: ClipView, atSec: Double, songSecFallback: Double, what: SongStart, onDone: () -> Unit) {
+        val s = session ?: return
+        val speed = clip.speed.takeIf { it > 0 } ?: 1.0
+        val shift = (atSec - clip.sourceStartUs / 1e6) / speed
+        val label = when (what) {
+            SongStart.BUILD_UP -> "the build-up"
+            SongStart.CHORUS_1 -> "chorus 1"
+            SongStart.CHORUS_2 -> "chorus 2"
+        }
+        if (kotlin.math.abs(shift) < 0.25) { message = "The song already starts at $label"; onDone(); return }
+        val batch = org.json.JSONArray()
+            .put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "start").put("delta", shift))
+            .put(
+                JSONObject().put("op", "moveClips").put(
+                    "moves",
+                    org.json.JSONArray().put(JSONObject().put("clipId", clip.id).put("start", clip.startUs / 1e6).put("trackId", clip.trackId)),
+                ),
             )
-            val start = clip.startUs / 1e6
-            val batch = org.json.JSONArray()
-                .put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "start").put("delta", shift))
-                .put(
-                    JSONObject().put("op", "moveClips").put(
-                        "moves",
-                        org.json.JSONArray().put(JSONObject().put("clipId", clip.id).put("start", start).put("trackId", clip.trackId)),
-                    ),
-                )
+        if (shift > 0) {
             // a forward jump shortens the clip; grow the tail back, but never past the song's end
             // (the engine lets a tail run on into silence)
-            if (shift > 0) {
-                val songSec = if (clip.mediaDurationUs > 0) clip.mediaDurationUs / 1e6 else found.songSec
-                val left = (songSec - found.startSec) / speed
-                val now = clip.durationUs / 1e6 - shift
-                val grow = minOf(shift, left - now)
-                if (grow > 0.05) batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", grow))
-            } else {
-                // a backward jump lengthens the head; take the same off the tail so the length stays
-                batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", shift))
-            }
-            val sess = session ?: return@launch
+            val songSec = if (clip.mediaDurationUs > 0) clip.mediaDurationUs / 1e6 else songSecFallback
+            val left = (songSec - atSec) / speed
+            val now = clip.durationUs / 1e6 - shift
+            val grow = minOf(shift, left - now)
+            if (grow > 0.05) batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", grow))
+        } else {
+            // a backward jump lengthens the head; take the same off the tail so the length stays
+            batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", shift))
+        }
+        viewModelScope.launch {
             withContext(Threads.commands) {
-                runCatching { sess.applyBatch(org.json.JSONArray().put(JSONObject().put("op", "batch").put("commands", batch)).toString()) }
+                runCatching { s.applyBatch(org.json.JSONArray().put(JSONObject().put("op", "batch").put("commands", batch)).toString()) }
             }.onSuccess { applyView(it) }.onFailure { fail(it); return@launch }
-            message = "Song starts at the chorus (${clock(found.startSec)}). Undo to " + (if (auto) "start from the beginning" else "go back")
+            message = "Song starts at $label (${clock(atSec)}). Undo to go back"
             onDone()
         }
     }
+
+    private val AI_REFF_TASK = "ai-reff"
 
     private fun clock(sec: Double): String {
         val s = sec.toInt()

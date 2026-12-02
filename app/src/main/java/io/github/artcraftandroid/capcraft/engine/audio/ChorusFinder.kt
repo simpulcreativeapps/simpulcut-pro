@@ -22,14 +22,31 @@ object ChorusFinder {
     private const val TARGET_RATE = 11025
     private const val FFT = 2048
 
-    data class Result(val startSec: Double, val confidence: Double, val songSec: Double)
+    /**
+     * [startSec] the chorus to use by default (the first strong one), [choruses] every time it comes
+     * back in order, [buildUpSec] where the lift into the first one starts (null when it opens the song).
+     */
+    data class Result(
+        val startSec: Double,
+        val confidence: Double,
+        val songSec: Double,
+        val choruses: List<Double> = listOf(startSec),
+        val buildUpSec: Double? = null,
+    )
 
     /** Songs shorter than this have no chorus to find. */
     const val MIN_SONG_SEC = 30.0
 
     /** [path] a local audio or video file; null when it cannot be read or is too short. */
-    fun find(path: String, windowSec: Double = 15.0, cancelled: () -> Boolean = { false }): Result? {
-        val pcm = decodeMono(path, cancelled) ?: return null
+    fun find(
+        path: String,
+        windowSec: Double = 15.0,
+        cancelled: () -> Boolean = { false },
+        /** 0..1 and a plain stage name, from the worker thread. */
+        progress: (Float, String) -> Unit = { _, _ -> },
+    ): Result? {
+        progress(0f, "Reading the song")
+        val pcm = decodeMono(path, cancelled) { progress(it * 0.6f, "Reading the song") } ?: return null
         val (samples, rate) = pcm
         val hop = (rate * FRAME_SEC).toInt().coerceAtLeast(1)
         val frames = samples.size / hop
@@ -43,6 +60,7 @@ object ChorusFinder {
         val im = DoubleArray(FFT)
         for (f in 0 until frames) {
             if (cancelled()) return null
+            if (f % 40 == 0) progress(0.6f + 0.2f * f / frames, "Listening to the music")
             val off = f * hop
             var sum = 0.0
             for (i in 0 until FFT) {
@@ -72,6 +90,7 @@ object ChorusFinder {
         val rep = DoubleArray(winE.size)
         for (a in winE.indices step step) {
             if (cancelled()) return null
+            if (a % 20 == 0) progress(0.8f + 0.18f * a / winE.size, "Finding the parts that repeat")
             var best = 0.0
             var b = 0
             while (b < winE.size) {
@@ -101,25 +120,63 @@ object ChorusFinder {
             if (score > bestScore) { bestScore = score; bestIdx = s }
         }
         if (bestIdx < 0) return null
-        // A chorus comes back several times and the last one is often the loudest; the first one
-        // that scores nearly as well is the one people know and use.
-        for (s in introFrames until bestIdx) {
-            val score = 0.45 * winE[s] + 0.55 * rep[s]
-            if (score >= bestScore * 0.93) { bestIdx = s; bestScore = score; break }
+        val bestWin = bestIdx
+
+        // Every time the chorus comes back: windows whose pitch profile follows the best one's
+        // closely and that are nearly as loud, one per stretch of [win] frames.
+        fun simTo(ref: Int, other: Int): Double {
+            var sim = 0.0
+            var i = 0
+            while (i < win) {
+                val x = chroma[ref + i]; val y = chroma[other + i]
+                var d = 0.0
+                for (j in 0 until 12) d += x[j] * y[j]
+                sim += d
+                i += 2
+            }
+            return sim / ((win + 1) / 2)
         }
-        // land on a loudness rise just before, so the cut starts on the chorus's first beat
-        var start = bestIdx
+        // Every time the chorus comes back: windows that score high (loud and repeated), sound like
+        // the best one, and lie at least two windows from another pick, so one long chorus
+        // section (often doubled at the end) counts once.
+        val sims = DoubleArray(winE.size) { if (cancelled()) 0.0 else simTo(bestWin, it) }
+        val scores = DoubleArray(winE.size) { 0.45 * winE[it] + 0.55 * rep[it] }
+        val spacing = win * 2
+        val picks = ArrayList<Int>()
+        val order = scores.indices
+            .filter { it == bestWin || (scores[it] >= bestScore * 0.82 && sims[it] >= 0.6 && winE[it] >= winE[bestWin] * 0.55) }
+            .sortedByDescending { scores[it] }
+        for (s in order) if (picks.none { kotlin.math.abs(it - s) < spacing }) picks += s
+        picks.sort()
+        // intros that only sound like the chorus are not a chorus
+        val choruses = picks.filter { it >= introFrames || it == bestWin }.ifEmpty { listOf(bestWin) }
+
+        // land each one on the loudness rise just before it, so the cut starts on its first beat
         val look = (2.0 / FRAME_SEC).toInt()
-        var steepest = 0.0
-        for (s in max(1, bestIdx - look)..bestIdx) {
-            val rise = energy[s] - energy[s - 1]
-            if (rise > steepest) { steepest = rise; start = s }
+        fun onBeat(at: Int): Int {
+            var start = at
+            var steepest = 0.0
+            for (s in max(1, at - look)..at) {
+                val rise = energy[s] - energy[s - 1]
+                if (rise > steepest) { steepest = rise; start = s }
+            }
+            return start
         }
-        return Result(start * FRAME_SEC, bestScore.coerceIn(0.0, 1.0), samples.size.toDouble() / rate)
+        val starts = choruses.map { onBeat(it) * FRAME_SEC }
+
+        // the build-up: the quiet moment 5 to 12 s before the first chorus, where the lift begins
+        val first = (starts.first() / FRAME_SEC).toInt()
+        val from = max(0, first - (12.0 / FRAME_SEC).toInt())
+        val to = first - (5.0 / FRAME_SEC).toInt()
+        val buildUp = if (to > from) (from..to).minByOrNull { energy[it] }!! * FRAME_SEC else null
+
+        val confidence = (0.45 * winE[bestWin] + 0.55 * rep[bestWin]).coerceIn(0.0, 1.0)
+        progress(1f, "Done")
+        return Result(starts.first(), confidence, samples.size.toDouble() / rate, starts, buildUp)
     }
 
     /** Decodes the first audio track to mono 16-bit, decimated to about [TARGET_RATE]. */
-    private fun decodeMono(path: String, cancelled: () -> Boolean): Pair<ShortArray, Int>? {
+    private fun decodeMono(path: String, cancelled: () -> Boolean, progress: (Float) -> Unit): Pair<ShortArray, Int>? {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -130,6 +187,8 @@ object ChorusFinder {
             ex.selectTrack(track)
             val fmt = ex.getTrackFormat(track)
             val rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val totalUs = if (fmt.containsKey(MediaFormat.KEY_DURATION)) fmt.getLong(MediaFormat.KEY_DURATION) else 0L
+            var lastReport = 0L
             var channels = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             val dec = max(1, rate / TARGET_RATE)
             val out = ShortArrayBuilder()
@@ -149,7 +208,12 @@ object ChorusFinder {
                         if (n < 0) {
                             codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true
                         } else {
-                            codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0); ex.advance()
+                            codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
+                            if (totalUs > 0 && ex.sampleTime - lastReport > 2_000_000) {
+                                lastReport = ex.sampleTime
+                                progress((ex.sampleTime.toFloat() / totalUs).coerceIn(0f, 1f))
+                            }
+                            ex.advance()
                         }
                     }
                 }
