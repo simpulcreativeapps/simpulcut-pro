@@ -1399,12 +1399,17 @@ private fun SongSheet(
                     Text("Next songs start the same way without asking. AI Reff on a song still asks.", style = Type.Small)
                 }
             }
-            if (remembered) {
+            // the remembered choice can be dropped here; the line answers so the tap is seen
+            var rememberedNow by remember { mutableStateOf(remembered) }
+            var forgot by remember { mutableStateOf(false) }
+            if (rememberedNow) {
                 Text(
                     "Ask me every time again",
                     style = Type.Small.copy(color = Palette.AccentInk),
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onForget() }.padding(vertical = 6.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onForget(); rememberedNow = false; forgot = true }.padding(vertical = 6.dp),
                 )
+            } else if (forgot) {
+                Text("OK, I'll ask every time", style = Type.Small, modifier = Modifier.padding(vertical = 6.dp))
             }
             Spacer(Modifier.height(10.dp))
             Box(
