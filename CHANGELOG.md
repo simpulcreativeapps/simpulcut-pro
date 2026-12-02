@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Starter templates**: five ready-made templates (Quick 3 clips, Story 15 s, Highlight 5 clips, Before and after, Fast cuts 10 clips) are always in Community, also offline. Someone with no templates of their own opens on Community.
 
 - **AI Reff** (simpul-bugs #26): a new AI tool on a sound clip finds the song's chorus on the phone (no model, no upload: loud and repeated parts are scored from the decoded audio) and makes the clip start there, in the same place on the timeline and never running past the song's end. When the chorus comes back several times it picks the first one that scores nearly as well as the best. One undo step. A sound shorter than 30 s says it is too short. Also found by searching "reff", "chorus", "potong lagu".
+- **Song added? Two quick questions.** After adding a song (30 s or longer) or swapping one in, the editor asks "Start the song at the chorus?" and then "Match the video's length?", each with *Yes* or *I'll set it myself*. Yes runs AI Reff, then ends the song where the video ends with a one-second fade out. Each step is one undo.
 - **Mood templates Sad, Joy and Love** (marked *From app (experimental)*): each has video slots timed and faded for its mood, a voice slot at the start (e.g. a line from Windah) and a song slot mixed under it. No audio ships with the app; you add clips you have the right to use.
 
 ### Fixed

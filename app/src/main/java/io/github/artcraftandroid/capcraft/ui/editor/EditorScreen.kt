@@ -224,6 +224,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
         if (vm.exportSheet) ExportSheet(vm, onExport = ::export)
         if (vm.previewScaleSheet) PreviewScaleSheet(vm)
         if (SaveTemplateRequest.open) SaveTemplateDialog(vm) { SaveTemplateRequest.open = false }
+        vm.songOffer?.let { offer -> SongOfferDialog(offer, onAnswer = vm::answerSongOffer) }
         if (toolsMenuSheet) {
             ToolsDropdownSheet(
                 vm = vm,
@@ -1246,4 +1247,23 @@ internal fun MinimizedPanelChip(vm: EditorViewModel, modifier: Modifier) {
         Spacer(Modifier.width(4.dp))
         Glyph(LucideIcons.ChevronUp, Palette.OnAccent, size = 16.dp, description = "Show ${vm.minimizedTitle}")
     }
+}
+
+
+/** Asked after a song is added: start at the chorus? then end with the video? Yes, or set it yourself. */
+@Composable
+private fun SongOfferDialog(offer: EditorViewModel.SongOffer, onAnswer: (Boolean) -> Unit) {
+    val (title, body) = when (offer) {
+        is EditorViewModel.SongOffer.Chorus ->
+            "Start the song at the chorus?" to "AI Reff finds the chorus (reff) on your phone and starts the song there."
+        is EditorViewModel.SongOffer.FitVideo ->
+            "Match the video's length?" to "The song ends where your video ends, with a short fade out."
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text(title) },
+        text = { Text(body) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(true) }) { Text("Yes") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { onAnswer(false) }) { Text("I'll set it myself") } },
+    )
 }

@@ -727,6 +727,8 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 timeline = v
                 selected = v.createdId.ifEmpty { null }
                 scheduleSave()
+                // a song starts at its chorus, as people pick music for (AI Reff)
+                if (asAudio) selected?.let { clip(it) }?.let { autoChorus(it) }
             }.onFailure { fail(it) }
         }
     }
@@ -1024,7 +1026,10 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 }
             }
             busy = null
-            result.onSuccess { applyView(it) }.onFailure { fail(it) }
+            result.onSuccess { v ->
+                applyView(v)
+                this@EditorViewModel.clip(clip.id)?.takeIf { it.kind == "audio" }?.let { autoChorus(it) }
+            }.onFailure { fail(it) }
         }
     }
 
@@ -1225,14 +1230,69 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
      * AI Reff: finds the song's chorus in [clip] (simpul-bugs #26) and makes the clip start there,
      * keeping its place on the timeline and its length where the song allows.
      */
-    fun jumpToChorus(clip: ClipView) {
+    /**
+     * What to do with a song just added or swapped in: first whether it starts at its chorus, then
+     * whether it ends with the video. Short sounds and effects are left alone. Shown by the editor.
+     */
+    sealed interface SongOffer {
+        val clipId: String
+        data class Chorus(override val clipId: String) : SongOffer
+        data class FitVideo(override val clipId: String) : SongOffer
+    }
+    var songOffer: SongOffer? by mutableStateOf(null)
+
+    private fun autoChorus(clip: ClipView) {
+        val songUs = (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
+        if (clip.mediaDurationUs >= songUs) songOffer = SongOffer.Chorus(clip.id)
+    }
+
+    /** The answer to [songOffer]: [yes] runs it, else the user sets it themselves. */
+    fun answerSongOffer(yes: Boolean) {
+        val offer = songOffer ?: return
+        songOffer = null
+        val clip = clip(offer.clipId) ?: return
+        when (offer) {
+            is SongOffer.Chorus -> {
+                val next = { if (videoEndUs() > 0) songOffer = SongOffer.FitVideo(offer.clipId) }
+                if (yes) jumpToChorus(clip, auto = true, onDone = next) else next()
+            }
+            is SongOffer.FitVideo -> if (yes) fitToVideo(clip)
+        }
+    }
+
+    /** Where the main track's last clip ends, or 0 with no video. */
+    private fun videoEndUs(): Long =
+        timeline?.rows?.firstOrNull { it.kind == RowKind.MAIN }?.clips?.maxOfOrNull { it.startUs + it.durationUs } ?: 0L
+
+    /** Ends [clip] with the video, fading out over the last second; a shorter song is left as it is. */
+    fun fitToVideo(clip: ClipView) {
+        val s = session ?: return
+        val over = clip.startUs + clip.durationUs - videoEndUs()
+        if (videoEndUs() <= clip.startUs || over <= 50_000) { message = "The song already ends with the video"; return }
+        viewModelScope.launch {
+            val batch = org.json.JSONArray()
+                .put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", -over / 1e6))
+                .put(JSONObject().put("op", "updateClip").put("clipId", clip.id).put("patch", JSONObject().put("fadeOut", 1.0)))
+            withContext(Threads.commands) {
+                runCatching { s.applyBatch(org.json.JSONArray().put(JSONObject().put("op", "batch").put("commands", batch)).toString()) }
+            }.onSuccess { applyView(it); message = "The song now ends with the video, fading out. Undo to keep it long" }
+                .onFailure { fail(it) }
+        }
+    }
+
+    /** [auto]: started by adding a song, so it does not block the screen and stays quiet when nothing is found. */
+    fun jumpToChorus(clip: ClipView, auto: Boolean = false, onDone: () -> Unit = {}) {
         if (clip.path.isBlank()) { message = "Add a song first"; return }
-        busy = "Finding the chorus…"
+        if (auto) message = "Finding the chorus…" else busy = "Finding the chorus…"
         viewModelScope.launch {
             val found = withContext(kotlinx.coroutines.Dispatchers.Default) {
                 runCatching { io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.find(clip.path) }.getOrNull()
             }
             busy = null
+            // the clip may have changed or gone while we listened; act only on what is still there
+            val current = this@EditorViewModel.clip(clip.id)
+            if (auto && (current == null || current.sourceStartUs != clip.sourceStartUs || current.path != clip.path)) return@launch
+            if (auto && found == null) { message = "Couldn't find a chorus; the song starts at the beginning"; onDone(); return@launch }
             if (found == null) {
                 val shortSong = clip.mediaDurationUs in 1 until (io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.MIN_SONG_SEC * 1e6).toLong()
                 message = if (shortSong) "This sound is too short to have a chorus" else "Couldn't find a chorus in this song"
@@ -1240,7 +1300,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             }
             val speed = clip.speed.takeIf { it > 0 } ?: 1.0
             val shift = (found.startSec - clip.sourceStartUs / 1e6) / speed
-            if (kotlin.math.abs(shift) < 0.25) { message = "Already on the chorus"; return@launch }
+            if (kotlin.math.abs(shift) < 0.25) { message = if (auto) null else "Already on the chorus"; onDone(); return@launch }
             io.github.artcraftandroid.capcraft.diag.SimpulLogManager.event(
                 "chorus", "AI Reff at ${"%.1f".format(found.startSec)}s confidence=${"%.2f".format(found.confidence)}",
             )
@@ -1265,8 +1325,12 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 // a backward jump lengthens the head; take the same off the tail so the length stays
                 batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", shift))
             }
-            edit { applyBatch(org.json.JSONArray().put(JSONObject().put("op", "batch").put("commands", batch)).toString()) }
-            message = "Song starts at the chorus (${clock(found.startSec)}). Undo to go back"
+            val sess = session ?: return@launch
+            withContext(Threads.commands) {
+                runCatching { sess.applyBatch(org.json.JSONArray().put(JSONObject().put("op", "batch").put("commands", batch)).toString()) }
+            }.onSuccess { applyView(it) }.onFailure { fail(it); return@launch }
+            message = "Song starts at the chorus (${clock(found.startSec)}). Undo to " + (if (auto) "start from the beginning" else "go back")
+            onDone()
         }
     }
 
