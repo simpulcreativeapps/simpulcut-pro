@@ -116,10 +116,29 @@ object TemplateCommunity {
             starter(-3, "Highlight 5 clips", listOf(2.0, 2.0, 2.0, 2.0, 4.0), fade = 0.0),
             starter(-4, "Before and after", listOf(4.0, 4.0), fade = 0.5),
             starter(-5, "Fast cuts 10 clips", List(10) { 1.0 }, fade = 0.0),
+            // Mood templates: a voice slot (a creator's line, e.g. Windah) and a song slot. No audio
+            // ships with the app; the user drops in clips they have the right to use.
+            starter(-6, "Sad", List(4) { 4.0 }, fade = 0.8, speed = 0.8, voiceSec = 5.0, songVolume = 0.5, author = FROM_APP),
+            starter(-7, "Joy", List(8) { 1.5 }, fade = 0.0, speed = 1.0, voiceSec = 3.0, songVolume = 0.8, author = FROM_APP),
+            starter(-8, "Love", List(5) { 2.6 }, fade = 0.5, speed = 0.9, voiceSec = 4.0, songVolume = 0.6, author = FROM_APP),
         )
     }
 
-    private fun starter(id: Long, name: String, durations: List<Double>, fade: Double): CommunityTemplate {
+    /** The author line of templates made by us that are still being tried out. */
+    const val FROM_APP = "From app (experimental)"
+
+    private fun starter(
+        id: Long,
+        name: String,
+        durations: List<Double>,
+        fade: Double,
+        speed: Double = 1.0,
+        /** Seconds of the voice slot at the start, or 0 for none. */
+        voiceSec: Double = 0.0,
+        /** Song slot volume under the voice, or 0 for no song slot. */
+        songVolume: Double = 0.0,
+        author: String = "SimpulCut",
+    ): CommunityTemplate {
         fun tracks() = org.json.JSONArray().apply {
             for (i in 1..4) put(JSONObject().put("id", "T$i").put("muted", false).put("visible", true))
         }
@@ -140,16 +159,37 @@ object TemplateCommunity {
                 JSONObject().put("duration", d).put("fadeIn", if (i == 0) 0.0 else fade).put("fadeOut", if (i == durations.lastIndex) fade else 0.0)
                     .put("filters", org.json.JSONArray()).put("id", "c$n").put("kind", "video").put("mediaId", "m$n").put("name", "Clip $n")
                     .put("offsetX", 0).put("offsetY", 0).put("opacity", 1).put("preservePitch", true).put("rotation", 0).put("scale", 1)
-                    .put("sourceStart", 0).put("speed", 1).put("start", start).put("trackId", "T1")
-                    .put("videoEffects", org.json.JSONArray()).put("volume", 1),
+                    .put("sourceStart", 0).put("speed", speed).put("start", start).put("trackId", "T1")
+                    .put("videoEffects", org.json.JSONArray()).put("volume", if (voiceSec > 0 || songVolume > 0) 0 else 1),
             )
             start += d
+        }
+        val total = start
+        fun audioSlot(mid: String, cid: String, label: String, track: String, at: Double, len: Double, volume: Double, fadeOut: Double) {
+            media.put(
+                JSONObject().put("audioCodec", JSONObject.NULL)
+                    .put("audioTracks", org.json.JSONArray().put(JSONObject().put("channels", 2).put("codec", "aac").put("index", 0).put("language", "und").put("sampleRate", 48000)))
+                    .put("duration", len).put("hasAudio", true).put("id", mid).put("kind", "audio").put("name", label)
+                    .put("path", "").put("placeholder", true),
+            )
+            clips.put(
+                JSONObject().put("duration", len).put("fadeIn", 0.0).put("fadeOut", fadeOut)
+                    .put("filters", org.json.JSONArray()).put("id", cid).put("kind", "audio").put("mediaId", mid).put("name", label)
+                    .put("preservePitch", true).put("sourceStart", 0).put("speed", 1).put("start", at).put("trackId", track)
+                    .put("videoEffects", org.json.JSONArray()).put("volume", volume),
+            )
+        }
+        if (voiceSec > 0) audioSlot("mv", "cv", "Voice (e.g. Windah)", "T2", 0.0, voiceSec.coerceAtMost(total), 1.0, 0.2)
+        if (songVolume > 0) {
+            // the song starts under the voice and comes up after it
+            audioSlot("ms", "cs", "Song", "T3", 0.0, total, songVolume, 1.0)
         }
         val timeline = JSONObject().put("clips", clips).put("id", "TL1").put("name", "Timeline 1").put("tracks", tracks()).put("video", video())
         val json = JSONObject().put("activeTimelineId", "TL1").put("clips", clips).put("concat", "0.1.0")
             .put("fonts", org.json.JSONArray()).put("media", media).put("name", name)
             .put("timelines", org.json.JSONArray().put(timeline)).put("tracks", tracks()).put("version", 1).put("video", video())
-        return CommunityTemplate(id, name, "SimpulCut", durations.sum(), durations.size, json.toString())
+        val slots = durations.size + (if (voiceSec > 0) 1 else 0) + (if (songVolume > 0) 1 else 0)
+        return CommunityTemplate(id, name, author, total, slots, json.toString())
     }
 
     @Volatile

@@ -43,7 +43,7 @@ object ToolOrder {
         // its sound
         Group.AUDIO to listOf(
             "studiosound", "removefillers", "splitvocals", "isolate", "noise", "enhance", "voice",
-            "beats", "fade", "dub", "tts", "texttoaudio", "extract", "recover",
+            "chorus", "beats", "fade", "dub", "tts", "texttoaudio", "extract", "recover",
         ),
         // where it sits and what it shares
         Group.ARRANGE to listOf(

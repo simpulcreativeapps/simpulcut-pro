@@ -49,6 +49,7 @@ object ToolSearchIndex {
         put(listOf("volume"), listOf("suara", "keras", "pelan", "kecilkan suara", "besarkan suara", "loudness"))
         put(listOf("fade"), listOf("pudar", "fade in", "fade out", "memudar"))
         put(listOf("beats"), listOf("ketukan", "beat", "irama", "tempo"))
+        put(listOf("chorus"), listOf("reff", "refrain", "chorus", "bagian populer", "bagian terbaik", "potong lagu", "lagu", "musik"))
         put(listOf("split"), listOf("potong", "belah", "cut", "pisah", "bagi"))
         put(listOf("delete"), listOf("hapus", "buang", "remove"))
         put(listOf("duplicate"), listOf("gandakan", "duplikat", "salin klip", "copy clip"))

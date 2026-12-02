@@ -13,9 +13,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Run in background.** A new Settings row (also found by searching "background", "baterai", "render", "download") asks Android to stop putting SimpulCut to sleep, so exports, renders and downloads keep going while the screen is off or another app is open. Its toggle shows the current state when you come back.
 - **"Keep running in the background?" instead of a false crash report.** When Android closed SimpulCut in the background to free memory, the app no longer shows a crash report on the next launch; it offers the background setting instead (at most once a week, and never once it is allowed).
 - **Report a problem from the editor** (Tools ▾, last item, below a divider). The report sheet opens with the app's log already ticked; it can be viewed or unticked before sending.
-- **Starter templates** (simpul-bugs #24): five ready-made templates (Quick 3 clips, Story 15 s, Highlight 5 clips, Before and after, Fast cuts 10 clips) are always in Community, also offline. Someone with no templates of their own opens on Community.
+- **Starter templates**: five ready-made templates (Quick 3 clips, Story 15 s, Highlight 5 clips, Before and after, Fast cuts 10 clips) are always in Community, also offline. Someone with no templates of their own opens on Community.
+
+- **AI Reff** (simpul-bugs #26): a new AI tool on a sound clip finds the song's chorus on the phone (no model, no upload: loud and repeated parts are scored from the decoded audio) and makes the clip start there, in the same place on the timeline. One undo step. Also found by searching "reff", "chorus", "potong lagu".
+- **Mood templates Sad, Joy and Love** (marked *From app (experimental)*): each has video slots timed and faded for its mood, a voice slot at the start (e.g. a line from Windah) and a song slot mixed under it. No audio ships with the app; you add clips you have the right to use.
 
 ### Fixed
+- **Templates > Create only opened the project** (simpul-bugs #24): a project already opened earlier in the session opened without the Save as template dialog. The reopen path now runs what the project was opened for (also adding incoming media, which was dropped the same way).
 - **Preview froze after AutoCut** until the app was restarted (simpul-bugs #18). After AutoCut, AI tools, or undo/redo swap the timeline, the player now seeks so it shows the new cut.
 - **Background low-memory closures are not reported as crashes** (simpul-bugs #14, #16, #17, #20, #22, #23, #25: all were Android closing the app while it was in the background). Only a low-memory closure while the app was on screen is still reported.
 - **Bug reports carry the log of the session where the problem happened.** The log now comes from the log file, which keeps earlier sessions, instead of only the current session's memory, which was nearly empty when people restarted before reporting.

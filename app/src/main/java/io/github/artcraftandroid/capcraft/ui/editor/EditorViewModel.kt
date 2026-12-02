@@ -286,6 +286,15 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             viewModelScope.launch {
                 withContext(Threads.commands) { runCatching { s.applyBatch("[]") } }
                     .onSuccess { timeline = it }
+                // What the project was opened for still has to happen: a project edited earlier in
+                // this session and picked in Templates > Create only opened, without the Save as
+                // template dialog (simpul-bugs #24).
+                when {
+                    incoming.isEmpty() -> { if (then != null) openTool(then) }
+                    then == "collage" -> startCollage(incoming)
+                    then == "simpulsync" -> startSimpulSync(incoming)
+                    else -> addToMain(incoming, atEnd = true) { openTool(then) }
+                }
             }
             return
         }
@@ -1194,6 +1203,46 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             viewModelScope.launch(Threads.commands) { runCatching { seek(at) } }
         }
         scheduleSave()
+    }
+
+    /**
+     * AI Reff: finds the song's chorus in [clip] (simpul-bugs #26) and makes the clip start there,
+     * keeping its place on the timeline and its length where the song allows.
+     */
+    fun jumpToChorus(clip: ClipView) {
+        if (clip.path.isBlank()) { message = "Add a song first"; return }
+        busy = "Finding the chorus…"
+        viewModelScope.launch {
+            val found = withContext(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { io.github.artcraftandroid.capcraft.engine.audio.ChorusFinder.find(clip.path) }.getOrNull()
+            }
+            busy = null
+            if (found == null) { message = "Couldn't find a chorus in this song"; return@launch }
+            val speed = clip.speed.takeIf { it > 0 } ?: 1.0
+            val shift = (found.startSec - clip.sourceStartUs / 1e6) / speed
+            if (kotlin.math.abs(shift) < 0.25) { message = "Already on the chorus"; return@launch }
+            io.github.artcraftandroid.capcraft.diag.SimpulLogManager.event(
+                "chorus", "AI Reff at ${"%.1f".format(found.startSec)}s confidence=${"%.2f".format(found.confidence)}",
+            )
+            val start = clip.startUs / 1e6
+            val batch = org.json.JSONArray()
+                .put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "start").put("delta", shift))
+                .put(
+                    JSONObject().put("op", "moveClips").put(
+                        "moves",
+                        org.json.JSONArray().put(JSONObject().put("clipId", clip.id).put("start", start).put("trackId", clip.trackId)),
+                    ),
+                )
+            // a forward jump shortens the clip; grow the tail back as far as the song goes
+            if (shift > 0) batch.put(JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", shift))
+            edit { applyBatch(org.json.JSONArray().put(JSONObject().put("op", "batch").put("commands", batch)).toString()) }
+            message = "Song starts at the chorus (${clock(found.startSec)}). Undo to go back"
+        }
+    }
+
+    private fun clock(sec: Double): String {
+        val s = sec.toInt()
+        return "%d:%02d".format(s / 60, s % 60)
     }
 
     /** Shows a failure and logs it. */

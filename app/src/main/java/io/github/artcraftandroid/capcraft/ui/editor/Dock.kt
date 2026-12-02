@@ -647,6 +647,8 @@ private fun clipToolsRaw(vm: EditorViewModel, clip: ClipView, row: RowKind, pick
                 vm.replacingSound = clip.id
                 vm.panel = Panel.Sounds
             },
+            // the song starts at its chorus (reff), found on the phone (simpul-bugs #26)
+            Tool("chorus", "AI Reff", LucideIcons.AudioWaveform, spotlight = true, ai = true) { vm.jumpToChorus(clip) },
             Tool("beats", "Beats", LucideIcons.Flag) { vm.panel = Panel.Beats },
             // a sound's speed is one ruler, no curve, as the reference has it
             Tool("speed", "Speed", LucideIcons.Gauge) { vm.panel = Panel.Speed(curve = false) },
