@@ -1004,11 +1004,27 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             val result = withContext(Threads.commands) {
                 runCatching {
                     val file = Media.importUri(getApplication(), path, uri)
-                    s.replaceMedia(clip.id, file.absolutePath)
+                    var view = s.replaceMedia(clip.id, file.absolutePath)
+                    // The clip keeps its length; a shorter replacement would play on into silence,
+                    // so it ends where the new file ends.
+                    val now = view.rows.flatMap { it.clips }.firstOrNull { it.id == clip.id }
+                    if (now != null && now.mediaDurationUs > 0) {
+                        val speed = now.speed.takeIf { it > 0 } ?: 1.0
+                        val fits = ((now.mediaDurationUs - now.sourceStartUs) / speed).toLong()
+                        val over = now.durationUs - fits
+                        if (over > 50_000) {
+                            view = s.applyBatch(
+                                org.json.JSONArray().put(
+                                    JSONObject().put("op", "trimClip").put("clipId", clip.id).put("edge", "end").put("delta", -over / 1e6),
+                                ).toString(),
+                            )
+                        }
+                    }
+                    view
                 }
             }
             busy = null
-            result.onSuccess { timeline = it; scheduleSave() }.onFailure { fail(it) }
+            result.onSuccess { applyView(it) }.onFailure { fail(it) }
         }
     }
 

@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - **Templates > Create only opened the project** (simpul-bugs #24): a project already opened earlier in the session opened without the Save as template dialog. The reopen path now runs what the project was opened for (also adding incoming media, which was dropped the same way).
+- **Replace a sound with a shorter one** no longer plays on into silence: the clip now ends where the new file ends, and the player picks up the new sound right away.
 - **Preview froze after AutoCut** until the app was restarted (simpul-bugs #18). After AutoCut, AI tools, or undo/redo swap the timeline, the player now seeks so it shows the new cut.
 - **Background low-memory closures are not reported as crashes** (simpul-bugs #14, #16, #17, #20, #22, #23, #25: all were Android closing the app while it was in the background). Only a low-memory closure while the app was on screen is still reported.
 - **Bug reports carry the log of the session where the problem happened.** The log now comes from the log file, which keeps earlier sessions, instead of only the current session's memory, which was nearly empty when people restarted before reporting.
