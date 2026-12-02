@@ -24,12 +24,17 @@ object ReleaseChangelog {
         ReleaseEntry(
             versionName = "0.3.1-beta",
             versionCode = 31000,
-            date = "2026-11-29",
-            title = "Downloads That Get Through",
+            date = "2026-12-02",
+            title = "Template Creator, AI Reff & Run in Background",
             highlights = listOf(
-                "Downloads and updates work on networks whose DNS can't find our servers.",
-                "If a download or update check fails, SimpulCut tries again by itself, and tells you plainly when the server can't be reached.",
+                "Template Creator: pick a song and your photos or videos, choose where the song starts (build-up, chorus 1 or chorus 2) and a cut style (Calm, Normal or Hype), and get an edit cut on the beat.",
+                "AI Reff: add a song and choose where it starts, hearing each part first. It can end with your video, fading out, and remember your choice.",
+                "Five ready-made templates plus Sad, Joy and Love mood templates (experimental), always there, also offline.",
+                "Run in background: exports, renders and downloads keep going while the screen is off. Report a problem from the editor's Tools, with the log attached.",
+                "Fixed: preview froze after AutoCut, Play needed several presses, Templates > Create only opened the project, Replace with a shorter sound played on into silence, and background closures were reported as crashes.",
+                "Downloads and updates work on networks whose DNS can't find our servers, and try again by themselves.",
             ),
+        ),
         ),
         ReleaseEntry(
             versionName = "0.3.0-beta",
